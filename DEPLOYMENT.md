@@ -52,6 +52,9 @@ The following audit migrations are applied to the canonical project:
 - `0046_private_crew_access_hardening.sql`: enforces private Crew visibility in RLS and the legacy leaderboard.
 - `0047_verified_lift_and_video_privacy.sql`: makes only verified lifts public and scopes private proof-video reads to owners, verified lifts and moderators/admins.
 - `0048_single_lift_read_policy.sql`: consolidates lift SELECT access into one policy.
+- `0049_push_settings_tables.sql`: creates the per-user push preferences and subscription tables used by Settings.
+- `0050_restore_missing_app_rpcs.sql`: restores the Crew leaderboard and streak-maintenance RPCs.
+- `0051_pause_ai_verifier_and_fix_lift_upload.sql`: disables stale AI-worker callbacks, keeps new lifts pending, and repairs owner video replacement.
 
 ### Required Storage buckets
 
