@@ -4,15 +4,19 @@
 
 All app environments and database operations must use this single Supabase project:
 
-- Project ref: `sfumcokjwvhxwuanlofw`
-- Project URL: `https://sfumcokjwvhxwuanlofw.supabase.co`
-- Supabase CLI link: `supabase link --project-ref sfumcokjwvhxwuanlofw`
+- Project ref: `kqezgcwfqfntazucbbzt`
+- Project URL: `https://kqezgcwfqfntazucbbzt.supabase.co`
+- Supabase CLI link: `supabase link --project-ref kqezgcwfqfntazucbbzt`
 
 Do not use the Lovable Cloud gateway as `SUPABASE_URL` or `VITE_SUPABASE_URL`. The committed `.env.example` points both variables to the canonical project. Real `.env` files are local-only and must never be committed.
 
-## Exact migration order
+## Historical migration catalog (0000–0040)
 
-The existing database baseline is documented as migrations `0000`–`0011`. Confirm that baseline before continuing. Apply each missing file below once, in this exact order, and stop immediately if any file fails.
+The numbered files below describe the historical schema evolution. **They are not a safe apply queue for the current live project.** The canonical database already contains the app tables, but its recorded migration history is incomplete. Missing entries in `supabase_migrations.schema_migrations` do not prove that a migration has not already been applied manually. Compare each file against the live schema before applying it.
+
+## Exact historical order
+
+The original development baseline was documented as migrations `0000`–`0011`. This is historical documentation only; do not assume the live project is at that baseline.
 
 ### Existing-project repairs: 0012–0023
 
@@ -31,7 +35,7 @@ The existing database baseline is documented as migrations `0000`–`0011`. Conf
 
 The onboarding/avatar migration was assigned a duplicate `0019` in an earlier version. Its unique filename is `0024_first_run_onboarding_and_avatars.sql`; apply it after all of 0012–0023.
 
-### Subsequent migrations: 0024–0040
+### Subsequent historical migrations: 0024–0040
 
 13. `drizzle/migrations/0024_first_run_onboarding_and_avatars.sql`
 14. `drizzle/migrations/0025_admin_lift_review.sql`
@@ -53,12 +57,31 @@ The onboarding/avatar migration was assigned a duplicate `0019` in an earlier ve
 
 The proof-transition hardening migration previously shared the `0038` number with the PR-celebration migration. The PR-celebration and Weekly Winners migrations are now numbered `0039` and `0040` so the sequence is unique. Their SQL behavior is unchanged.
 
+## Current canonical project migration state (2026-11-30)
+
+The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
+
+- `20261111155657` — `repunit_lift_worker_replacement_trigger`
+- `20261111155729` — `repunit_lift_worker_requeue_and_replacements`
+- `20261111165548` — `allow_retrying_unverified_video_fingerprints`
+- `20261130172127` — `repunit_top_database_ranking_0041`
+- `20261130172635` — `repunit_security_definer_helper_privileges_0042`
+- `20261130172722` — `repunit_avatar_storage_policies_0043`
+
+The 0041–0043 files below are tracked in `drizzle/migrations/` and are already applied to the canonical project:
+
+- `drizzle/migrations/0041_top_database_ranking.sql`
+- `drizzle/migrations/0042_security_definer_helper_privileges.sql`
+- `drizzle/migrations/0043_avatar_storage_policies.sql`
+
+The recorded history does not contain the full historical 0000–0040 sequence even though the corresponding app schema is present. Never replay that sequence wholesale.
+
 ## Applying migrations safely
 
 The SQL files live under `drizzle/migrations/`; do not assume Supabase CLI migration commands discover them automatically.
 
 1. Back up the target database.
-2. Link the intended project: `supabase link --project-ref sfumcokjwvhxwuanlofw`.
+2. Link the intended project: `supabase link --project-ref kqezgcwfqfntazucbbzt`.
 3. Inspect `supabase_migrations.schema_migrations` and the actual schema before deciding what is pending. A manually pasted SQL Editor migration may not be registered in that table.
 4. Apply each missing SQL file in the exact order above using the Supabase SQL Editor, one file at a time.
 5. Wait for success before moving to the next file. If any statement fails, stop and resolve it before continuing.
@@ -76,17 +99,17 @@ This history is not conclusive if SQL was previously pasted manually into the SQ
 
 ## Privacy requirements
 
-Migration `0027_privacy_hardening.sql` must be applied to the canonical project. It removes anonymous reads from the private `lift-videos` bucket and grants the anonymous role access only to safe public profile columns. The anonymous public TOP leaderboard remains available through its public RPC.
+The live `profiles` table does not currently contain `profile_theme`; the public profile query has been corrected to request only columns that exist. Do not replay `0027_privacy_hardening.sql` without first reconciling its column-level grants with the live profile schema. The `lift-videos` bucket is private. The `avatars` bucket must be created as public through Supabase Storage; migration `0043_avatar_storage_policies.sql` already scopes uploads and replacements to each user's own folder.
 
 The corresponding checks are in `supabase/tests/privacy_hardening.sql`.
 
 ## Lift proof and ranking behavior
 
-Migration `0037_automatic_lift_proof_and_flags.sql` adds database-side plausibility checks, duplicate detection, a 10-submission daily cap, PR-jump proof requirements, and Crew flags. `NEEDS_PROOF` and `UNDER_REVIEW` results must not count in rankings. Three distinct Crew members can flag a result; the owner can resolve it with video proof through the guarded RPC. Clients cannot set lift status directly.
+The live `lift_status` enum currently contains `PENDING`, `AI_ANALYZING`, `AI_CHECKED`, `NEEDS_REVIEW`, `VERIFIED` and `REJECTED`. The AI verifier is intentionally postponed; do not change these statuses or replay older proof migrations during the current UI repair pass. Verified-only ranking behavior is enforced by the TOP database migration.
 
 This is rule-based validation, not computer vision and not an AI assessment of lifting technique. A video being attached does not prove that the lift was performed correctly.
 
-The follow-up `0038_proof_transition_hardening.sql` clears stale verification timestamps and restricts proof attachment to lifts actually waiting for proof/review.
+The historical proof-transition migrations remain documented above but require a separate schema and behavior audit before any replay.
 
 ## Database tests
 
