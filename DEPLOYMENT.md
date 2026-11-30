@@ -48,6 +48,8 @@ The following audit migrations are applied to the canonical project:
 - `0042_security_definer_helper_privileges.sql`: prevents anonymous users from probing another user's role or Crew membership.
 - `0043_avatar_storage_policies.sql`: allows authenticated users to upload and replace only avatar files inside their own user-ID folder.
 - `0044_friend_requests_and_challenges_live_schema.sql`: repairs friend requests, challenge source lifts and challenge response timestamps on the live schema.
+- `0045_restrict_security_definer_api.sql`: closes direct API execution of trigger functions and restricts auth-only RPCs.
+- `0046_private_crew_access_hardening.sql`: enforces private Crew visibility in RLS and the legacy leaderboard.
 
 ### Required Storage buckets
 
