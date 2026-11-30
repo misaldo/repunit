@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { useLeaderboard, Podium, RankList } from "@/components/leaderboard-list";
 import { EXERCISES, type Exercise } from "@/lib/lifts";
 import { AvatarChip } from "@/components/avatar-chip";
-import { Medal, Swords } from "lucide-react";
+import { getLevel } from "@/lib/progression";
+import { Zap, Medal, Swords } from "lucide-react";
 import { CrewBattles } from "@/components/crew-battles";
 import { FunStatsCard } from "@/components/fun-stats";
 
@@ -94,6 +95,7 @@ function Crew() {
   const isAdmin = data?.members?.some((m: any) => m.user_id === user.id && m.role === "admin") ?? false;
   const count = data?.members?.length ?? 0;
   const cap = Number(data?.c?.max_members ?? 20);
+  const crewLevel = getLevel(Number((data?.c as any)?.total_xp ?? 0));
   async function joinPublicCrew() { setSaving(true); try { const { error } = await (supabase as any).rpc("join_public_crew", { _crew: id }); if (error) throw error; toast.success("You joined the crew"); await refreshCrew(); } catch { toast.error("Could not join this crew. Please try again."); } finally { setSaving(false); } }
   async function toggleVisibility() { setSaving(true); try { const { error } = await (supabase as any).rpc("set_crew_visibility", { _crew: id, _public: !data?.c?.is_public }); if (error) throw error; toast.success(data?.c?.is_public ? "Crew is now private" : "Crew is now public"); await refreshCrew(); } catch { toast.error("Could not update crew visibility. Please try again."); } finally { setSaving(false); } }
   async function sendCrewChallenge() { if (!challengeCrew || challenging) return; setChallenging(true); try { const { error } = await (supabase as any).rpc("challenge_crew", { _challenger: challengeCrew, _opponent: id, _category: challengeCategory }); if (error) throw error; toast.success("Challenge sent"); } catch { toast.error("Could not send this crew challenge. Please try again."); } finally { setChallenging(false); } }
