@@ -14,6 +14,99 @@ export type Database = {
   }
   public: {
     Tables: {
+      challenge_entries: {
+        Row: {
+          challenge_id: string
+          entered_at: string
+          lift_id: string | null
+          user_id: string
+        }
+        Insert: {
+          challenge_id: string
+          entered_at?: string
+          lift_id?: string | null
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          entered_at?: string
+          lift_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_entries_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_entries_lift_id_fkey"
+            columns: ["lift_id"]
+            isOneToOne: false
+            referencedRelation: "lifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenges: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          ends_at: string
+          id: string
+          prize_amount: number | null
+          prize_currency: string
+          rules_url: string | null
+          starts_at: string
+          status: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description: string
+          ends_at: string
+          id?: string
+          prize_amount?: number | null
+          prize_currency?: string
+          rules_url?: string | null
+          starts_at: string
+          status?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          ends_at?: string
+          id?: string
+          prize_amount?: number | null
+          prize_currency?: string
+          rules_url?: string | null
+          starts_at?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenges_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comments: {
         Row: {
           content: string
@@ -49,6 +142,109 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_achievements: {
+        Row: {
+          achievement_key: string
+          awarded_at: string
+          crew_id: string
+          id: string
+        }
+        Insert: {
+          achievement_key: string
+          awarded_at?: string
+          crew_id: string
+          id?: string
+        }
+        Update: {
+          achievement_key?: string
+          awarded_at?: string
+          crew_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_achievements_crew_id_fkey"
+            columns: ["crew_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_battles: {
+        Row: {
+          category: string
+          challenger_crew_id: string
+          created_at: string
+          created_by: string
+          ends_at: string
+          id: string
+          is_weekly: boolean
+          opponent_crew_id: string
+          starts_at: string
+          status: string
+          week_start: string | null
+          winner_crew_id: string | null
+        }
+        Insert: {
+          category: string
+          challenger_crew_id: string
+          created_at?: string
+          created_by: string
+          ends_at: string
+          id?: string
+          is_weekly?: boolean
+          opponent_crew_id: string
+          starts_at: string
+          status?: string
+          week_start?: string | null
+          winner_crew_id?: string | null
+        }
+        Update: {
+          category?: string
+          challenger_crew_id?: string
+          created_at?: string
+          created_by?: string
+          ends_at?: string
+          id?: string
+          is_weekly?: boolean
+          opponent_crew_id?: string
+          starts_at?: string
+          status?: string
+          week_start?: string | null
+          winner_crew_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_battles_challenger_crew_id_fkey"
+            columns: ["challenger_crew_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_battles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_battles_opponent_crew_id_fkey"
+            columns: ["opponent_crew_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_battles_winner_crew_id_fkey"
+            columns: ["winner_crew_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
             referencedColumns: ["id"]
           },
         ]
@@ -91,33 +287,48 @@ export type Database = {
       }
       crews: {
         Row: {
+          accent_color: string
           created_at: string
           description: string | null
+          emblem: string
           id: string
           invite_code: string
+          is_public: boolean
           logo_url: string | null
+          max_members: number
           name: string
           owner_id: string
+          total_xp: number
           updated_at: string
         }
         Insert: {
+          accent_color?: string
           created_at?: string
           description?: string | null
+          emblem?: string
           id?: string
           invite_code?: string
+          is_public?: boolean
           logo_url?: string | null
+          max_members?: number
           name: string
           owner_id: string
+          total_xp?: number
           updated_at?: string
         }
         Update: {
+          accent_color?: string
           created_at?: string
           description?: string | null
+          emblem?: string
           id?: string
           invite_code?: string
+          is_public?: boolean
           logo_url?: string | null
+          max_members?: number
           name?: string
           owner_id?: string
+          total_xp?: number
           updated_at?: string
         }
         Relationships: [
@@ -163,45 +374,165 @@ export type Database = {
           },
         ]
       }
+      lift_video_fingerprints: {
+        Row: {
+          created_at: string
+          frame_hashes: string[]
+          lift_id: string
+          sha256: string
+        }
+        Insert: {
+          created_at?: string
+          frame_hashes?: string[]
+          lift_id: string
+          sha256: string
+        }
+        Update: {
+          created_at?: string
+          frame_hashes?: string[]
+          lift_id?: string
+          sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lift_video_fingerprints_lift_id_fkey"
+            columns: ["lift_id"]
+            isOneToOne: true
+            referencedRelation: "lifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lifter_challenges: {
+        Row: {
+          challenged_id: string
+          challenger_id: string
+          created_at: string
+          due_at: string
+          exercise: Database["public"]["Enums"]["exercise"]
+          id: string
+          status: string
+          target_weight_kg: number
+          winner_id: string | null
+        }
+        Insert: {
+          challenged_id: string
+          challenger_id: string
+          created_at?: string
+          due_at?: string
+          exercise: Database["public"]["Enums"]["exercise"]
+          id?: string
+          status?: string
+          target_weight_kg: number
+          winner_id?: string | null
+        }
+        Update: {
+          challenged_id?: string
+          challenger_id?: string
+          created_at?: string
+          due_at?: string
+          exercise?: Database["public"]["Enums"]["exercise"]
+          id?: string
+          status?: string
+          target_weight_kg?: number
+          winner_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lifter_challenges_challenged_id_fkey"
+            columns: ["challenged_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lifter_challenges_challenger_id_fkey"
+            columns: ["challenger_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lifter_challenges_winner_id_fkey"
+            columns: ["winner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lifts: {
         Row: {
+          ai_analysis: Json | null
+          ai_reps_confidence: number | null
+          ai_reps_detected: number | null
+          ai_reps_match: boolean | null
+          ai_weight_confidence: number | null
+          ai_weight_match: boolean | null
+          ai_weight_read_kg: number | null
           created_at: string
           description: string | null
           exercise: Database["public"]["Enums"]["exercise"]
           id: string
           lifted_on: string
+          plate_video_path: string | null
           reps: number
           status: Database["public"]["Enums"]["lift_status"]
           updated_at: string
           user_id: string
+          verification_reason: string | null
+          verified_at: string | null
           video_path: string | null
           weight_kg: number
+          xp_awarded_at: string | null
         }
         Insert: {
+          ai_analysis?: Json | null
+          ai_reps_confidence?: number | null
+          ai_reps_detected?: number | null
+          ai_reps_match?: boolean | null
+          ai_weight_confidence?: number | null
+          ai_weight_match?: boolean | null
+          ai_weight_read_kg?: number | null
           created_at?: string
           description?: string | null
           exercise: Database["public"]["Enums"]["exercise"]
           id?: string
           lifted_on?: string
+          plate_video_path?: string | null
           reps: number
           status?: Database["public"]["Enums"]["lift_status"]
           updated_at?: string
           user_id: string
+          verification_reason?: string | null
+          verified_at?: string | null
           video_path?: string | null
           weight_kg: number
+          xp_awarded_at?: string | null
         }
         Update: {
+          ai_analysis?: Json | null
+          ai_reps_confidence?: number | null
+          ai_reps_detected?: number | null
+          ai_reps_match?: boolean | null
+          ai_weight_confidence?: number | null
+          ai_weight_match?: boolean | null
+          ai_weight_read_kg?: number | null
           created_at?: string
           description?: string | null
           exercise?: Database["public"]["Enums"]["exercise"]
           id?: string
           lifted_on?: string
+          plate_video_path?: string | null
           reps?: number
           status?: Database["public"]["Enums"]["lift_status"]
           updated_at?: string
           user_id?: string
+          verification_reason?: string | null
+          verified_at?: string | null
           video_path?: string | null
           weight_kg?: number
+          xp_awarded_at?: string | null
         }
         Relationships: [
           {
@@ -242,6 +573,63 @@ export type Database = {
           },
           {
             foreignKeyName: "likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          body: string
+          created_at: string
+          href: string | null
+          id: string
+          kind: string
+          new_rank: number | null
+          previous_rank: number | null
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          body: string
+          created_at?: string
+          href?: string | null
+          id?: string
+          kind: string
+          new_rank?: number | null
+          previous_rank?: number | null
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          body?: string
+          created_at?: string
+          href?: string | null
+          id?: string
+          kind?: string
+          new_rank?: number | null
+          previous_rank?: number | null
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -298,31 +686,401 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          country_code: string | null
           created_at: string
           display_name: string | null
+          equipped_frame: string | null
+          equipped_name_color: string | null
+          equipped_title: string | null
           id: string
+          top_opt_out: boolean
           updated_at: string
           username: string
         }
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          country_code?: string | null
           created_at?: string
           display_name?: string | null
+          equipped_frame?: string | null
+          equipped_name_color?: string | null
+          equipped_title?: string | null
           id: string
+          top_opt_out?: boolean
           updated_at?: string
           username: string
         }
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          country_code?: string | null
           created_at?: string
           display_name?: string | null
+          equipped_frame?: string | null
+          equipped_name_color?: string | null
+          equipped_title?: string | null
           id?: string
+          top_opt_out?: boolean
           updated_at?: string
           username?: string
         }
         Relationships: []
+      }
+      repunit_cosmetics: {
+        Row: {
+          achievement_key: string
+          cosmetic_key: string
+          cosmetic_type: string
+          created_at: string
+          label: string
+          value: string
+        }
+        Insert: {
+          achievement_key: string
+          cosmetic_key: string
+          cosmetic_type: string
+          created_at?: string
+          label: string
+          value: string
+        }
+        Update: {
+          achievement_key?: string
+          cosmetic_key?: string
+          cosmetic_type?: string
+          created_at?: string
+          label?: string
+          value?: string
+        }
+        Relationships: []
+      }
+      repunit_event_entries: {
+        Row: {
+          best_kg: number
+          event_id: string
+          first_participated_at: string
+          lift_count: number
+          user_id: string
+          volume_kg: number
+        }
+        Insert: {
+          best_kg?: number
+          event_id: string
+          first_participated_at?: string
+          lift_count?: number
+          user_id: string
+          volume_kg?: number
+        }
+        Update: {
+          best_kg?: number
+          event_id?: string
+          first_participated_at?: string
+          lift_count?: number
+          user_id?: string
+          volume_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repunit_event_entries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "repunit_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repunit_event_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repunit_events: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          ends_at: string
+          exercise: Database["public"]["Enums"]["exercise"] | null
+          id: string
+          starts_at: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          ends_at: string
+          exercise?: Database["public"]["Enums"]["exercise"] | null
+          id?: string
+          starts_at: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          ends_at?: string
+          exercise?: Database["public"]["Enums"]["exercise"] | null
+          id?: string
+          starts_at?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repunit_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repunit_rivalry_challenges: {
+        Row: {
+          challenger_id: string
+          created_at: string
+          exercise: Database["public"]["Enums"]["exercise"]
+          id: string
+          rival_id: string
+          status: string
+        }
+        Insert: {
+          challenger_id: string
+          created_at?: string
+          exercise: Database["public"]["Enums"]["exercise"]
+          id?: string
+          rival_id: string
+          status?: string
+        }
+        Update: {
+          challenger_id?: string
+          created_at?: string
+          exercise?: Database["public"]["Enums"]["exercise"]
+          id?: string
+          rival_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repunit_rivalry_challenges_challenger_id_fkey"
+            columns: ["challenger_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repunit_rivalry_challenges_rival_id_fkey"
+            columns: ["rival_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repunit_user_cosmetics: {
+        Row: {
+          cosmetic_key: string
+          unlocked_at: string
+          user_id: string
+        }
+        Insert: {
+          cosmetic_key: string
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          cosmetic_key?: string
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repunit_user_cosmetics_cosmetic_key_fkey"
+            columns: ["cosmetic_key"]
+            isOneToOne: false
+            referencedRelation: "repunit_cosmetics"
+            referencedColumns: ["cosmetic_key"]
+          },
+          {
+            foreignKeyName: "repunit_user_cosmetics_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      top_rank_snapshots: {
+        Row: {
+          created_at: string
+          id: number
+          lift: string
+          rank_position: number
+          snapshot_week: string
+          user_id: string
+          value_kg: number
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          lift: string
+          rank_position: number
+          snapshot_week: string
+          user_id: string
+          value_kg: number
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          lift?: string
+          rank_position?: number
+          snapshot_week?: string
+          user_id?: string
+          value_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "top_rank_snapshots_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_achievements: {
+        Row: {
+          achievement_key: string
+          earned_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          achievement_key: string
+          earned_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          achievement_key?: string
+          earned_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_pr_events: {
+        Row: {
+          created_at: string
+          exercise: string
+          lift_id: string
+          user_id: string
+          weight_kg: number
+        }
+        Insert: {
+          created_at: string
+          exercise: string
+          lift_id: string
+          user_id: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          exercise?: string
+          lift_id?: string
+          user_id?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_pr_events_lift_id_fkey"
+            columns: ["lift_id"]
+            isOneToOne: true
+            referencedRelation: "lifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_pr_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_pr_goals: {
+        Row: {
+          baseline_pr_count: number
+          created_at: string
+          target_pr_count: number
+          user_id: string
+        }
+        Insert: {
+          baseline_pr_count?: number
+          created_at?: string
+          target_pr_count?: number
+          user_id: string
+        }
+        Update: {
+          baseline_pr_count?: number
+          created_at?: string
+          target_pr_count?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_pr_goals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_progress: {
+        Row: {
+          current_streak: number
+          last_activity_on: string | null
+          longest_streak: number
+          updated_at: string
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          current_streak?: number
+          last_activity_on?: string | null
+          longest_streak?: number
+          updated_at?: string
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          current_streak?: number
+          last_activity_on?: string | null
+          longest_streak?: number
+          updated_at?: string
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -342,54 +1100,211 @@ export type Database = {
         }
         Relationships: []
       }
+      workout_plan_exercises: {
+        Row: {
+          created_at: string
+          exercise_name: string
+          id: string
+          notes: string | null
+          plan_id: string
+          position: number
+          reps: string
+          rest_seconds: number
+          sets: number
+        }
+        Insert: {
+          created_at?: string
+          exercise_name: string
+          id?: string
+          notes?: string | null
+          plan_id: string
+          position?: number
+          reps: string
+          rest_seconds?: number
+          sets: number
+        }
+        Update: {
+          created_at?: string
+          exercise_name?: string
+          id?: string
+          notes?: string | null
+          plan_id?: string
+          position?: number
+          reps?: string
+          rest_seconds?: number
+          sets?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_plan_exercises_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "workout_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_plans: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+          visibility: string
+          workout_day: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          title: string
+          updated_at?: string
+          user_id: string
+          visibility?: string
+          workout_day?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          visibility?: string
+          workout_day?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_plans_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
-      leaderboard_lifts: {
-        Row: {
-          avatar_url: string | null
-          display_name: string | null
-          exercise: Database["public"]["Enums"]["exercise"] | null
-          lifted_on: string | null
-          position: number | null
-          reps: number | null
-          user_id: string | null
-          username: string | null
-          weight_kg: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "lifts_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      leaderboard_totals: {
-        Row: {
-          avatar_url: string | null
-          bench_kg: number | null
-          deadlift_kg: number | null
-          display_name: string | null
-          position: number | null
-          squat_kg: number | null
-          total_kg: number | null
-          user_id: string | null
-          username: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "lifts_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
+      admin_create_repunit_event: {
+        Args: {
+          _description: string
+          _ends_at: string
+          _exercise?: Database["public"]["Enums"]["exercise"]
+          _starts_at: string
+          _title: string
+        }
+        Returns: string
+      }
+      admin_list_pending_lifts: {
+        Args: never
+        Returns: {
+          ai_analysis: Json | null
+          ai_reps_confidence: number | null
+          ai_reps_detected: number | null
+          ai_reps_match: boolean | null
+          ai_weight_confidence: number | null
+          ai_weight_match: boolean | null
+          ai_weight_read_kg: number | null
+          created_at: string
+          description: string | null
+          exercise: Database["public"]["Enums"]["exercise"]
+          id: string
+          lifted_on: string
+          plate_video_path: string | null
+          reps: number
+          status: Database["public"]["Enums"]["lift_status"]
+          updated_at: string
+          user_id: string
+          verification_reason: string | null
+          verified_at: string | null
+          video_path: string | null
+          weight_kg: number
+          xp_awarded_at: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "lifts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      admin_review_lift: {
+        Args: { _decision: string; _lift_id: string }
+        Returns: {
+          ai_analysis: Json | null
+          ai_reps_confidence: number | null
+          ai_reps_detected: number | null
+          ai_reps_match: boolean | null
+          ai_weight_confidence: number | null
+          ai_weight_match: boolean | null
+          ai_weight_read_kg: number | null
+          created_at: string
+          description: string | null
+          exercise: Database["public"]["Enums"]["exercise"]
+          id: string
+          lifted_on: string
+          plate_video_path: string | null
+          reps: number
+          status: Database["public"]["Enums"]["lift_status"]
+          updated_at: string
+          user_id: string
+          verification_reason: string | null
+          verified_at: string | null
+          video_path: string | null
+          weight_kg: number
+          xp_awarded_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "lifts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      attach_lift_video: {
+        Args: { _lift_id: string; _video_path: string }
+        Returns: {
+          ai_analysis: Json | null
+          ai_reps_confidence: number | null
+          ai_reps_detected: number | null
+          ai_reps_match: boolean | null
+          ai_weight_confidence: number | null
+          ai_weight_match: boolean | null
+          ai_weight_read_kg: number | null
+          created_at: string
+          description: string | null
+          exercise: Database["public"]["Enums"]["exercise"]
+          id: string
+          lifted_on: string
+          plate_video_path: string | null
+          reps: number
+          status: Database["public"]["Enums"]["lift_status"]
+          updated_at: string
+          user_id: string
+          verification_reason: string | null
+          verified_at: string | null
+          video_path: string | null
+          weight_kg: number
+          xp_awarded_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "lifts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      capture_top_rank_snapshot: { Args: never; Returns: number }
+      challenge_crew: {
+        Args: { _category: string; _challenger: string; _opponent: string }
+        Returns: string
+      }
+      complete_crew_battle: { Args: { _battle: string }; Returns: undefined }
       crew_invite_code: { Args: { _crew: string }; Returns: string }
       crew_preview: {
         Args: { _code: string }
@@ -398,6 +1313,60 @@ export type Database = {
           id: string
           member_count: number
           name: string
+        }[]
+      }
+      ensure_weekly_crew_battles: {
+        Args: { _crew: string }
+        Returns: undefined
+      }
+      get_my_rank: {
+        Args: { _lift: string; _period?: string; _scope?: string }
+        Returns: Json
+      }
+      get_rank_movers: {
+        Args: { _lift?: string; _limit?: number }
+        Returns: {
+          avatar_url: string
+          current_rank: number
+          display_name: string
+          is_new: boolean
+          places_gained: number
+          previous_rank: number
+          user_id: string
+          username: string
+        }[]
+      }
+      get_top_crews: {
+        Args: { _lift: string; _limit?: number; _period?: string }
+        Returns: {
+          accent_color: string
+          crew_id: string
+          emblem: string
+          member_count: number
+          name: string
+          rank_position: number
+          score: number
+        }[]
+      }
+      get_top_lifters: {
+        Args: {
+          _cursor?: Json
+          _lift: string
+          _limit?: number
+          _period?: string
+          _scope?: string
+        }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          has_video: boolean
+          lift_id: string
+          lifted_on: string
+          rank_position: number
+          reps: number
+          user_id: string
+          username: string
+          weight_kg: number
         }[]
       }
       has_role: {
@@ -412,6 +1381,7 @@ export type Database = {
         Returns: boolean
       }
       join_crew: { Args: { _code: string }; Returns: string }
+      join_public_crew: { Args: { _crew: string }; Returns: string }
       leaderboard: {
         Args: {
           _crew?: string
@@ -429,6 +1399,48 @@ export type Database = {
           username: string
           weight_kg: number
         }[]
+      }
+      remove_crew_member: {
+        Args: { _crew: string; _member: string }
+        Returns: undefined
+      }
+      repunit_challenge_back: {
+        Args: {
+          _exercise: Database["public"]["Enums"]["exercise"]
+          _rival_id: string
+        }
+        Returns: string
+      }
+      repunit_equip_cosmetic: {
+        Args: { _cosmetic_key: string }
+        Returns: undefined
+      }
+      repunit_event_leaderboard: {
+        Args: { _event_id: string }
+        Returns: {
+          avatar_url: string
+          best_kg: number
+          display_name: string
+          lift_count: number
+          rank_position: number
+          user_id: string
+          username: string
+          volume_kg: number
+        }[]
+      }
+      respond_crew_battle: {
+        Args: { _accept: boolean; _battle: string }
+        Returns: undefined
+      }
+      rotate_crew_invite: { Args: { _crew: string }; Returns: string }
+      set_crew_visibility: {
+        Args: { _crew: string; _public: boolean }
+        Returns: undefined
+      }
+      set_top_opt_out: { Args: { _opt_out: boolean }; Returns: undefined }
+      update_crew_capacity: {
+        Args: { _crew: string; _max_members: number }
+        Returns: undefined
       }
     }
     Enums: {
