@@ -72,6 +72,9 @@ The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
 - `20261130173527` — `repunit_private_crew_access_hardening_0046`
 - `20261130173644` — `repunit_verified_lift_and_video_privacy_0047`
 - `20261130173745` — `repunit_single_lift_read_policy_0048`
+- `20261130173903` — `repunit_push_settings_tables_0049`
+- `20261130174042` — `repunit_restore_missing_app_rpcs_0050`
+- `20261130174207` — `repunit_pause_ai_verifier_and_fix_lift_upload_0051`
 
 The 0041–0043 files below are tracked in `drizzle/migrations/` and are already applied to the canonical project:
 
@@ -83,10 +86,13 @@ The 0041–0043 files below are tracked in `drizzle/migrations/` and are already
 - `drizzle/migrations/0046_private_crew_access_hardening.sql`
 - `drizzle/migrations/0047_verified_lift_and_video_privacy.sql`
 - `drizzle/migrations/0048_single_lift_read_policy.sql`
+- `drizzle/migrations/0049_push_settings_tables.sql`
+- `drizzle/migrations/0050_restore_missing_app_rpcs.sql`
+- `drizzle/migrations/0051_pause_ai_verifier_and_fix_lift_upload.sql`
 
 Migration `0044` repairs the live `friend_requests` table, challenge timestamps/source-lift reference, authenticated friend RPCs and challenge triggers. It deliberately leaves SPLIT visibility unchanged and does not modify the postponed AI verifier.
 
-Migration `0045` revokes direct client execution from trigger-only functions and limits authentication-required RPCs to signed-in users. Migration `0046` applies private-Crew row-level security and makes the legacy leaderboard RPC use caller privileges. Migration `0047` limits public lift reads to verified lifts and private video reads to owners, verified lifts, and moderators/admins. Migration `0048` consolidates lift read access into one policy. The global TOP and invite-preview RPCs remain public by design.
+Migration `0045` revokes direct client execution from trigger-only functions and limits authentication-required RPCs to signed-in users. Migration `0046` applies private-Crew row-level security and makes the legacy leaderboard RPC use caller privileges. Migration `0047` limits public lift reads to verified lifts and private video reads to owners, verified lifts, and moderators/admins. Migration `0048` consolidates lift read access into one policy. Migration `0049` restores the notification-preference and push-subscription tables used by Settings. Migration `0050` restores the Crew leaderboard and streak-maintenance RPCs used by the current app. Migration `0051` pauses the external AI worker triggers, forces new lifts to remain `PENDING`, and repairs the owner video-replacement workflow. New lifts are therefore NOT VERIFIED and cannot enter rankings until verification is re-enabled. The global TOP and invite-preview RPCs remain public by design.
 
 The recorded history does not contain the full historical 0000–0040 sequence even though the corresponding app schema is present. Never replay that sequence wholesale.
 
