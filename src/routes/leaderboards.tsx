@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
-import { Users, Trophy, Crown, Swords, Globe2, Flag, UsersRound } from "lucide-react";
+import { Users, Trophy, Crown, Swords, Globe2, UsersRound } from "lucide-react";
 import { LiveBattleCard } from "@/components/live-battle-card";
 import { toast } from "sonner";
 
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/leaderboards")({
 
 type Lift = "total" | "bench" | "squat" | "deadlift";
 type Period = "week" | "month" | "all";
-type Scope = "global" | "country" | "crew";
+type Scope = "global" | "crew";
 type LifterRow = {
   rank_position: number;
   user_id: string;
@@ -331,33 +331,6 @@ function Boards() {
           </button>
         ))}
       </div>
-
-      {tab === "lifters" && (
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {(
-            [
-              ["global", "Global", Globe2],
-              ["country", "Country", Flag],
-              ["crew", "My crews", UsersRound],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={scope === value}
-              onClick={() => setScope(value)}
-              disabled={value !== "global" && !user}
-              className={cn(
-                chip(scope === value),
-                "flex items-center justify-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-40",
-              )}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {tab === "lifters" && user && (
         <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
