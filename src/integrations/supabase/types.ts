@@ -374,6 +374,48 @@ export type Database = {
           },
         ]
       }
+      friend_requests: {
+        Row: {
+          created_at: string
+          id: string
+          recipient_id: string
+          requester_id: string
+          responded_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          recipient_id: string
+          requester_id: string
+          responded_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          recipient_id?: string
+          requester_id?: string
+          responded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friend_requests_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friend_requests_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lift_video_fingerprints: {
         Row: {
           created_at: string
@@ -405,34 +447,43 @@ export type Database = {
       }
       lifter_challenges: {
         Row: {
+          accepted_at: string | null
           challenged_id: string
           challenger_id: string
+          completed_at: string | null
           created_at: string
           due_at: string
           exercise: Database["public"]["Enums"]["exercise"]
           id: string
+          source_lift_id: string | null
           status: string
           target_weight_kg: number
           winner_id: string | null
         }
         Insert: {
+          accepted_at?: string | null
           challenged_id: string
           challenger_id: string
+          completed_at?: string | null
           created_at?: string
           due_at?: string
           exercise: Database["public"]["Enums"]["exercise"]
           id?: string
+          source_lift_id?: string | null
           status?: string
           target_weight_kg: number
           winner_id?: string | null
         }
         Update: {
+          accepted_at?: string | null
           challenged_id?: string
           challenger_id?: string
+          completed_at?: string | null
           created_at?: string
           due_at?: string
           exercise?: Database["public"]["Enums"]["exercise"]
           id?: string
+          source_lift_id?: string | null
           status?: string
           target_weight_kg?: number
           winner_id?: string | null
@@ -450,6 +501,13 @@ export type Database = {
             columns: ["challenger_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lifter_challenges_source_lift_id_fkey"
+            columns: ["source_lift_id"]
+            isOneToOne: false
+            referencedRelation: "lifts"
             referencedColumns: ["id"]
           },
           {
@@ -1266,6 +1324,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      are_friends: { Args: { _left: string; _right: string }; Returns: boolean }
       attach_lift_video: {
         Args: { _lift_id: string; _video_path: string }
         Returns: {
@@ -1319,6 +1378,8 @@ export type Database = {
         Args: { _crew: string }
         Returns: undefined
       }
+      expire_lifter_challenges: { Args: never; Returns: number }
+      friendship_status: { Args: { _other: string }; Returns: Json }
       get_my_rank: {
         Args: { _lift: string; _period?: string; _scope?: string }
         Returns: Json
@@ -1404,6 +1465,7 @@ export type Database = {
         Args: { _crew: string; _member: string }
         Returns: undefined
       }
+      remove_friend: { Args: { _other: string }; Returns: undefined }
       repunit_challenge_back: {
         Args: {
           _exercise: Database["public"]["Enums"]["exercise"]
@@ -1432,7 +1494,12 @@ export type Database = {
         Args: { _accept: boolean; _battle: string }
         Returns: undefined
       }
+      respond_friend_request: {
+        Args: { _accept: boolean; _request: string }
+        Returns: undefined
+      }
       rotate_crew_invite: { Args: { _crew: string }; Returns: string }
+      send_friend_request: { Args: { _recipient: string }; Returns: string }
       set_crew_visibility: {
         Args: { _crew: string; _public: boolean }
         Returns: undefined
