@@ -50,6 +50,8 @@ The following audit migrations are applied to the canonical project:
 - `0044_friend_requests_and_challenges_live_schema.sql`: repairs friend requests, challenge source lifts and challenge response timestamps on the live schema.
 - `0045_restrict_security_definer_api.sql`: closes direct API execution of trigger functions and restricts auth-only RPCs.
 - `0046_private_crew_access_hardening.sql`: enforces private Crew visibility in RLS and the legacy leaderboard.
+- `0047_verified_lift_and_video_privacy.sql`: makes only verified lifts public and scopes private proof-video reads to owners, verified lifts and moderators/admins.
+- `0048_single_lift_read_policy.sql`: consolidates lift SELECT access into one policy.
 
 ### Required Storage buckets
 
