@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trophy, Swords, Users, LogOut, Settings, Dumbbell, Plus } from "lucide-react";
+import { Trophy, Swords, Users, LogOut, Settings, UserRound, Dumbbell, Plus } from "lucide-react";
 import { Wordmark } from "./brand";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -26,15 +26,6 @@ export function SiteHeader() {
   const { data: profile } = useMyProfile(user?.id);
   const qc = useQueryClient();
   const navigate = useNavigate();
-  async function openNotification(item: any) {
-    if (!item.read_at) {
-      const { error } = await (supabase as any).from("notifications")
-        .update({ read_at: new Date().toISOString() }).eq("id", item.id).eq("user_id", user!.id);
-      if (error) toast.error("Could not mark notification as read.");
-    }
-    await qc.invalidateQueries({ queryKey: ["header-notifications", user?.id] });
-    navigate({ to: (item.href || "/leaderboards") as any });
-  }
   async function signOut() {
     await qc.cancelQueries();
     const { error } = await supabase.auth.signOut();
@@ -51,7 +42,7 @@ export function SiteHeader() {
       <div className="flex items-center gap-3">
 {ready && !user && <Button asChild size="sm" variant="hero"><Link to="/auth">{t("signIn")}</Link></Button>}
         {user && <details className="group relative">
-          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-border bg-card p-1 pr-2 transition hover:border-primary/50 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center rounded-full border border-border bg-card p-1 transition hover:border-primary/50 [&::-webkit-details-marker]:hidden">
             <Avatar className="h-9 w-9"><AvatarImage src={profile?.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile?.username ?? "R").slice(0,2).toUpperCase()}</AvatarFallback></Avatar>
           </summary>
           <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-border bg-card p-2 shadow-2xl shadow-black/40">
