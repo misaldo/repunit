@@ -23,8 +23,6 @@ function Record() {
     queryKey: ["lift", id],
     queryFn: async () => {
       // Fetch the lift independently of the PostgREST profile relationship cache.
-      // Lovable preview projects can have stale/missing relationship metadata even
-      // when the lift itself is readable.
       const { data: lift, error } = await supabase.from("lifts").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
       if (!lift) return null;
@@ -42,21 +40,6 @@ function Record() {
       return { l, video, videoUnavailable: Boolean(lift.video_path && !video) };
     },
   });
-  async function flagLift() {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const { data: count, error } = await supabase.rpc("flag_lift", { _lift_id: id });
-      if (error) throw error;
-      toast.success(Number(count) >= 3 ? "Lift moved under review" : "Flag submitted", {
-        description: Number(count) >= 3 ? "The lift is hidden from rankings until video proof is added." : `${Number(count)}/3 different Crew members have flagged this lift.`,
-      });
-      await refetch();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not flag this lift.");
-    } finally { setBusy(false); }
-  }
-
   async function addVideoProof(file: File) {
     const validationError = validateVideo(file);
     if (validationError) { toast.error(validationError); return; }
@@ -74,7 +57,7 @@ function Record() {
       if (data?.l.video_path && data.l.video_path !== path) {
         await supabase.storage.from("lift-videos").remove([data.l.video_path]);
       }
-      toast.success("Video proof added", { description: "Your lift is now back in the rankings." });
+      toast.success("Video proof uploaded", { description: "Your lift will count once it is verified." });
       await refetch();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not upload video proof.");
@@ -95,10 +78,9 @@ function Record() {
       {l.description && <p className="mt-4 max-w-xl">{l.description}</p>}
       {video ? <video src={video} controls playsInline className="mt-6 w-full max-w-xl rounded-xl border border-border" /> :
         videoUnavailable ? <p className="mt-6 text-sm text-muted-foreground">Video evidence is temporarily unavailable.</p> : <p className="mt-6 text-sm text-muted-foreground">No video evidence attached.</p>}
-      {(l.status === "NEEDS_PROOF" || l.status === "UNDER_REVIEW") && <div className="mt-5 max-w-xl rounded-xl border border-warning/30 bg-warning/5 p-4"><p className="text-sm font-semibold">{l.status === "UNDER_REVIEW" ? "Your Crew flagged this lift." : l.video_path ? "This lift is waiting for verification." : "This lift needs video proof."}</p><p className="mt-1 text-xs text-muted-foreground">{l.verification_reason ?? "This result is not counted in rankings until you add a video."}</p></div>}
+      {l.status !== "VERIFIED" && <div className="mt-5 max-w-xl rounded-xl border border-border bg-muted/40 p-4"><p className="text-sm font-semibold">NOT VERIFIED</p><p className="mt-1 text-xs text-muted-foreground">This lift is not counted in rankings until it is verified.</p></div>}
       {user?.id === l.user_id && l.status !== "VERIFIED" && <div className="mt-5 max-w-xl"><label className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-black uppercase tracking-wide text-primary-foreground">{busy ? "Uploading…" : l.video_path ? "Replace video proof" : "Add video proof"}<input type="file" accept="video/mp4,video/quicktime,video/webm" disabled={busy} className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void addVideoProof(file); event.currentTarget.value = ""; }} /></label></div>}
-      {user && user.id !== l.user_id && <Button variant="line" className="mt-5" disabled={busy} onClick={() => void flagLift()}>Flag lift</Button>}
-      <p className="mt-6 text-xs text-muted-foreground">Automatic checks are applied by the database. A lift that needs proof stays out of rankings until its owner attaches a video.</p>
+      <p className="mt-6 text-xs text-muted-foreground">Only verified lifts appear in rankings.</p>
     </PageShell>
   );
 }
