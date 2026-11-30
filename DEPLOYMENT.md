@@ -38,27 +38,22 @@
 
 ## Supabase database
 
-The single canonical backend is `https://sfumcokjwvhxwuanlofw.supabase.co` (project ref `sfumcokjwvhxwuanlofw`). Browser and server clients, Supabase CLI, migrations and Edge Functions must all target this exact project. The documented baseline is migrations through `0011_complete_backend_setup.sql`. Check the remote schema/history and apply only pending migrations in the exact order documented in [MIGRATIONS.md](./MIGRATIONS.md):
+The single canonical backend is `https://kqezgcwfqfntazucbbzt.supabase.co` (project ref `kqezgcwfqfntazucbbzt`). Browser and server clients, Supabase CLI, migrations and Edge Functions must all target this exact project.
 
-- `0012_repair_training_splits.sql`
-- `0013_repair_crew_battles.sql`
-- `0014_friend_callouts.sql`
-- `0015_notifications_center.sql`
-- `0016_progression_reward_fixes.sql`
-- `0017_leaderboard_audience_and_weight_classes.sql`
-- `0018_pro_subscriptions.sql`
-- `0019_throne_events.sql`
-- `0020_lift_video_engagement.sql`
-- `0021_volume_crew_battles.sql`
-- `0022_streak_xp_bonus.sql`
-- `0023_crew_achievement_awards.sql`
-- `0024_first_run_onboarding_and_avatars.sql` (run after 0012–0023)
+**Do not replay the historical migrations 0000–0040 against this project automatically.** The live database already contains the application tables, but its recorded migration history is incomplete. As of 2026-11-30, the recorded history includes the three lift-worker migrations plus the audit migrations 0041, 0042 and 0043. Compare the actual schema with each historical SQL file before deciding whether it is pending. See [MIGRATIONS.md](./MIGRATIONS.md).
 
-Continue with migrations `0025`–`0039` in the exact order listed in [MIGRATIONS.md](./MIGRATIONS.md). Apply `0037_automatic_lift_proof_and_flags.sql` only after `0036_crew_total_include_overhead_press.sql`, then apply `0038_pr_celebrations_always_fire.sql` and `0039_weekly_winners_badge_trigger.sql`. Run `supabase/tests/automatic_lift_proof_and_flags.sql` and `supabase/tests/home_retention_features.sql` with `supabase test db` on a local test database.
+The following audit migrations are applied to the canonical project:
 
-Run each pending SQL file in the Supabase SQL Editor. These repair migrations are designed to be repeatable, but do not skip ahead in the sequence.
+- `0041_top_database_ranking.sql`: creates the database-backed TOP ranking functions and indexes.
+- `0042_security_definer_helper_privileges.sql`: prevents anonymous users from probing another user's role or Crew membership.
+- `0043_avatar_storage_policies.sql`: allows authenticated users to upload and replace only avatar files inside their own user-ID folder.
 
-The app also expects the `lift-videos` Supabase Storage bucket and the appropriate authenticated-user storage policies for video uploads and signed playback URLs.
+### Required Storage buckets
+
+- `lift-videos`: private bucket. Keep the existing authenticated-user upload and signed-playback policies.
+- `avatars`: **create this bucket in Supabase Dashboard → Storage → New bucket**. Set the name to `avatars`, enable **Public bucket**, set a 5 MB upload limit, and allow JPEG, PNG and WebP images. The 0043 migration already installs owner-scoped INSERT, SELECT and UPDATE policies required by the app's `upsert` avatar uploads. Public read access is intentional for profile photos.
+
+Do not create or modify Storage bucket metadata by writing directly to the `storage` tables; use the Supabase Storage Dashboard or Storage API.
 
 ## Stripe billing (optional until Stripe is configured)
 
@@ -72,7 +67,7 @@ The Stripe integration runs as a Supabase Edge Function; Stripe secrets never go
 
    ```bash
    supabase login
-   supabase link --project-ref sfumcokjwvhxwuanlofw
+   supabase link --project-ref kqezgcwfqfntazucbbzt
    ```
 
 4. Set the Edge Function secrets (use your real values; do not commit them):
@@ -91,7 +86,7 @@ The Stripe integration runs as a Supabase Edge Function; Stripe secrets never go
 
 6. In Stripe Dashboard, add a webhook endpoint:
 
-   `https://sfumcokjwvhxwuanlofw.supabase.co/functions/v1/stripe`
+   `https://kqezgcwfqfntazucbbzt.supabase.co/functions/v1/stripe`
 
    Subscribe to:
    - `customer.subscription.created`
@@ -120,7 +115,7 @@ The Stripe integration runs as a Supabase Edge Function; Stripe secrets never go
 
 5. In Supabase Dashboard, create a Database Webhook for `public.notifications`, event `INSERT`, method `POST`, URL:
 
-   `https://sfumcokjwvhxwuanlofw.supabase.co/functions/v1/send-push`
+   `https://kqezgcwfqfntazucbbzt.supabase.co/functions/v1/send-push`
 
    Add the header `x-repunit-webhook-secret` with the exact `PUSH_WEBHOOK_SECRET` value. The webhook body must include the inserted row in `record`. The function sends only to registered subscriptions and removes endpoints that return 404/410.
 
