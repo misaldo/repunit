@@ -2,7 +2,7 @@ name: REPUNIT checks
 
 on:
   push:
-    branches: [feat/top-database-ranking]
+    branches: [feat/top-database-ranking, fix/repunit-regression-audit-2026-11-30]
   pull_request:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   app:
-    if: github.event_name == 'push' || github.head_ref == 'feat/top-database-ranking'
+    if: github.event_name == 'push' || github.head_ref == 'feat/top-database-ranking' || github.head_ref == 'fix/repunit-regression-audit-2026-11-30'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

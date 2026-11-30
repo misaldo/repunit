@@ -183,7 +183,7 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                     params={{ id: r.lift_id }}
                     className="mt-1 inline-flex min-h-7 w-full items-center justify-center text-[10px] font-bold uppercase tracking-wide text-muted-foreground hover:text-primary"
                   >
-                    View result · Flag
+                    View result
                   </Link>
                 </>
               ) : r.lift_id ? (
@@ -192,7 +192,7 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                   params={{ id: r.lift_id }}
                   className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2 text-[10px] font-bold uppercase tracking-wide text-foreground transition hover:border-primary/40 sm:text-xs"
                 >
-                  View result · Flag
+                  View result
                 </Link>
               ) : null}
             </div>
@@ -328,7 +328,7 @@ export function RankList({
                     className="relative z-10 mt-1 inline-flex items-center justify-end gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground hover:text-primary"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    View result · Flag
+                    View result
                   </Link>
                 )}
               </div>
