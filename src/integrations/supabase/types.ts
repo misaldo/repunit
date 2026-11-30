@@ -1450,6 +1450,19 @@ export type Database = {
       }
       complete_crew_battle: { Args: { _battle: string }; Returns: undefined }
       crew_invite_code: { Args: { _crew: string }; Returns: string }
+      crew_leaderboard: {
+        Args: { _exercise: string; _from?: string; _to?: string }
+        Returns: {
+          accent_color: string
+          emblem: string
+          id: string
+          is_mine: boolean
+          members: number
+          name: string
+          total: number
+          wins: number
+        }[]
+      }
       crew_preview: {
         Args: { _code: string }
         Returns: {
@@ -1558,6 +1571,7 @@ export type Database = {
         }
         Returns: string
       }
+      repunit_check_my_streak_loss: { Args: never; Returns: undefined }
       repunit_equip_cosmetic: {
         Args: { _cosmetic_key: string }
         Returns: undefined
