@@ -70,6 +70,8 @@ The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
 - `20261130173051` — `repunit_friend_requests_and_challenges_live_schema_0044`
 - `20261130173418` — `repunit_restrict_security_definer_api_0045`
 - `20261130173527` — `repunit_private_crew_access_hardening_0046`
+- `20261130173644` — `repunit_verified_lift_and_video_privacy_0047`
+- `20261130173745` — `repunit_single_lift_read_policy_0048`
 
 The 0041–0043 files below are tracked in `drizzle/migrations/` and are already applied to the canonical project:
 
@@ -79,10 +81,12 @@ The 0041–0043 files below are tracked in `drizzle/migrations/` and are already
 - `drizzle/migrations/0044_friend_requests_and_challenges_live_schema.sql`
 - `drizzle/migrations/0045_restrict_security_definer_api.sql`
 - `drizzle/migrations/0046_private_crew_access_hardening.sql`
+- `drizzle/migrations/0047_verified_lift_and_video_privacy.sql`
+- `drizzle/migrations/0048_single_lift_read_policy.sql`
 
 Migration `0044` repairs the live `friend_requests` table, challenge timestamps/source-lift reference, authenticated friend RPCs and challenge triggers. It deliberately leaves SPLIT visibility unchanged and does not modify the postponed AI verifier.
 
-Migration `0045` revokes direct client execution from trigger-only functions and limits authentication-required RPCs to signed-in users. Migration `0046` applies private-Crew row-level security and makes the legacy leaderboard RPC use caller privileges. The global TOP and invite-preview RPCs remain public by design.
+Migration `0045` revokes direct client execution from trigger-only functions and limits authentication-required RPCs to signed-in users. Migration `0046` applies private-Crew row-level security and makes the legacy leaderboard RPC use caller privileges. Migration `0047` limits public lift reads to verified lifts and private video reads to owners, verified lifts, and moderators/admins. Migration `0048` consolidates lift read access into one policy. The global TOP and invite-preview RPCs remain public by design.
 
 The recorded history does not contain the full historical 0000–0040 sequence even though the corresponding app schema is present. Never replay that sequence wholesale.
 
