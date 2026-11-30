@@ -14,15 +14,13 @@ export const EXERCISES: { id: Exercise; label: string; short: string; standard: 
 
 export const exerciseLabel = (e: Exercise) => EXERCISES.find((x) => x.id === e)?.label ?? e;
 
-export const STATUS_META: Record<LiftStatus, { label: string; tone: "verified" | "pending" | "warn" | "bad" | "ai" }> = {
-  PENDING: { label: "Unverified", tone: "pending" },
-  AI_ANALYZING: { label: "Analyzing", tone: "ai" },
-  AI_CHECKED: { label: "AI checked", tone: "ai" },
-  NEEDS_REVIEW: { label: "Needs review", tone: "warn" },
-  NEEDS_PROOF: { label: "Needs proof", tone: "warn" },
-  UNDER_REVIEW: { label: "Under review", tone: "warn" },
-  VERIFIED: { label: "Verified", tone: "verified" },
-  REJECTED: { label: "Rejected", tone: "bad" },
+export const STATUS_META: Record<LiftStatus, { label: string; tone: "verified" | "pending" }> = {
+  PENDING: { label: "NOT VERIFIED", tone: "pending" },
+  AI_ANALYZING: { label: "NOT VERIFIED", tone: "pending" },
+  AI_CHECKED: { label: "NOT VERIFIED", tone: "pending" },
+  NEEDS_REVIEW: { label: "NOT VERIFIED", tone: "pending" },
+  VERIFIED: { label: "VERIFIED", tone: "verified" },
+  REJECTED: { label: "NOT VERIFIED", tone: "pending" },
 };
 
 /** Estimated 1-rep max (Epley). Single reps return the weight itself. */
@@ -31,12 +29,12 @@ export function estimated1RM(weight: number, reps: number) {
   return Math.round(weight * (1 + reps / 30) * 10) / 10;
 }
 
-export const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+export const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
 
 export function validateVideo(file: File): string | null {
   if (!VIDEO_TYPES.includes(file.type)) return "Use an MP4, MOV or WebM video.";
-  if (file.size > VIDEO_MAX_BYTES) return "Video must be 100 MB or smaller.";
+  if (file.size > VIDEO_MAX_BYTES) return "Video must be 50 MB or smaller.";
   return null;
 }
 
