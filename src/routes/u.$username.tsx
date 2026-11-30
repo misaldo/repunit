@@ -31,17 +31,16 @@ function Profile() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["public-profile", username],
     queryFn: async () => {
-      const { data: p, error } = await (supabase as any).from("profiles").select("id, username, display_name, bio, avatar_url, created_at, profile_theme").eq("username", username).maybeSingle();
+      const { data: p, error } = await (supabase as any).from("profiles").select("id, username, display_name, bio, avatar_url, created_at").eq("username", username.toLowerCase()).maybeSingle();
       if (error) throw error;
       if (!p) return null;
       const [{ data: lifts, error: liftsError }, { data: posts, error: postsError }] = await Promise.all([
         supabase.from("lifts").select("*").eq("user_id", p.id).order("lifted_on", { ascending: false }),
         supabase.from("posts").select("id, content, created_at").eq("user_id", p.id).order("created_at", { ascending: false }).limit(20),
       ]);
-      if (liftsError) throw liftsError;
       // Posts are an optional profile feature. A missing posts table or stricter
       // preview RLS must never prevent the public profile, lifts or SPLIT loading.
-      return { p, lifts: lifts ?? [], posts: postsError ? [] : (posts ?? []) };
+      return { p, lifts: liftsError ? [] : (lifts ?? []), posts: postsError ? [] : (posts ?? []) };
     },
   });
 
@@ -49,15 +48,6 @@ function Profile() {
     if (isLoading || !data || window.location.hash !== "#training-split") return;
     document.getElementById("training-split")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [isLoading, data]);
-
-  const { data: streak = 0 } = useQuery({
-    queryKey: ["profile-streak", data?.p.id], enabled: !!data?.p.id,
-    queryFn: async () => {
-      const { data: stats, error } = await (supabase as any).from("user_progress").select("current_streak").eq("user_id", data!.p.id).maybeSingle();
-      if (error) throw error;
-      return Number(stats?.current_streak ?? 0);
-    },
-  });
 
   const { data: workoutPlans = [], isLoading: workoutPlansLoading, isError: workoutPlansError, refetch: refetchWorkoutPlans } = useQuery({
     queryKey: ["profile-workouts", data?.p.id, user?.id === data?.p.id],
@@ -283,7 +273,7 @@ function Profile() {
         </div>
       </section>
 
-      <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-semibold text-muted-foreground"><Flame className="h-4 w-4 text-primary" />{streak} day streak</div>
+      
 
       <section id="training-split" className="mt-6 scroll-mt-24 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2"><Dumbbell className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">SPLIT</h2></div>
