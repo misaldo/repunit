@@ -68,6 +68,8 @@ The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
 - `20261130172635` — `repunit_security_definer_helper_privileges_0042`
 - `20261130172722` — `repunit_avatar_storage_policies_0043`
 - `20261130173051` — `repunit_friend_requests_and_challenges_live_schema_0044`
+- `20261130173418` — `repunit_restrict_security_definer_api_0045`
+- `20261130173527` — `repunit_private_crew_access_hardening_0046`
 
 The 0041–0043 files below are tracked in `drizzle/migrations/` and are already applied to the canonical project:
 
@@ -75,8 +77,12 @@ The 0041–0043 files below are tracked in `drizzle/migrations/` and are already
 - `drizzle/migrations/0042_security_definer_helper_privileges.sql`
 - `drizzle/migrations/0043_avatar_storage_policies.sql`
 - `drizzle/migrations/0044_friend_requests_and_challenges_live_schema.sql`
+- `drizzle/migrations/0045_restrict_security_definer_api.sql`
+- `drizzle/migrations/0046_private_crew_access_hardening.sql`
 
 Migration `0044` repairs the live `friend_requests` table, challenge timestamps/source-lift reference, authenticated friend RPCs and challenge triggers. It deliberately leaves SPLIT visibility unchanged and does not modify the postponed AI verifier.
+
+Migration `0045` revokes direct client execution from trigger-only functions and limits authentication-required RPCs to signed-in users. Migration `0046` applies private-Crew row-level security and makes the legacy leaderboard RPC use caller privileges. The global TOP and invite-preview RPCs remain public by design.
 
 The recorded history does not contain the full historical 0000–0040 sequence even though the corresponding app schema is present. Never replay that sequence wholesale.
 
