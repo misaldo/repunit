@@ -20,14 +20,12 @@ export function HomeEngagement({ userId }: Props) {
     staleTime: 30000,
     refetchInterval: 60000,
     queryFn: async () => {
-      const [{ data: memberships, error: membershipError }, { data: friendships, error: friendError }, { data: mine, error: mineError }] = await Promise.all([
+      const [{ data: memberships, error: membershipError }, { data: friendships, error: friendError }] = await Promise.all([
         supabase.from("crew_members").select("crew_id").eq("user_id", userId),
         supabase.from("friend_requests").select("requester_id,recipient_id").eq("status", "accepted").or(`requester_id.eq.${userId},recipient_id.eq.${userId}`),
-        supabase.from("lifts").select("id,user_id,exercise,weight_kg,reps,lifted_on,created_at,video_path").eq("user_id", userId).eq("status", "VERIFIED").gte("created_at", since(365)).order("created_at", { ascending: false }).limit(1000),
       ]);
       if (membershipError) throw membershipError;
       if (friendError) throw friendError;
-      if (mineError) throw mineError;
       const crewIds = [...new Set((memberships ?? []).map((m) => m.crew_id))];
       const friendIds = [...new Set((friendships ?? []).map((f) => f.requester_id === userId ? f.recipient_id : f.requester_id))];
       const [crewMembersResult, friendLiftsResult] = await Promise.all([
