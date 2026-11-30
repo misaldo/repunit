@@ -67,12 +67,16 @@ The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
 - `20261130172127` — `repunit_top_database_ranking_0041`
 - `20261130172635` — `repunit_security_definer_helper_privileges_0042`
 - `20261130172722` — `repunit_avatar_storage_policies_0043`
+- `20261130173051` — `repunit_friend_requests_and_challenges_live_schema_0044`
 
 The 0041–0043 files below are tracked in `drizzle/migrations/` and are already applied to the canonical project:
 
 - `drizzle/migrations/0041_top_database_ranking.sql`
 - `drizzle/migrations/0042_security_definer_helper_privileges.sql`
 - `drizzle/migrations/0043_avatar_storage_policies.sql`
+- `drizzle/migrations/0044_friend_requests_and_challenges_live_schema.sql`
+
+Migration `0044` repairs the live `friend_requests` table, challenge timestamps/source-lift reference, authenticated friend RPCs and challenge triggers. It deliberately leaves SPLIT visibility unchanged and does not modify the postponed AI verifier.
 
 The recorded history does not contain the full historical 0000–0040 sequence even though the corresponding app schema is present. Never replay that sequence wholesale.
 
