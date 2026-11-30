@@ -35,7 +35,7 @@ export function PrCelebration() {
       }, (payload) => {
         if ((payload.new as { kind?: string }).kind !== "pr") return;
         setActive(true);
-        toast.success("NEW PERSONAL RECORD!", { description: "The work paid off. +50 XP added to your profile." });
+        toast.success("NEW PERSONAL RECORD!", { description: "The work paid off. Your new best is recorded." });
         if (timeout) clearTimeout(timeout);
         timeout = setTimeout(() => setActive(false), 2800);
       })
