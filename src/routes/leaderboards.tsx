@@ -269,7 +269,7 @@ function Boards() {
       <section className="relative isolate mb-5 overflow-hidden rounded-[1.75rem] border border-border bg-card px-5 py-6 sm:px-7 sm:py-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-[radial-gradient(ellipse_at_right,hsl(var(--primary)/.18),transparent_68%)]"
+          className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-[radial-gradient(ellipse_at_right,color-mix(in_oklab,var(--primary)_18%,transparent),transparent_68%)]"
         />
         <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
