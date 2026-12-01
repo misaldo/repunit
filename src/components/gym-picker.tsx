@@ -198,6 +198,7 @@ export function GymPicker({ value, onChange, userId }: GymPickerProps) {
       setCity("");
       setCountry("");
       setAddress("");
+      setOsmResults([]);
     } catch (error) {
       console.error("Could not add gym:", error);
       toast.error("Could not add this gym. Please try again.");
@@ -230,7 +231,7 @@ export function GymPicker({ value, onChange, userId }: GymPickerProps) {
         <Input
           id="crew-gym-search"
           value={query}
-          onChange={(event) => { setQuery(event.target.value); setShowAdd(false); }}
+          onChange={(event) => { setQuery(event.target.value); setShowAdd(false); setOsmResults([]); }}
           placeholder="Search gym, city or country…"
           autoComplete="off"
           className="h-12 pl-9"
@@ -260,13 +261,13 @@ export function GymPicker({ value, onChange, userId }: GymPickerProps) {
       ) : (
         <div className="space-y-3 rounded-xl border border-border bg-card p-3">
           <div><p className="text-sm font-bold">Add a new gym</p><p className="text-xs text-muted-foreground">It will be saved in the shared REPUNIT gym directory.</p></div>
-          <div className="space-y-1"><Label htmlFor="new-gym-city">City</Label><Input id="new-gym-city" value={city} onChange={(event) => setCity(event.target.value)} placeholder="e.g. Prague" maxLength={100} /></div>
+          <div className="space-y-1"><Label htmlFor="new-gym-city">City</Label><Input id="new-gym-city" value={city} onChange={(event) => { setCity(event.target.value); setOsmResults([]); }} placeholder="e.g. Prague" maxLength={100} /></div>
           <div className="space-y-1"><Label htmlFor="new-gym-country">Country</Label><Input id="new-gym-country" value={country} onChange={(event) => { setCountry(event.target.value); setOsmResults([]); }} placeholder="e.g. Czechia" maxLength={100} /></div>
           <Button type="button" variant="line" size="sm" disabled={osmSearching || adding || query.trim().length < 2 || city.trim().length < 2 || country.trim().length < 2} onClick={() => void searchOpenStreetMap()}><Search className="mr-1.5 h-4 w-4" />{osmSearching ? "Searching global map…" : "Search global OpenStreetMap"}</Button>
           {osmResults.length > 0 && <div className="space-y-1 rounded-xl border border-border p-2"><p className="px-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Global map matches</p>{osmResults.map((result) => <button key={result.source_ref} type="button" disabled={adding} onClick={() => void saveOsmGym(result)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-elevated"><MapPin className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{result.name}</span><span className="block truncate text-xs text-muted-foreground">{result.city}, {result.country}</span></span><span className="text-[10px] font-bold text-primary">USE</span></button>)}</div>}
           <p className="text-[10px] text-muted-foreground">Map data © <a className="underline underline-offset-2" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Coverage varies by location.</p>
           <div className="space-y-1"><Label htmlFor="new-gym-address">Street / address <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="new-gym-address" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Street or neighborhood" maxLength={160} /></div>
-          <div className="flex gap-2"><Button type="button" variant="hero" size="sm" disabled={adding} onClick={() => void addGym()}>{adding ? "Adding…" : "Save gym manually"}</Button><Button type="button" variant="ghost" size="sm" disabled={adding} onClick={() => setShowAdd(false)}>Cancel</Button></div>
+          <div className="flex gap-2"><Button type="button" variant="hero" size="sm" disabled={adding} onClick={() => void addGym()}>{adding ? "Adding…" : "Save gym manually"}</Button><Button type="button" variant="ghost" size="sm" disabled={adding} onClick={() => { setShowAdd(false); setOsmResults([]); }}>Cancel</Button></div>
         </div>
       )}
     </div>
