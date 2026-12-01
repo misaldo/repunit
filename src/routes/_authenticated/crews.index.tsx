@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ArrowUpRight, Plus, Users, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +36,16 @@ function Crews() {
     },
   });
 
+  useEffect(() => {
+    if (!isLoading && !isError && data.length > 0) {
+      navigate({
+        to: "/crews/$id",
+        params: { id: data[0].crew.id },
+        replace: true,
+      });
+    }
+  }, [data, isError, isLoading, navigate]);
+
   async function join(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -53,6 +63,16 @@ function Crews() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!isLoading && !isError && data.length > 0) {
+    return (
+      <PageShell>
+        <div className="flex min-h-[45vh] items-center justify-center">
+          <p className="text-sm text-muted-foreground">Opening your Crew…</p>
+        </div>
+      </PageShell>
+    );
   }
 
   return (
