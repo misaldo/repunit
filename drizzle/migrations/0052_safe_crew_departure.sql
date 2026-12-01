@@ -61,6 +61,7 @@ end;
 $$;
 
 revoke all on function public.leave_crew(uuid, uuid) from public;
+revoke all on function public.leave_crew(uuid, uuid) from anon;
 grant execute on function public.leave_crew(uuid, uuid) to authenticated;
 
 commit;
