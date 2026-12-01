@@ -182,7 +182,7 @@ function Crew() {
         <div className="relative"><div className="flex items-center justify-end">{isAdmin && <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase text-primary"><ShieldCheck className="h-3.5 w-3.5"/>Admin</span>}</div>
         <h1 className="font-stat mt-2 break-words text-5xl uppercase md:text-7xl">{data.c.name}</h1>
         {data.c.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{data.c.description}</p>}
-        {data.gym && <p className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs font-semibold text-muted-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" /><span className="truncate">{data.gym.name} · {data.gym.city}, {data.gym.country}</span></p>}
+        {data.gym && <p className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs font-semibold text-muted-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" /><span className="truncate">{data.gym.name} · {data.gym.city}{data.gym.country ? `, ${data.gym.country}` : ""}</span></p>}
         <div className="mt-6"><p className="font-stat text-3xl">{count}</p><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Members</p></div></div>
       </div>
       <div className="mt-4 grid max-w-xl grid-cols-2 gap-3">
