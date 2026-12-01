@@ -81,7 +81,8 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Global map search is busy. Please wait a second and try again." }, 429);
     }
 
-    const url = new URL("https://nominatim.openstreetmap.org/search");
+    const providerUrl = Deno.env.get("GYM_SEARCH_PROVIDER_URL") ?? "https://nominatim.openstreetmap.org/search";
+    const url = new URL(providerUrl);
     url.searchParams.set("q", `${gymName}, ${gymCity}, ${gymCountry}`);
     url.searchParams.set("format", "jsonv2");
     url.searchParams.set("addressdetails", "1");
