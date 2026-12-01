@@ -383,66 +383,66 @@ function Boards() {
                 rows={rows.slice(0, 3) as unknown as ComponentProps<typeof Podium>["rows"]}
                 {...(user ? { currentUserId: user.id } : {})}
               />
-              {tab === "lifters" && user && myRankQuery.data?.rank && (
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-primary/[0.08] p-4">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-primary">
-              Your position
-            </p>
-            <p className="font-stat mt-1 text-4xl">#{myRankQuery.data.rank}</p>
-            {myRankQuery.data.rank <= 10 ? (
-              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-primary">
-                TOP 10 milestone
-              </p>
-            ) : myRankQuery.data.rank <= 100 ? (
-              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-primary">
-                TOP 100 milestone
-              </p>
-            ) : null}
-            {myRankQuery.data.gap_kg !== null && (
-              <p className="text-xs text-muted-foreground">
-                {myRankQuery.data.gap_kg} kg to the next rank
-              </p>
-            )}
-          </div>
-          <Button
-            type="button"
-            variant="hero"
-            className="min-h-11"
-            onClick={() => void shareRank()}
-          >
-            Share rank
-          </Button>
-        </div>
-      )}
-              {tab === "lifters" && scope === "global" && (moversQuery.data?.length ?? 0) > 0 && (
-        <section className="mt-5 rounded-2xl border border-border bg-card p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-widest">Rising lifters</h2>
-            <span className="text-[10px] text-muted-foreground">Since last week</span>
-          </div>
-          <div className="flex gap-3 overflow-x-auto pb-1">
-            {(moversQuery.data ?? []).map((mover) => (
-              <Link
-                key={mover.user_id}
-                to="/u/$username"
-                params={{ username: mover.username }}
-                className="min-w-28 rounded-xl border border-border bg-background p-3 transition hover:border-primary/50"
-              >
-                <span className="block truncate text-xs font-bold">@{mover.username}</span>
-                <span className="font-stat mt-1 block text-2xl">#{mover.current_rank}</span>
-                <span className="text-[10px] font-bold text-primary">
-                  {mover.is_new
-                    ? "NEW TO TOP"
-                    : mover.places_gained !== null && mover.places_gained > 0
-                      ? `↑ ${mover.places_gained}`
-                      : "HOLDING"}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+              {user && myRankQuery.data?.rank && (
+                <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-primary/[0.08] p-4">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+                      Your position
+                    </p>
+                    <p className="font-stat mt-1 text-4xl">#{myRankQuery.data.rank}</p>
+                    {myRankQuery.data.rank <= 10 ? (
+                      <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-primary">
+                        TOP 10 milestone
+                      </p>
+                    ) : myRankQuery.data.rank <= 100 ? (
+                      <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-primary">
+                        TOP 100 milestone
+                      </p>
+                    ) : null}
+                    {myRankQuery.data.gap_kg !== null && (
+                      <p className="text-xs text-muted-foreground">
+                        {myRankQuery.data.gap_kg} kg to the next rank
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="hero"
+                    className="min-h-11"
+                    onClick={() => void shareRank()}
+                  >
+                    Share rank
+                  </Button>
+                </div>
+              )}
+              {scope === "global" && (moversQuery.data?.length ?? 0) > 0 && (
+                <section className="mt-5 rounded-2xl border border-border bg-card p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-xs font-black uppercase tracking-widest">Rising lifters</h2>
+                    <span className="text-[10px] text-muted-foreground">Since last week</span>
+                  </div>
+                  <div className="flex gap-3 overflow-x-auto pb-1">
+                    {(moversQuery.data ?? []).map((mover) => (
+                      <Link
+                        key={mover.user_id}
+                        to="/u/$username"
+                        params={{ username: mover.username }}
+                        className="min-w-28 rounded-xl border border-border bg-background p-3 transition hover:border-primary/50"
+                      >
+                        <span className="block truncate text-xs font-bold">@{mover.username}</span>
+                        <span className="font-stat mt-1 block text-2xl">#{mover.current_rank}</span>
+                        <span className="text-[10px] font-bold text-primary">
+                          {mover.is_new
+                            ? "NEW TO TOP"
+                            : mover.places_gained !== null && mover.places_gained > 0
+                              ? `↑ ${mover.places_gained}`
+                              : "HOLDING"}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
               {rows.length > 3 && (
                 <RankList
                   rows={rows.slice(3) as unknown as ComponentProps<typeof RankList>["rows"]}
