@@ -116,17 +116,51 @@ function Crew() {
     } catch { toast.error("Could not copy. Use the invite code instead."); }
   }
   async function leave() {
-    if (leaving || !window.confirm("Leave this crew?")) return;
+    if (leaving || !isMember) return;
+    const isOwner = data?.c?.owner_id === user.id;
+    let newOwner: string | null = null;
+
+    if (isOwner && count > 1) {
+      const choices = data.members
+        .filter((member: any) => member.user_id !== user.id)
+        .map((member: any) => `@${member.profiles?.username ?? member.user_id}`)
+        .join(", ");
+      const requestedUsername = window.prompt(
+        `Choose the next Crew owner by username. Current members: ${choices}`,
+      )?.trim().replace(/^@/, "").toLowerCase();
+      if (!requestedUsername) return;
+      const successor = data.members.find(
+        (member: any) => member.user_id !== user.id &&
+          member.profiles?.username?.toLowerCase() === requestedUsername,
+      );
+      if (!successor) {
+        toast.error("Enter the username of a current Crew member.");
+        return;
+      }
+      newOwner = successor.user_id;
+      if (!window.confirm(`Transfer ownership to @${successor.profiles.username} and leave this Crew?`)) return;
+    } else if (isOwner) {
+      if (!window.confirm("You are the last member. Leaving will permanently delete this Crew. Continue?")) return;
+    } else if (!window.confirm("Leave this Crew?")) {
+      return;
+    }
+
     setLeaving(true);
     try {
-      const { error } = await supabase.from("crew_members").delete().eq("crew_id", id).eq("user_id", user.id);
+      const { error } = await supabase.rpc("leave_crew" as any, {
+        _crew: id,
+        _new_owner: newOwner,
+      });
       if (error) throw error;
       await qc.invalidateQueries({ queryKey: ["my-crews", user.id] });
       await qc.invalidateQueries({ queryKey: ["crew", id] });
-      toast.success("You left the crew");
+      toast.success(isOwner && count === 1 ? "Crew deleted" : "You left the Crew");
       navigate({ to: "/crews" });
-    } catch { toast.error("Could not leave this crew. Please try again."); }
-    finally { setLeaving(false); }
+    } catch {
+      toast.error("Could not leave this Crew. Please try again.");
+    } finally {
+      setLeaving(false);
+    }
   }
   if (isLoading) return <PageShell><p className="text-muted-foreground">Loading…</p></PageShell>;
   if (isError && !data) return <PageShell><div className="py-10 text-center"><p className="font-semibold">This crew could not be loaded.</p><p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p><Button variant="line" className="mt-4" onClick={() => void refetch()}>Try again</Button></div></PageShell>;
@@ -180,7 +214,7 @@ function Crew() {
           <div className="flex items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-widest ${member.role === "admin" ? "bg-primary/10 text-primary" : "bg-elevated text-muted-foreground"}`}>{member.role === "admin" ? "Admin" : "Member"}</span>{isAdmin && member.role !== "admin" && <Button size="icon" variant="ghost" disabled={saving} onClick={() => removeMember(member.user_id, member.profiles?.username ?? "member")}><UserMinus className="h-4 w-4"/></Button>}</div>
         </li>)}
       </ul>
-      {!isAdmin && <Button variant="line" className="mt-6" disabled={leaving} onClick={leave}><LogOut />{leaving ? "Leaving…" : "Leave crew"}</Button>}
+      {isMember && <Button variant="line" className="mt-6" disabled={leaving} onClick={leave}><LogOut />{leaving ? "Leaving…" : "Leave crew"}</Button>}
     </PageShell>
   );
 }
