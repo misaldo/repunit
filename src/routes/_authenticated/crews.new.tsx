@@ -64,7 +64,7 @@ function NewCrew() {
       <Button asChild size="sm" variant="ghost" className="mb-5 -ml-3"><a href="/crews"><ArrowLeft className="mr-2 h-4 w-4"/>Back to crews</a></Button>
       <div className="flex items-center gap-3 text-primary"><Users className="h-5 w-5"/><p className="eyebrow">BUILD YOUR SQUAD</p></div>
       <h1 className="font-stat mt-2 text-5xl uppercase md:text-6xl">Create crew</h1>
-      <p className="mt-3 max-w-md text-sm text-muted-foreground">Bring your training partners together. Compete, share progress and climb the rankings as one unit.</p>
+      
     </div>
     <form onSubmit={submit} className="space-y-6 p-5 md:p-9">
       <div className="space-y-2"><Label htmlFor="name">Crew name</Label><Input id="name" name="name" minLength={2} maxLength={40} placeholder="e.g. IRON LEGION" required className="h-12"/></div>
