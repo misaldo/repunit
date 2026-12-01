@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageShell } from "@/components/app-shell";
-import { RankList } from "@/components/leaderboard-list";
+import { Podium, RankList } from "@/components/leaderboard-list";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -323,11 +323,19 @@ function Boards() {
             </div>
           ) : (
             <>
-              <RankList
-                rows={displayRows as unknown as ComponentProps<typeof RankList>["rows"]}
-                start={0}
-                {...(user ? { currentUserId: user.id } : {})}
-              />
+              {displayRows.length >= 3 && (
+                <Podium
+                  rows={displayRows.slice(0, 3) as unknown as ComponentProps<typeof Podium>["rows"]}
+                  {...(user ? { currentUserId: user.id } : {})}
+                />
+              )}
+              {displayRows.length > 3 && (
+                <RankList
+                  rows={displayRows.slice(3) as unknown as ComponentProps<typeof RankList>["rows"]}
+                  start={3}
+                  {...(user ? { currentUserId: user.id } : {})}
+                />
+              )}
               {user && myRankQuery.data?.rank && (
                 <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-primary/[0.08] p-4">
                   <div>
@@ -429,11 +437,13 @@ function Boards() {
                         to="/crews/$id"
                         params={{ id: crew.crew_id }}
                         className={cn(
-                          "flex min-w-0 flex-col items-center rounded-xl border border-border bg-card p-3 text-center transition hover:-translate-y-1 hover:border-primary/50",
-                          place === 1 && "min-h-36 border-primary/40 bg-primary/[0.08]",
+                          "battle-enter relative flex min-w-0 flex-col items-center rounded-2xl border border-border bg-card p-3 text-center shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-4",
+                          place === 1 && "z-10 min-h-40 border-gold/55 bg-gold/[0.07] shadow-[0_14px_34px_-18px_color-mix(in_oklab,var(--gold)_55%,transparent)]",
+                          place === 2 && "min-h-32 border-silver/45 bg-silver/[0.04]",
+                          place === 3 && "min-h-32 border-bronze/45 bg-bronze/[0.04]",
                         )}
                       >
-                        <span className="font-stat text-2xl">
+                        <span className={cn("font-stat text-2xl", place === 1 ? "text-gold" : place === 2 ? "text-silver" : "text-bronze")}>
                           {place === 1 ? (
                             <Crown className="mx-auto h-5 w-5 text-primary" />
                           ) : (
@@ -441,7 +451,7 @@ function Boards() {
                           )}
                         </span>
                         <span
-                          className="mt-2 flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated text-xl"
+                          className="mt-2 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-elevated text-2xl shadow-inner"
                           style={{ borderColor: crew.accent_color ?? undefined }}
                         >
                           {crew.emblem || <Dumbbell className="h-5 w-5 text-muted-foreground" />}
@@ -449,7 +459,7 @@ function Boards() {
                         <b className="mt-2 w-full truncate text-[10px] font-black uppercase">
                           {crew.name}
                         </b>
-                        <span className="font-stat mt-1 text-lg">
+                        <span className="font-stat mt-1 text-xl sm:text-2xl">
                           {Math.round(Number(crew.score)).toLocaleString()}
                         </span>
                         <span className="text-[9px] uppercase text-muted-foreground">kg total</span>
@@ -465,7 +475,7 @@ function Boards() {
                     to="/crews/$id"
                     params={{ id: crew.crew_id }}
                     className={cn(
-                      "grid grid-cols-[2rem_2.5rem_minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-3.5 transition last:border-0 hover:bg-elevated",
+                      "battle-enter grid grid-cols-[2rem_2.75rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-3 py-4 transition last:border-0 hover:bg-elevated sm:px-4",
                       crew.is_mine && "bg-primary/[0.08]",
                     )}
                   >
