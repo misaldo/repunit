@@ -339,17 +339,6 @@ function Boards() {
       </div>
 
 
-          </div>
-          <Button
-            type="button"
-            variant="hero"
-            className="min-h-11"
-            onClick={() => void shareRank()}
-          >
-            Share rank
-          </Button>
-        </div>
-      )}
 
       <p className="mt-4 text-xs text-muted-foreground">
         {tab === "crews"
@@ -415,6 +404,17 @@ function Boards() {
                 {myRankQuery.data.gap_kg} kg to the next rank
               </p>
             )}
+          </div>
+          <Button
+            type="button"
+            variant="hero"
+            className="min-h-11"
+            onClick={() => void shareRank()}
+          >
+            Share rank
+          </Button>
+        </div>
+      )}
               {tab === "lifters" && scope === "global" && (moversQuery.data?.length ?? 0) > 0 && (
         <section className="mt-5 rounded-2xl border border-border bg-card p-4">
           <div className="mb-3 flex items-center justify-between">
