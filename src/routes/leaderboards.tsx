@@ -278,7 +278,7 @@ function Boards() {
     <PageShell>
       <header className="mb-7 flex justify-center py-5 sm:py-7">
         <h1 className="font-stat text-6xl font-black uppercase leading-none tracking-[-0.06em] sm:text-7xl">
-          TOP<span className="text-primary">.</span>
+          TOP
         </h1>
       </header>
 
