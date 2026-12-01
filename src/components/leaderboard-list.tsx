@@ -233,7 +233,7 @@ export function RankList({
   const [activeLiftId, setActiveLiftId] = useState<string | null>(null);
   return (
     <>
-      <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <ol className="space-y-2">
         {rows.map((r, i) => {
           const rank = r.rank_position ?? start + i + 1;
           const prev = i > 0 ? rows[i - 1] : null;
@@ -256,11 +256,12 @@ export function RankList({
                 }
               }}
               className={cn(
-                "group flex cursor-pointer items-center gap-3 px-4 py-4 transition hover:bg-elevated active:bg-primary/10 sm:gap-4 sm:px-5",
-                rank === 1 && "bg-gold/[0.06]",
-                rank === 2 && "bg-silver/[0.035]",
+                "group flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-4 py-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-elevated hover:shadow-md active:bg-primary/10 sm:gap-4 sm:px-5",
+                rank === 1 && "relative z-10 -translate-y-0.5 border-gold/60 bg-gold/[0.07] shadow-[0_8px_24px_-10px_color-mix(in_oklab,var(--gold)_55%,transparent)] hover:-translate-y-1",
+                rank === 2 && "relative z-[9] border-silver/50 bg-silver/[0.045] shadow-[0_6px_20px_-12px_color-mix(in_oklab,var(--silver)_45%,transparent)]",
+                rank === 3 && "relative z-[8] border-bronze/50 bg-bronze/[0.045] shadow-[0_6px_20px_-12px_color-mix(in_oklab,var(--bronze)_45%,transparent)]",
                 currentUserId === r.user_id &&
-                  "bg-primary/[0.08] ring-1 ring-inset ring-primary/40",
+                  "ring-1 ring-inset ring-primary/50",
               )}
             >
               <span className={cn(
