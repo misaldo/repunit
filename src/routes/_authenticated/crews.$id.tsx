@@ -156,8 +156,10 @@ function Crew() {
       await qc.invalidateQueries({ queryKey: ["crew", id] });
       toast.success(isOwner && count === 1 ? "Crew deleted" : "You left the Crew");
       navigate({ to: "/crews" });
-    } catch {
-      toast.error("Could not leave this Crew. Please try again.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      console.error("Crew departure failed:", error);
+      toast.error(`Could not leave this Crew: ${message}`);
     } finally {
       setLeaving(false);
     }
