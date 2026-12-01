@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
-import { Users, Trophy, Crown, Swords, Globe2, UsersRound } from "lucide-react";
+import { Users, Trophy, Crown, Swords } from "lucide-react";
 import { LiveBattleCard } from "@/components/live-battle-card";
 import { toast } from "sonner";
 
@@ -266,52 +266,38 @@ function Boards() {
 
   return (
     <PageShell>
-      <div className="mb-3">
-        <LiveBattleCard compact />
-      </div>
-      <Link
-        to="/battles"
-        className="mb-5 flex min-h-12 items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm font-black uppercase tracking-wide text-foreground transition hover:border-primary/50 hover:bg-elevated"
-      >
-        <span className="flex items-center gap-2">
-          <Swords className="h-4 w-4 text-primary" />
-          BATTLES{" "}
-          <span className="text-xs font-medium normal-case tracking-normal text-muted-foreground">
-            Live competition
+      <section className="relative isolate mb-5 overflow-hidden rounded-[1.75rem] border border-border bg-card px-5 py-6 sm:px-7 sm:py-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-[radial-gradient(ellipse_at_right,hsl(var(--primary)/.18),transparent_68%)]"
+        />
+        <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">REPUNIT / GLOBAL STRENGTH INDEX</p>
+            <h1 className="font-stat mt-2 text-6xl uppercase leading-[0.86] tracking-tight sm:text-7xl">
+              TOP<span className="text-primary">.</span>
+            </h1>
+            <p className="mt-3 max-w-md text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground sm:text-xs">
+              The strongest lifters. Ranked by verified strength.
+            </p>
+          </div>
+          <Button asChild variant="hero" className="min-h-11">
+            <Link to={tab === "crews" ? "/crews/new" : "/records/new"}>
+              {tab === "crews" ? "Create crew" : "Log a lift"}
+            </Link>
+          </Button>
+        </div>
+        <div className="relative mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-4 text-[9px] font-black uppercase tracking-[0.18em] text-muted-foreground sm:text-[10px]">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            Verified lifts only
           </span>
-        </span>
-        <span className="text-primary">→</span>
-      </Link>
-      <p className="eyebrow">REPUNIT GLOBAL STRENGTH</p>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-stat mt-1 text-5xl uppercase sm:text-6xl">
-          TOP<span className="text-primary">.</span>
-        </h1>
-        <Button asChild variant="hero" className="min-h-11">
-          <Link to={tab === "crews" ? "/crews/new" : "/records/new"}>
-            {tab === "crews" ? "Create crew" : "Log a lift"}
-          </Link>
-        </Button>
-      </div>
+          <span>Measured in KG</span>
+          <span>Global competition</span>
+        </div>
+      </section>
 
-      <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1">
-        {tabs("lifters", "Lifters", Trophy)}
-        {tabs("crews", "Crews", Users)}
-      </div>
-
-      <div className="mt-5 grid grid-cols-4 gap-2">
-        {(["total", "bench", "squat", "deadlift"] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={lift === value}
-            onClick={() => setLift(value)}
-            className={chip(lift === value)}
-          >
-            {value === "total" ? "Total" : value.charAt(0).toUpperCase() + value.slice(1)}
-          </button>
-        ))}
-      </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {(
           [
@@ -332,44 +318,27 @@ function Boards() {
         ))}
       </div>
 
-      {tab === "lifters" && user && (
-        <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-          <span>
-            <span className="block text-xs font-bold">Hide me from public TOP</span>
-            <span className="block text-[10px] text-muted-foreground">
-              Your lifts stay saved and visible inside your Crews.
-            </span>
-          </span>
-          <input
-            type="checkbox"
-            checked={privacyQuery.data ?? false}
-            disabled={privacyQuery.isLoading || privacyQuery.isError}
-            onChange={(event) => void changeTopPrivacy(event.target.checked)}
-            className="h-5 w-5 accent-primary"
-          />
-        </label>
-      )}
-      {tab === "lifters" && user && myRankQuery.data?.rank && (
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-primary/[0.08] p-4">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-primary">
-              Your position
-            </p>
-            <p className="font-stat mt-1 text-4xl">#{myRankQuery.data.rank}</p>
-            {myRankQuery.data.rank <= 10 ? (
-              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-primary">
-                TOP 10 milestone
-              </p>
-            ) : myRankQuery.data.rank <= 100 ? (
-              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-primary">
-                TOP 100 milestone
-              </p>
-            ) : null}
-            {myRankQuery.data.gap_kg !== null && (
-              <p className="text-xs text-muted-foreground">
-                {myRankQuery.data.gap_kg} kg to the next rank
-              </p>
-            )}
+
+      <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1">
+        {tabs("lifters", "Lifters", Trophy)}
+        {tabs("crews", "Crews", Users)}
+      </div>
+
+      <div className="mt-5 grid grid-cols-4 gap-2">
+        {(["total", "bench", "squat", "deadlift"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={lift === value}
+            onClick={() => setLift(value)}
+            className={chip(lift === value)}
+          >
+            {value === "total" ? "Total" : value.charAt(0).toUpperCase() + value.slice(1)}
+          </button>
+        ))}
+      </div>
+
+
           </div>
           <Button
             type="button"
@@ -381,34 +350,7 @@ function Boards() {
           </Button>
         </div>
       )}
-      {tab === "lifters" && scope === "global" && (moversQuery.data?.length ?? 0) > 0 && (
-        <section className="mt-5 rounded-2xl border border-border bg-card p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-widest">Rising lifters</h2>
-            <span className="text-[10px] text-muted-foreground">Since last week</span>
-          </div>
-          <div className="flex gap-3 overflow-x-auto pb-1">
-            {(moversQuery.data ?? []).map((mover) => (
-              <Link
-                key={mover.user_id}
-                to="/u/$username"
-                params={{ username: mover.username }}
-                className="min-w-28 rounded-xl border border-border bg-background p-3 transition hover:border-primary/50"
-              >
-                <span className="block truncate text-xs font-bold">@{mover.username}</span>
-                <span className="font-stat mt-1 block text-2xl">#{mover.current_rank}</span>
-                <span className="text-[10px] font-bold text-primary">
-                  {mover.is_new
-                    ? "NEW TO TOP"
-                    : mover.places_gained !== null && mover.places_gained > 0
-                      ? `↑ ${mover.places_gained}`
-                      : "HOLDING"}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+
       <p className="mt-4 text-xs text-muted-foreground">
         {tab === "crews"
           ? "Crew score is the combined best verified lifts of its five strongest members."
@@ -452,6 +394,55 @@ function Boards() {
                 rows={rows.slice(0, 3) as unknown as ComponentProps<typeof Podium>["rows"]}
                 {...(user ? { currentUserId: user.id } : {})}
               />
+              {tab === "lifters" && user && myRankQuery.data?.rank && (
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-primary/[0.08] p-4">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+              Your position
+            </p>
+            <p className="font-stat mt-1 text-4xl">#{myRankQuery.data.rank}</p>
+            {myRankQuery.data.rank <= 10 ? (
+              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-primary">
+                TOP 10 milestone
+              </p>
+            ) : myRankQuery.data.rank <= 100 ? (
+              <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-primary">
+                TOP 100 milestone
+              </p>
+            ) : null}
+            {myRankQuery.data.gap_kg !== null && (
+              <p className="text-xs text-muted-foreground">
+                {myRankQuery.data.gap_kg} kg to the next rank
+              </p>
+            )}
+              {tab === "lifters" && scope === "global" && (moversQuery.data?.length ?? 0) > 0 && (
+        <section className="mt-5 rounded-2xl border border-border bg-card p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-xs font-black uppercase tracking-widest">Rising lifters</h2>
+            <span className="text-[10px] text-muted-foreground">Since last week</span>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {(moversQuery.data ?? []).map((mover) => (
+              <Link
+                key={mover.user_id}
+                to="/u/$username"
+                params={{ username: mover.username }}
+                className="min-w-28 rounded-xl border border-border bg-background p-3 transition hover:border-primary/50"
+              >
+                <span className="block truncate text-xs font-bold">@{mover.username}</span>
+                <span className="font-stat mt-1 block text-2xl">#{mover.current_rank}</span>
+                <span className="text-[10px] font-bold text-primary">
+                  {mover.is_new
+                    ? "NEW TO TOP"
+                    : mover.places_gained !== null && mover.places_gained > 0
+                      ? `↑ ${mover.places_gained}`
+                      : "HOLDING"}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
               {rows.length > 3 && (
                 <RankList
                   rows={rows.slice(3) as unknown as ComponentProps<typeof RankList>["rows"]}
@@ -606,6 +597,39 @@ function Boards() {
           )}
         </div>
       )}
+      {tab === "lifters" && user && (
+        <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+          <span>
+            <span className="block text-xs font-bold">Hide me from public TOP</span>
+            <span className="block text-[10px] text-muted-foreground">
+              Your lifts stay saved and visible inside your Crews.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={privacyQuery.data ?? false}
+            disabled={privacyQuery.isLoading || privacyQuery.isError}
+            onChange={(event) => void changeTopPrivacy(event.target.checked)}
+            className="h-5 w-5 accent-primary"
+          />
+        </label>
+      )}
+      <div className="mt-8 space-y-3">
+        <LiveBattleCard compact />
+        <Link
+          to="/battles"
+          className="flex min-h-12 items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm font-black uppercase tracking-wide text-foreground transition hover:border-primary/50 hover:bg-elevated"
+        >
+          <span className="flex items-center gap-2">
+            <Swords className="h-4 w-4 text-primary" />
+            BATTLES
+            <span className="text-xs font-medium normal-case tracking-normal text-muted-foreground">
+              Live competition
+            </span>
+          </span>
+          <span className="text-primary">→</span>
+        </Link>
+      </div>
     </PageShell>
   );
 }
