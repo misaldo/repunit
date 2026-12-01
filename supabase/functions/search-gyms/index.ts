@@ -5,7 +5,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function json(body: unknown, status = 200) {
@@ -15,22 +14,15 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function isFitnessPlace(item: any): boolean {
-  const category = String(item.category ?? item.class ?? "").toLowerCase();
-  const type = String(item.type ?? "").toLowerCase();
-  const tags = item.extratags ?? {};
-  const sports = String(tags.sport ?? "")
-    .toLowerCase()
-    .split(/[;,]/)
-    .map((value: string) => value.trim());
+function isFitnessPlace(properties: any): boolean {
+  const key = String(properties.osm_key ?? "").toLowerCase();
+  const value = String(properties.osm_value ?? "").toLowerCase();
+  const sport = String(properties.sport ?? "").toLowerCase();
   return (
-    (category === "leisure" && type === "fitness_centre") ||
-    (category === "amenity" && type === "gym") ||
-    (category === "leisure" &&
-      type === "sports_centre" &&
-      sports.some((sport: string) =>
-        ["fitness", "weightlifting", "powerlifting", "bodybuilding"].includes(sport)
-      ))
+    (key === "leisure" && value === "fitness_centre") ||
+    (key === "amenity" && value === "gym") ||
+    (key === "leisure" && value === "sports_centre" &&
+      ["fitness", "weightlifting", "powerlifting", "bodybuilding"].includes(sport))
   );
 }
 
@@ -42,34 +34,26 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { name, city, country } = await req.json();
+    const { name, city } = await req.json();
     const gymName = String(name ?? "").trim().replace(/\s+/g, " ");
     const gymCity = String(city ?? "").trim().replace(/\s+/g, " ");
-    const gymCountry = String(country ?? "").trim().replace(/\s+/g, " ");
-    if (gymName.length < 2 || gymName.length > 100 ||
-        gymCity.length < 2 || gymCity.length > 100 ||
-        gymCountry.length < 2 || gymCountry.length > 100) {
-      return json({ error: "Enter the gym name, city and country." }, 400);
+    if (gymName.length < 2 || gymName.length > 100 || gymCity.length < 2 || gymCity.length > 100) {
+      return json({ error: "Enter the gym name and city." }, 400);
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceRoleKey) {
-      return json({ error: "Gym search is not configured." }, 500);
-    }
+    if (!supabaseUrl || !serviceRoleKey) return json({ error: "Gym search is not configured." }, 500);
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const queryKey = [gymName, gymCity, gymCountry]
+    const queryKey = [gymName, gymCity]
       .map((part) => part.toLocaleLowerCase().replace(/\s+/g, " ").trim())
       .join("|");
 
     const { data: cached, error: cacheError } = await admin
-      .from("gym_search_cache")
-      .select("results,fetched_at")
-      .eq("query_key", queryKey)
-      .maybeSingle();
+      .from("gym_search_cache").select("results,fetched_at").eq("query_key", queryKey).maybeSingle();
     if (cacheError) throw cacheError;
     if (cached && Date.now() - new Date(cached.fetched_at).getTime() < CACHE_TTL_MS) {
       return json({ results: cached.results, cached: true });
@@ -77,42 +61,43 @@ Deno.serve(async (req: Request) => {
 
     const { data: allowed, error: throttleError } = await admin.rpc("reserve_nominatim_search_slot");
     if (throttleError) throw throttleError;
-    if (!allowed) {
-      return json({ error: "Global map search is busy. Please wait a second and try again." }, 429);
-    }
+    if (!allowed) return json({ error: "Global map search is busy. Please wait a second and try again." }, 429);
 
-    const providerUrl = Deno.env.get("GYM_SEARCH_PROVIDER_URL") ?? "https://nominatim.openstreetmap.org/search";
+    // Photon is used instead of the public Nominatim endpoint, which returned HTTP 403
+    // for requests originating from the Supabase Edge Function.
+    const providerUrl = Deno.env.get("GYM_SEARCH_PROVIDER_URL") ?? "https://photon.komoot.io/api/";
     const url = new URL(providerUrl);
-    url.searchParams.set("q", `${gymName}, ${gymCity}, ${gymCountry}`);
-    url.searchParams.set("format", "jsonv2");
-    url.searchParams.set("addressdetails", "1");
-    url.searchParams.set("extratags", "1");
-    url.searchParams.set("namedetails", "1");
-    url.searchParams.set("limit", "12");
-    url.searchParams.set("dedupe", "1");
+    url.searchParams.set("q", `${gymName}, ${gymCity}`);
+    url.searchParams.set("lang", "en");
+    url.searchParams.set("limit", "20");
 
     const response = await fetch(url, {
       headers: {
         "User-Agent": "REPUNIT Gym Directory/1.0 (https://github.com/misaldo/repunit)",
-        "Accept-Language": "en",
+        "Accept": "application/geo+json, application/json",
       },
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(12000),
     });
-    if (!response.ok) throw new Error(`OpenStreetMap search failed (${response.status})`);
+    if (!response.ok) throw new Error(`Global gym provider failed (${response.status})`);
     const raw = await response.json();
-    const results = (Array.isArray(raw) ? raw : [])
-      .filter(isFitnessPlace)
-      .map((item: any) => {
-        const address = item.address ?? {};
+    const results = (Array.isArray(raw?.features) ? raw.features : [])
+      .filter((feature: any) => isFitnessPlace(feature.properties ?? {}))
+      .map((feature: any) => {
+        const p = feature.properties ?? {};
+        const [longitude, latitude] = feature.geometry?.coordinates ?? [];
+        const cityName = p.city ?? p.town ?? p.village ?? p.locality ?? p.county ?? gymCity;
+        const country = p.country ?? null;
+        const osmType = p.osm_type ?? null;
+        const osmId = p.osm_id ?? null;
         return {
-          name: item.name ?? item.namedetails?.name ?? "",
-          city: address.city ?? address.town ?? address.village ?? address.municipality ?? address.county ?? gymCity,
-          country: address.country ?? gymCountry,
-          country_code: String(address.country_code ?? "").toUpperCase() || null,
-          address: item.display_name ?? null,
-          latitude: Number(item.lat),
-          longitude: Number(item.lon),
-          source_ref: item.osm_type && item.osm_id ? `${item.osm_type}/${item.osm_id}` : null,
+          name: p.name ?? "",
+          city: cityName,
+          country,
+          country_code: String(p.countrycode ?? "").toUpperCase() || null,
+          address: [p.street, p.housenumber, cityName, country].filter(Boolean).join(", "),
+          latitude: Number(latitude),
+          longitude: Number(longitude),
+          source_ref: osmType && osmId ? `${osmType}/${osmId}` : null,
         };
       })
       .filter((item: any) => item.name && item.source_ref);
@@ -124,6 +109,6 @@ Deno.serve(async (req: Request) => {
     return json({ results, cached: false });
   } catch (error) {
     console.error("search-gyms failed:", error);
-    return json({ error: "Could not search OpenStreetMap right now. Try again or add the gym manually." }, 500);
+    return json({ error: "Global gym search is temporarily unavailable. You can still add the gym manually." }, 503);
   }
 });
