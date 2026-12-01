@@ -51,6 +51,19 @@ type CrewRow = {
   member_count: number;
   score: number;
 };
+const DEMO_PROFILES = [
+  { username: "iron_marek", total: 742.5, bench: 220, squat: 275, deadlift: 320 },
+  { username: "alex_lifts", total: 710, bench: 205, squat: 265, deadlift: 305 },
+  { username: "viktor_strength", total: 687.5, bench: 200, squat: 257.5, deadlift: 295 },
+  { username: "tom_power", total: 665, bench: 190, squat: 250, deadlift: 285 },
+  { username: "david_barbell", total: 650, bench: 185, squat: 245, deadlift: 280 },
+  { username: "filip_gym", total: 632.5, bench: 180, squat: 237.5, deadlift: 275 },
+  { username: "max_strong", total: 615, bench: 175, squat: 230, deadlift: 267.5 },
+  { username: "adam_lifts", total: 600, bench: 170, squat: 225, deadlift: 260 },
+  { username: "lukas_power", total: 585, bench: 165, squat: 220, deadlift: 252.5 },
+  { username: "dan_strength", total: 570, bench: 160, squat: 215, deadlift: 245 },
+] as const;
+
 async function topRpc<T>(name: string, args: Record<string, unknown>) {
   const client = supabase as unknown as {
     rpc: (
