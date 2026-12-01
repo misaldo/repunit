@@ -1,6 +1,9 @@
 -- REPUNIT 0053: secure Crew admin delegation and member removal.
 begin;
 
+-- Enforce the one-Crew-per-user product rule at the database level.
+create unique index if not exists crew_members_one_crew_per_user_idx on public.crew_members(user_id);
+
 create or replace function public.manage_crew_member(_crew uuid, _member uuid, _action text)
 returns void
 language plpgsql
