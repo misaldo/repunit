@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
-import { Users, Trophy, Crown, Swords } from "lucide-react";
+import { Users, Trophy, Crown, Swords, Dumbbell } from "lucide-react";
 import { LiveBattleCard } from "@/components/live-battle-card";
 import { toast } from "sonner";
 
@@ -379,6 +379,12 @@ function Boards() {
             </div>
           ) : (
             <>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-xs font-black uppercase tracking-[0.18em]">Global podium</h2>
+                <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                  Top performers
+                </span>
+              </div>
               <Podium
                 rows={rows.slice(0, 3) as unknown as ComponentProps<typeof Podium>["rows"]}
                 {...(user ? { currentUserId: user.id } : {})}
@@ -534,7 +540,7 @@ function Boards() {
                           className="mt-2 flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated text-xl"
                           style={{ borderColor: crew.accent_color ?? undefined }}
                         >
-                          {crew.emblem || "🏋️"}
+                          {crew.emblem || <Dumbbell className="h-5 w-5 text-muted-foreground" />}
                         </span>
                         <b className="mt-2 w-full truncate text-[10px] font-black uppercase">
                           {crew.name}
@@ -571,7 +577,7 @@ function Boards() {
                       className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated text-xl"
                       style={{ borderColor: crew.accent_color ?? undefined }}
                     >
-                      {crew.emblem || "🏋️"}
+                      {crew.emblem || <Dumbbell className="h-5 w-5 text-muted-foreground" />}
                     </span>
                     <span className="min-w-0">
                       <b className="block truncate text-xs font-black uppercase">
