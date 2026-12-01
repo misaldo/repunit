@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageShell } from "@/components/app-shell";
-import { Podium, RankList } from "@/components/leaderboard-list";
+import { RankList } from "@/components/leaderboard-list";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -88,7 +88,7 @@ async function topRpc<T>(name: string, args: Record<string, unknown>) {
 function Boards() {
   const [tab, setTab] = useState<"lifters" | "crews">("lifters");
   const [lift, setLift] = useState<Lift>("total");
-  const [period, setPeriod] = useState<Period>("all");
+  const period: Period = "all";
   const [scope, setScope] = useState<Scope>("global");
   const { user } = useUser();
   const sentinel = useRef<HTMLDivElement | null>(null);
@@ -297,58 +297,11 @@ function Boards() {
 
   return (
     <PageShell>
-      <section className="relative isolate mb-5 overflow-hidden rounded-[1.75rem] border border-border bg-card px-5 py-6 sm:px-7 sm:py-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-[radial-gradient(ellipse_at_right,color-mix(in_oklab,var(--primary)_18%,transparent),transparent_68%)]"
-        />
-        <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow">REPUNIT / GLOBAL STRENGTH INDEX</p>
-            <h1 className="font-stat mt-2 text-6xl uppercase leading-[0.86] tracking-tight sm:text-7xl">
-              TOP<span className="text-primary">.</span>
-            </h1>
-            <p className="mt-3 max-w-md text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground sm:text-xs">
-              The strongest lifters. Ranked by verified strength.
-            </p>
-          </div>
-          <Button asChild variant="hero" className="min-h-11">
-            <Link to={tab === "crews" ? "/crews/new" : "/records/new"}>
-              {tab === "crews" ? "Create crew" : "Log a lift"}
-            </Link>
-          </Button>
-        </div>
-        <div className="relative mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-4 text-[9px] font-black uppercase tracking-[0.18em] text-muted-foreground sm:text-[10px]">
-          <span className="inline-flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            Verified lifts only
-          </span>
-          <span>Measured in KG</span>
-          <span>Global competition</span>
-        </div>
-      </section>
-
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {(
-          [
-            ["week", "Week"],
-            ["month", "Month"],
-            ["all", "All time"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={period === value}
-            onClick={() => setPeriod(value)}
-            className={chip(period === value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
+      <header className="mb-7 flex justify-center py-5 sm:py-7">
+        <h1 className="font-stat text-6xl font-black uppercase leading-none tracking-[-0.06em] sm:text-7xl">
+          TOP<span className="text-primary">.</span>
+        </h1>
+      </header>
 
       <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1">
         {tabs("lifters", "Lifters", Trophy)}
@@ -371,14 +324,6 @@ function Boards() {
 
 
 
-      <p className="mt-4 text-xs text-muted-foreground">
-        {tab === "crews"
-          ? "Crew score is the combined best verified lifts of its five strongest members."
-          : lift === "total"
-            ? "Total requires a verified Bench, Squat and Deadlift. Highest combined weight ranks first."
-            : "Only verified personal records count. Highest weight ranks first; reps break ties."}
-      </p>
-
       {tab === "lifters" ? (
         <div className="mt-6 space-y-5">
           {!user && scope !== "global" ? (
@@ -399,21 +344,9 @@ function Boards() {
             </div>
           ) : (
             <>
-              {isDemo && (
-                <div className="rounded-xl border border-primary/35 bg-primary/[0.07] px-4 py-3 text-center">
-                  <p className="text-[10px] font-black uppercase tracking-[0.16em] text-primary">
-                    Demo data · Preview only · Not real rankings
-                  </p>
-                </div>
-              )}
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-xs font-black uppercase tracking-[0.18em]">Global podium</h2>
-                <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                  Top performers
-                </span>
-              </div>
-              <Podium
-                rows={displayRows.slice(0, 3) as unknown as ComponentProps<typeof Podium>["rows"]}
+              <RankList
+                rows={displayRows as unknown as ComponentProps<typeof RankList>["rows"]}
+                start={0}
                 {...(user ? { currentUserId: user.id } : {})}
               />
               {user && myRankQuery.data?.rank && (
@@ -447,41 +380,6 @@ function Boards() {
                     Share rank
                   </Button>
                 </div>
-              )}
-              {scope === "global" && (moversQuery.data?.length ?? 0) > 0 && (
-                <section className="mt-5 rounded-2xl border border-border bg-card p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-xs font-black uppercase tracking-widest">Rising lifters</h2>
-                    <span className="text-[10px] text-muted-foreground">Since last week</span>
-                  </div>
-                  <div className="flex gap-3 overflow-x-auto pb-1">
-                    {(moversQuery.data ?? []).map((mover) => (
-                      <Link
-                        key={mover.user_id}
-                        to="/u/$username"
-                        params={{ username: mover.username }}
-                        className="min-w-28 rounded-xl border border-border bg-background p-3 transition hover:border-primary/50"
-                      >
-                        <span className="block truncate text-xs font-bold">@{mover.username}</span>
-                        <span className="font-stat mt-1 block text-2xl">#{mover.current_rank}</span>
-                        <span className="text-[10px] font-bold text-primary">
-                          {mover.is_new
-                            ? "NEW TO TOP"
-                            : mover.places_gained !== null && mover.places_gained > 0
-                              ? `↑ ${mover.places_gained}`
-                              : "HOLDING"}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {displayRows.length > 3 && (
-                <RankList
-                  rows={displayRows.slice(3) as unknown as ComponentProps<typeof RankList>["rows"]}
-                  start={3}
-                  {...(user ? { currentUserId: user.id } : {})}
-                />
               )}
               <div ref={sentinel} className="h-2" />
               {lifters.isFetchingNextPage && skeleton}
