@@ -1,7 +1,7 @@
 // @ts-nocheck -- references backend features not yet set up; typed once their tables exist
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, LogOut, Users, ShieldCheck, RefreshCw, UserMinus, Trophy, Settings, ChevronDown, ChevronUp } from "lucide-react";
+import { Copy, LogOut, Users, ShieldCheck, RefreshCw, UserMinus, Trophy, Settings } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,10 +10,8 @@ import { Button } from "@/components/ui/button";
 import { useLeaderboard, Podium, RankList } from "@/components/leaderboard-list";
 import { EXERCISES, type Exercise } from "@/lib/lifts";
 import { AvatarChip } from "@/components/avatar-chip";
-import { getLevel } from "@/lib/progression";
-import { Zap, Medal, Swords } from "lucide-react";
+import { Swords } from "lucide-react";
 import { CrewBattles } from "@/components/crew-battles";
-import { FunStatsCard } from "@/components/fun-stats";
 
 export const Route = createFileRoute("/_authenticated/crews/$id")({
   head: () => ({ meta: [{ property: "og:title", content: "Crew — REPUNIT" }, { property: "og:description", content: "Crew leaderboard." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "Crew — REPUNIT" }, { name: "description", content: "Crew leaderboard." }] }),
@@ -26,7 +24,7 @@ function Crew() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [leaving, setLeaving] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"overview" | "members" | "leaderboard" | "battles" | "settings">("overview");
   const [ex, setEx] = useState<Exercise>("bench");
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["crew", id],
@@ -96,7 +94,6 @@ function Crew() {
   const isAdmin = data?.members?.some((m: any) => m.user_id === user.id && m.role === "admin") ?? false;
   const count = data?.members?.length ?? 0;
   const cap = Number(data?.c?.max_members ?? 20);
-  const crewLevel = getLevel(Number((data?.c as any)?.total_xp ?? 0));
   async function joinPublicCrew() { setSaving(true); try { const { error } = await (supabase as any).rpc("join_public_crew", { _crew: id }); if (error) throw error; toast.success("You joined the crew"); await refreshCrew(); } catch { toast.error("Could not join this crew. Please try again."); } finally { setSaving(false); } }
   async function toggleVisibility() { setSaving(true); try { const { error } = await (supabase as any).rpc("set_crew_visibility", { _crew: id, _public: !data?.c?.is_public }); if (error) throw error; toast.success(data?.c?.is_public ? "Crew is now private" : "Crew is now public"); await refreshCrew(); } catch { toast.error("Could not update crew visibility. Please try again."); } finally { setSaving(false); } }
   async function sendCrewChallenge() { if (!challengeCrew || challenging) return; setChallenging(true); try { const { error } = await (supabase as any).rpc("challenge_crew", { _challenger: challengeCrew, _opponent: id, _category: challengeCategory }); if (error) throw error; toast.success("Challenge sent"); } catch { toast.error("Could not send this crew challenge. Please try again."); } finally { setChallenging(false); } }
@@ -170,38 +167,42 @@ function Crew() {
   if (!data?.c) return <PageShell><p>Crew not found.</p></PageShell>;
   return (
     <PageShell>
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 md:p-8">
-        <div className="absolute -right-12 -top-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl"/>
-        <div className="relative"><div className="flex items-center justify-end">{isAdmin && <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase text-primary"><ShieldCheck className="h-3.5 w-3.5"/>Admin</span>}</div>
-        <h1 className="font-stat mt-2 break-words text-5xl uppercase md:text-7xl">{data.c.name}</h1>
-        {data.c.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{data.c.description}</p>}
-        <div className="mt-6"><p className="font-stat text-3xl">{count}</p><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Members</p></div></div>
-      </div>
-      <div className="mt-4 grid max-w-xl grid-cols-2 gap-3">
-        <div className="rounded-xl border border-primary/25 bg-primary/[0.06] p-3"><p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Crew total</p><p className="font-stat mt-1 text-2xl">{Math.round(data.crewScore?.total ?? 0).toLocaleString()} kg</p><p className="text-[10px] text-muted-foreground">Logged PR volume</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Weekly wins</p><p className="font-stat mt-1 text-2xl">{data.crewScore?.wins ?? 0}</p><p className="text-[10px] text-muted-foreground">Crew battles won</p></div>
-      </div>
-      {false && <>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Zap className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Crew level</span></div><p className="font-stat mt-1 text-2xl">{crewLevel.icon} {crewLevel.name}</p><p className="text-[10px] text-muted-foreground">{Number((data.c as any).total_xp ?? 0).toLocaleString()} XP</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Trophy className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Total tonnage</span></div><p className="font-stat mt-1 text-2xl">{Math.round(data.tonnage).toLocaleString()} kg</p><p className="text-[10px] text-muted-foreground">Logged volume</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Swords className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Battle wins</span></div><p className="font-stat mt-1 text-2xl">{data.battleWins}</p><p className="text-[10px] text-muted-foreground">Completed weekly battles</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Medal className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Crew badges</span></div><p className="font-stat mt-1 text-2xl">{data.badges.length}</p><p className="text-[10px] text-muted-foreground">Achievements earned</p></div>
-      </div>
-      <FunStatsCard kg={data.monthTonnage} headline="THIS MONTH · CREW POWER" prefix={`${data.c.name} lifted`} />\n      {data.badges.length > 0 && <section className="mt-5 rounded-2xl border border-border bg-card p-4"><p className="eyebrow">CREW COLLECTION</p><h2 className="font-stat mt-1 text-2xl uppercase">Badges</h2><div className="mt-3 flex flex-wrap gap-2">{data.badges.map((badge:any)=><span key={badge.id} className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-primary">{badge.achievement_key.startsWith("crew_battle_winner:")?"⚔️ Battle winner":badge.achievement_key.replace(/_/g," ")}</span>)}</div></section>}
-      </>}
-      {false && myAdminCrews.length > 0 && <section className="mt-5 rounded-2xl border border-primary/25 bg-primary/[0.06] p-4"><div className="flex items-center gap-2"><Swords className="h-4 w-4 text-primary"/><h2 className="font-bold">Challenge this crew</h2></div><p className="mt-1 text-xs text-muted-foreground">Send a seven-day battle from one of your crews.</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><select value={challengeCrew} onChange={e=>setChallengeCrew(e.target.value)} className="h-10 min-w-0 rounded-lg border border-border bg-background px-3 text-sm"><option value="">Choose your crew</option>{myAdminCrews.map((c:any)=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={challengeCategory} onChange={e=>setChallengeCategory(e.target.value as any)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm"><option value="bench">Bench</option><option value="squat">Squat</option><option value="deadlift">Deadlift</option><option value="volume">Total volume</option></select><Button variant="hero" disabled={!challengeCrew||challenging} onClick={sendCrewChallenge}>{challenging?"Sending…":"Challenge"}</Button></div></section>}
+      <header className="border-b border-border pb-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0"><p className="eyebrow text-primary">YOUR CREW</p><h1 className="font-stat mt-1 break-words text-4xl uppercase md:text-5xl">{data.c.name}</h1></div>
+          {isAdmin && <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase text-primary"><ShieldCheck className="h-3.5 w-3.5"/>Admin</span>}
+        </div>
+        {data.c.description && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{data.c.description}</p>}
+      </header>
+      <nav aria-label="Crew sections" className="-mx-1 mt-4 flex gap-1 overflow-x-auto border-b border-border px-1 pb-2">
+        {([{id:"overview",label:"Overview"},{id:"members",label:"Members"},{id:"leaderboard",label:"Leaderboard"},{id:"battles",label:"Battles"},...(isAdmin?[{id:"settings",label:"Settings"}]:[])] as const).map(tab=><Button key={tab.id} size="sm" variant={activeTab===tab.id?"hero":"ghost"} className="shrink-0" onClick={()=>setActiveTab(tab.id as typeof activeTab)}>{tab.label}</Button>)}
+      </nav>
+      {activeTab === "overview" && <section className="mt-5 space-y-5">
+        <div className="grid max-w-xl grid-cols-2 gap-3">
+          <div className="rounded-xl border border-primary/25 bg-primary/[0.06] p-4"><p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Crew strength</p><p className="font-stat mt-1 text-2xl">{Math.round(data.crewScore?.total ?? 0).toLocaleString()} kg</p></div>
+          <div className="rounded-xl border border-border bg-card p-4"><p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Battle wins</p><p className="font-stat mt-1 text-2xl">{data.crewScore?.wins ?? 0}</p></div>
+        </div>
+        <button type="button" onClick={()=>setActiveTab("members")} className="flex w-full items-center justify-between rounded-xl border border-border bg-card p-4 text-left transition hover:border-primary/40"><span><span className="block font-bold">Your members</span><span className="text-xs text-muted-foreground">{count} member</span></span><Users className="h-5 w-5 text-primary"/></button>
+        <button type="button" onClick={()=>setActiveTab("leaderboard")} className="flex w-full items-center justify-between rounded-xl border border-border bg-card p-4 text-left transition hover:border-primary/40"><span><span className="block font-bold">Crew leaderboard</span><span className="text-xs text-muted-foreground">See who's leading</span></span><Trophy className="h-5 w-5 text-primary"/></button>
+        <button type="button" onClick={()=>setActiveTab("battles")} className="flex w-full items-center justify-between rounded-xl border border-border bg-card p-4 text-left transition hover:border-primary/40"><span><span className="block font-bold">Crew battles</span><span className="text-xs text-muted-foreground">Compete with other Crews</span></span><Swords className="h-5 w-5 text-primary"/></button>
+      </section>}
       {!isMember && data.c.is_public && <Button className="mt-4" variant="hero" disabled={saving} onClick={joinPublicCrew}><Users className="mr-1 h-4 w-4"/>{saving ? "Joining…" : "Join this crew"}</Button>}
 
       {!isMember && !data.c.is_public && <p className="mt-4 text-xs text-muted-foreground">This crew is private. Ask a crew admin for an invite link.</p>}
-      {data.code && (
+      {activeTab === "settings" && isAdmin && <section className="mt-5 space-y-5">
+        <div><h2 className="font-stat text-2xl uppercase">Crew settings</h2><p className="mt-1 text-sm text-muted-foreground">Manage your Crew and its members.</p></div>
+              {data.code && (
         <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-border py-4">
           <div className="flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Crew code</span><b className="font-mono text-sm tracking-widest">{data.code}</b></div>
           <Button size="sm" variant="line" onClick={copyCode}><Copy />Copy code</Button>
           <Button size="sm" variant="line" onClick={copyInvite}><Copy />Copy invite link</Button>{isAdmin && <Button size="sm" variant="ghost" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh code</Button>}
         </div>
       )}
-      {isAdmin && <section className="mt-5 overflow-hidden rounded-2xl border border-border bg-card"><Button variant="ghost" className="flex h-12 w-full items-center justify-between rounded-none px-4" onClick={() => setSettingsOpen(v => !v)} aria-expanded={settingsOpen}><span className="flex items-center gap-2 font-bold"><Settings className="h-4 w-4 text-primary"/>Crew settings</span>{settingsOpen ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}</Button>{settingsOpen && <div className="space-y-5 border-t border-border p-4"><div><p className="text-xs font-bold uppercase tracking-wider">Visibility</p><p className="mt-1 text-xs text-muted-foreground">Choose who can discover this Crew.</p><Button size="sm" variant="line" className="mt-2" disabled={saving} onClick={toggleVisibility}>{data.c.is_public ? "Make private" : "Make public"}</Button></div><div><p className="text-xs font-bold uppercase tracking-wider">Member limit</p><div className="mt-2 flex flex-wrap gap-2">{[5,10,20,30,40,50,75,100].filter(n=>n>=count).map(n=><Button key={n} size="sm" variant={cap===n?"hero":"line"} disabled={saving||cap===n} onClick={()=>changeCapacity(n)}>{n}</Button>)}</div></div><div><p className="text-xs font-bold uppercase tracking-wider">Invite</p><p className="mt-1 text-xs text-muted-foreground">Refresh the code to invalidate old invite links.</p><Button size="sm" variant="line" className="mt-2" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh invite code</Button></div><div><p className="text-xs font-bold uppercase tracking-wider">Member roles</p><p className="mt-1 text-xs text-muted-foreground">Only the Crew owner can grant or remove admin rights. Admins can remove regular members.</p><div className="mt-3 space-y-2">{data.members.filter((m:any)=>m.user_id!==data.c.owner_id).map((member:any)=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><span className="text-sm font-medium">{member.profiles?.display_name || member.profiles?.username || "Member"}</span><div className="flex flex-wrap gap-1">{user.id===data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member",member.role==="admin"?"remove_admin":"make_admin")}>{member.role==="admin"?"Remove admin":"Make admin"}</Button>}{member.role!=="admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member","kick")}><UserMinus className="mr-1 h-3.5 w-3.5"/>Kick</Button>}</div></div>)}</div></div></div>}</section>}
+
+              {isAdmin && <section className="mt-5 space-y-5"><div><p className="text-xs font-bold uppercase tracking-wider">Visibility</p><p className="mt-1 text-xs text-muted-foreground">Choose who can discover this Crew.</p><Button size="sm" variant="line" className="mt-2" disabled={saving} onClick={toggleVisibility}>{data.c.is_public ? "Make private" : "Make public"}</Button></div><div><p className="text-xs font-bold uppercase tracking-wider">Member limit</p><div className="mt-2 flex flex-wrap gap-2">{[5,10,20,30,40,50,75,100].filter(n=>n>=count).map(n=><Button key={n} size="sm" variant={cap===n?"hero":"line"} disabled={saving||cap===n} onClick={()=>changeCapacity(n)}>{n}</Button>)}</div></div><div><p className="text-xs font-bold uppercase tracking-wider">Invite</p><p className="mt-1 text-xs text-muted-foreground">Refresh the code to invalidate old invite links.</p><Button size="sm" variant="line" className="mt-2" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh invite code</Button></div><div><p className="text-xs font-bold uppercase tracking-wider">Member roles</p><p className="mt-1 text-xs text-muted-foreground">Only the Crew owner can grant or remove admin rights. Admins can remove regular members.</p><div className="mt-3 space-y-2">{data.members.filter((m:any)=>m.user_id!==data.c.owner_id).map((member:any)=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><span className="text-sm font-medium">{member.profiles?.display_name || member.profiles?.username || "Member"}</span><div className="flex flex-wrap gap-1">{user.id===data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member",member.role==="admin"?"remove_admin":"make_admin")}>{member.role==="admin"?"Remove admin":"Make admin"}</Button>}{member.role!=="admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member","kick")}><UserMinus className="mr-1 h-3.5 w-3.5"/>Kick</Button>}</div></div>)}</div></div></section>}
+
+      </section>}
+      {activeTab === "leaderboard" && <section>
       <div className="mt-8 flex items-center justify-between"><div><p className="eyebrow">SQUAD PERFORMANCE</p><h2 className="font-stat mt-1 text-3xl uppercase">Crew leaderboard</h2></div><Trophy className="h-6 w-6 text-primary"/></div>
       <div className="mt-4 flex gap-2 overflow-x-auto">
         {EXERCISES.filter((e) => e.id !== "pullup").map((e) => <Button key={e.id} size="sm" variant={e.id === ex ? "hero" : "line"} onClick={() => setEx(e.id)}>{e.short}</Button>)}
@@ -209,7 +210,9 @@ function Crew() {
       <div className="mt-6 space-y-6">
         {ranksLoading && !rows.length ? <p>Loading leaderboard…</p> : ranksError && !rows.length ? <div className="rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Crew rankings are temporarily unavailable.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetchRanks()}>Retry</Button></div> : rows.length === 0 ? <p className="text-muted-foreground">No lifts from this crew yet.</p> : <><Podium rows={rows.slice(0, 3)} />{rows.length > 3 && <RankList rows={rows.slice(3)} start={3} />}</>}
       </div>
-      {isMember ? <CrewBattles crewId={id} userId={user.id} isAdmin={isAdmin} /> : <section className="mt-10 rounded-2xl border border-dashed border-border p-5 text-center"><Swords className="mx-auto h-6 w-6 text-muted-foreground"/><p className="mt-2 text-sm font-bold">Join the crew to view its battle room</p></section>}
+      </section>}
+      {activeTab === "battles" && <section className="mt-5">{isMember ? <CrewBattles crewId={id} userId={user.id} isAdmin={isAdmin} /> : <p className="text-sm text-muted-foreground">Join the Crew to view its battle room.</p>}</section>}
+      {activeTab === "members" && <section className="mt-5">
       <div className="mt-10 flex items-end justify-between"><div><p className="eyebrow">THE LINEUP</p><h2 className="font-stat mt-1 text-3xl uppercase">Members ({count})</h2></div><Users className="h-6 w-6 text-primary"/></div>
       <ul className="mt-3 divide-y divide-border">
         {data.members.map((member) => <li key={member.user_id} className="flex items-center justify-between py-3">
@@ -218,6 +221,8 @@ function Crew() {
         </li>)}
       </ul>
       {isMember && <Button variant="line" className="mt-6" disabled={leaving} onClick={leave}><LogOut />{leaving ? "Leaving…" : "Leave crew"}</Button>}
+      </section>}
+
     </PageShell>
   );
 }
