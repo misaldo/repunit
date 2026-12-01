@@ -116,9 +116,11 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
             <div
               key={r.user_id}
               className={cn(
-                "rise flex min-w-0 flex-col items-center rounded-xl border border-border bg-card p-3 text-center transition hover:border-foreground/30",
+                "rise group relative flex min-w-0 flex-col items-center overflow-hidden rounded-2xl border border-border/80 bg-card px-2 py-4 text-center transition duration-300 hover:-translate-y-1 hover:border-foreground/30 sm:px-4 sm:py-5",
                 rank === 1 &&
-                  "border-primary/50 bg-gradient-to-b from-primary/15 to-card pb-5 shadow-glow",
+                  "min-h-[270px] border-gold/45 bg-[linear-gradient(180deg,hsl(var(--gold)/.12),hsl(var(--card))_68%)] shadow-[0_18px_50px_-24px_hsl(var(--gold)/.25)] sm:min-h-[300px]",
+                rank === 2 && "min-h-[235px] bg-card/90 sm:min-h-[260px]",
+                rank === 3 && "min-h-[220px] bg-card/90 sm:min-h-[245px]",
                 currentUserId === r.user_id &&
                   "ring-2 ring-primary ring-offset-2 ring-offset-background",
               )}
@@ -132,7 +134,7 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                 <AvatarChip
                   name={r.username}
                   url={r.avatar_url}
-                  className={rank === 1 ? "h-14 w-14" : "h-11 w-11"}
+                  className={rank === 1 ? "h-16 w-16 ring-2 ring-gold/50 ring-offset-4 ring-offset-card sm:h-20 sm:w-20" : "h-12 w-12 sm:h-14 sm:w-14"}
                 />
                 <p className="mt-2 w-full truncate text-xs font-semibold">
                   @{r.username}
@@ -140,7 +142,7 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                     <span className="ml-1 text-[9px] font-black uppercase text-primary">You</span>
                   )}
                 </p>
-                <p className={cn("font-stat mt-1", rank === 1 ? "text-5xl" : "text-3xl")}>
+                <p className={cn("font-stat mt-1 leading-none", rank === 1 ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl")}>
                   {Number(r.weight_kg)}
                   <span className="text-base text-muted-foreground">kg</span>
                 </p>
@@ -150,7 +152,7 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                     Video
                   </span>
                 )}
-                <p className={cn("font-stat mt-2 text-2xl", PODIUM[rank - 1])}>#{rank}</p>
+                <p className={cn("font-stat mt-3 text-2xl", PODIUM[rank - 1])}>#{rank}</p>
               </Link>
               <Link
                 to="/u/$username"
