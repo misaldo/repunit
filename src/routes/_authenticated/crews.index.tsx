@@ -181,7 +181,7 @@ function Crews() {
             {selectedGym && (
               <div className="border-t border-border pt-4">
                 <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /><h4 className="font-bold">{selectedGym.name}</h4></div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{selectedGym.city}, {selectedGym.country}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{selectedGym.city}{selectedGym.country ? `, ${selectedGym.country}` : ""}</p>
                 {gymCrewsLoading && <p className="py-5 text-sm text-muted-foreground">Finding Crews at this gym…</p>}
                 {gymCrewsError && <div className="mt-3 rounded-xl border border-border p-3"><p className="text-sm">Crews at this gym could not be loaded.</p><Button size="sm" variant="line" className="mt-2" onClick={() => void selectGym(selectedGym)}>Try again</Button></div>}
                 {!gymCrewsLoading && !gymCrewsError && gymCrews.length === 0 && (
