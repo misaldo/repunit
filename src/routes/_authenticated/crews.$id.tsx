@@ -31,7 +31,7 @@ function Crew() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["crew", id],
     queryFn: async () => {
-      const { data: c, error } = await (supabase as any).from("crews").select("id, name, description, owner_id, max_members, is_public").eq("id", id).maybeSingle();
+      const { data: c, error } = await (supabase as any).from("crews").select("id, name, description, owner_id, max_members, is_public, gym_id").eq("id", id).maybeSingle();
       if (error) throw error;
       // Keep the core crew page independent from optional invite/profile relations.
       let code: string | null = null;
@@ -71,7 +71,14 @@ function Crew() {
       } else if (rankingError) {
         throw rankingError;
       }
-      return { c, code, members, crewScore };
+      let gym = null;
+      if (c?.gym_id) {
+        const { data: gymRow, error: gymError } = await (supabase as any)
+          .from("gyms").select("id,name,city,country").eq("id", c.gym_id).maybeSingle();
+        if (gymError) throw gymError;
+        gym = gymRow;
+      }
+      return { c, code, members, crewScore, gym };
     },
   });
   const { data: rows = [], isLoading: ranksLoading, isError: ranksError, refetch: refetchRanks } = useLeaderboard(ex, id);
@@ -175,6 +182,7 @@ function Crew() {
         <div className="relative"><div className="flex items-center justify-end">{isAdmin && <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase text-primary"><ShieldCheck className="h-3.5 w-3.5"/>Admin</span>}</div>
         <h1 className="font-stat mt-2 break-words text-5xl uppercase md:text-7xl">{data.c.name}</h1>
         {data.c.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{data.c.description}</p>}
+        {data.gym && <p className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs font-semibold text-muted-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" /><span className="truncate">{data.gym.name} · {data.gym.city}, {data.gym.country}</span></p>}
         <div className="mt-6"><p className="font-stat text-3xl">{count}</p><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Members</p></div></div>
       </div>
       <div className="mt-4 grid max-w-xl grid-cols-2 gap-3">
