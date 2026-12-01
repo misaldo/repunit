@@ -329,6 +329,13 @@ function Boards() {
                   {...(user ? { currentUserId: user.id } : {})}
                 />
               )}
+              {displayRows.length > 0 && displayRows.length < 3 && (
+                <RankList
+                  rows={displayRows as unknown as ComponentProps<typeof RankList>["rows"]}
+                  start={0}
+                  {...(user ? { currentUserId: user.id } : {})}
+                />
+              )}
               {displayRows.length > 3 && (
                 <RankList
                   rows={displayRows.slice(3) as unknown as ComponentProps<typeof RankList>["rows"]}
