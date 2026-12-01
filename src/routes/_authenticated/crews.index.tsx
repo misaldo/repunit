@@ -142,7 +142,7 @@ function Crews() {
         <div>
           <p className="eyebrow text-primary">REPUNIT</p>
           <h1 className="font-stat mt-1 text-4xl uppercase tracking-tight">Crews</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Your team. Your strength.</p>
+          
         </div>
         <Button asChild variant="hero" className="shrink-0">
           <Link to="/crews/new"><Plus className="mr-1.5 h-4 w-4" />Create</Link>
@@ -175,7 +175,7 @@ function Crews() {
             <div>
               <p className="eyebrow text-primary">FIND YOUR PEOPLE</p>
               <h3 className="font-stat mt-1 text-3xl uppercase">Find a Crew at your gym</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Choose the gym you train at to see public Crews there.</p>
+              
             </div>
             <GymPicker value={selectedGym} onChange={(gym) => void selectGym(gym)} userId={user.id} />
             {selectedGym && (
@@ -187,7 +187,7 @@ function Crews() {
                 {!gymCrewsLoading && !gymCrewsError && gymCrews.length === 0 && (
                   <div className="mt-3 rounded-xl border border-dashed border-border p-4 text-center">
                     <p className="text-sm font-semibold">No public Crews here yet.</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Be the first to create one for this gym.</p>
+                    
                     <Button asChild variant="hero" size="sm" className="mt-3"><Link to="/crews/new"><Plus className="mr-1 h-4 w-4" />Create the first Crew</Link></Button>
                   </div>
                 )}
@@ -206,7 +206,7 @@ function Crews() {
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground">Can't find your gym? Add it above — everyone will be able to use it.</p>
+              
               <Button asChild variant="line"><Link to="/crews/new"><Plus className="mr-1.5 h-4 w-4" />Create a Crew</Link></Button>
             </div>
           </div>
