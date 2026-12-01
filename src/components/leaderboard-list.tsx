@@ -256,12 +256,17 @@ export function RankList({
                 }
               }}
               className={cn(
-                "group flex cursor-pointer items-center gap-3 px-4 py-3 transition hover:bg-elevated active:bg-primary/10",
+                "group flex cursor-pointer items-center gap-3 px-4 py-4 transition hover:bg-elevated active:bg-primary/10 sm:gap-4 sm:px-5",
+                rank === 1 && "bg-gold/[0.06]",
+                rank === 2 && "bg-silver/[0.035]",
                 currentUserId === r.user_id &&
                   "bg-primary/[0.08] ring-1 ring-inset ring-primary/40",
               )}
             >
-              <span className="font-stat w-8 shrink-0 text-2xl text-muted-foreground">{rank}</span>
+              <span className={cn(
+                "font-stat w-7 shrink-0 text-2xl sm:w-8 sm:text-3xl",
+                rank === 1 ? "text-gold" : rank === 2 ? "text-silver" : rank === 3 ? "text-bronze" : "text-muted-foreground",
+              )}>{rank}</span>
               <Link
                 to="/u/$username"
                 params={{ username: r.username }}
@@ -269,7 +274,7 @@ export function RankList({
                 aria-label={`Open @${r.username} profile`}
                 className="rounded-full transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <AvatarChip name={r.username} url={r.avatar_url} className="h-9 w-9" />
+                <AvatarChip name={r.username} url={r.avatar_url} className="h-11 w-11 sm:h-12 sm:w-12" />
               </Link>
               <div className="min-w-0 flex-1">
                 <Link
@@ -283,18 +288,9 @@ export function RankList({
                     <span className="ml-1 text-[9px] font-black uppercase text-primary">You</span>
                   )}
                 </Link>
-                <Link
-                  to="/u/$username"
-                  params={{ username: r.username }}
-                  hash="training-split"
-                  className="relative z-10 mt-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-primary hover:underline"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Dumbbell className="h-3 w-3" /> View SPLIT
-                </Link>
               </div>
               <div className="text-right">
-                <p className="font-stat text-3xl">
+                <p className="font-stat text-3xl leading-none sm:text-4xl">
                   {Number(r.weight_kg)}
                   <span className="text-sm text-muted-foreground">kg</span>
                 </p>
