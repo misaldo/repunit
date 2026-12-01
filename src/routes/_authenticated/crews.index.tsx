@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ArrowUpRight, Plus, Users, UserPlus } from "lucide-react";
+import { ArrowUpRight, Plus, Users, UserPlus, MapPin } from "lucide-react";
+import { GymPicker, type GymOption } from "@/components/gym-picker";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,11 @@ function Crews() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [selectedGym, setSelectedGym] = useState<GymOption | null>(null);
+  const [gymCrews, setGymCrews] = useState<any[]>([]);
+  const [gymCrewsLoading, setGymCrewsLoading] = useState(false);
+  const [gymCrewsError, setGymCrewsError] = useState(false);
+  const [joiningCrew, setJoiningCrew] = useState<string | null>(null);
   const { data = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["my-crews", user.id],
     queryFn: async () => {
@@ -35,6 +41,61 @@ function Crews() {
       })).filter((membership: any) => membership.crew);
     },
   });
+
+  async function selectGym(gym: GymOption | null) {
+    setSelectedGym(gym);
+    setGymCrews([]);
+    setGymCrewsError(false);
+    if (!gym) return;
+    setGymCrewsLoading(true);
+    try {
+      const { data: crews, error } = await (supabase as any)
+        .from("crews")
+        .select("id,name,description,max_members")
+        .eq("gym_id", gym.id)
+        .eq("is_public", true)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) throw error;
+      const ids = (crews ?? []).map((crew: any) => crew.id);
+      let counts = new Map<string, number>();
+      if (ids.length) {
+        const { data: members, error: membersError } = await (supabase as any)
+          .from("crew_members").select("crew_id").in("crew_id", ids);
+        if (membersError) throw membersError;
+        counts = (members ?? []).reduce((map: Map<string, number>, member: any) => {
+          map.set(member.crew_id, (map.get(member.crew_id) ?? 0) + 1);
+          return map;
+        }, new Map<string, number>());
+      }
+      setGymCrews((crews ?? []).map((crew: any) => ({
+        ...crew,
+        memberCount: counts.get(crew.id) ?? 0,
+      })));
+    } catch (error) {
+      console.error("Could not load gym Crews:", error);
+      setGymCrewsError(true);
+    } finally {
+      setGymCrewsLoading(false);
+    }
+  }
+
+  async function joinGymCrew(crewId: string) {
+    if (joiningCrew) return;
+    setJoiningCrew(crewId);
+    try {
+      const { error } = await (supabase as any).rpc("join_public_crew", { _crew: crewId });
+      if (error) throw error;
+      toast.success("You joined the Crew");
+      navigate({ to: "/crews/$id", params: { id: crewId } });
+    } catch (error) {
+      console.error("Could not join gym Crew:", error);
+      toast.error("Could not join this Crew. It may be full or no longer available.");
+      if (selectedGym) void selectGym(selectedGym);
+    } finally {
+      setJoiningCrew(null);
+    }
+  }
 
   useEffect(() => {
     if (!isLoading && !isError && data.length > 0) {
@@ -110,11 +171,44 @@ function Crews() {
           </div>
         )}
         {!isLoading && !isError && data.length === 0 && (
-          <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
-            <Users className="mx-auto h-7 w-7 text-muted-foreground" />
-            <h3 className="mt-3 font-bold">No Crew yet</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Create a team or join with an invite code.</p>
-            <Button asChild variant="hero" className="mt-4"><Link to="/crews/new"><Plus className="mr-1.5 h-4 w-4" />Create your Crew</Link></Button>
+          <div className="space-y-5 rounded-2xl border border-border bg-card p-4 md:p-6">
+            <div>
+              <p className="eyebrow text-primary">FIND YOUR PEOPLE</p>
+              <h3 className="font-stat mt-1 text-3xl uppercase">Find a Crew at your gym</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Choose the gym you train at to see public Crews there.</p>
+            </div>
+            <GymPicker value={selectedGym} onChange={(gym) => void selectGym(gym)} userId={user.id} />
+            {selectedGym && (
+              <div className="border-t border-border pt-4">
+                <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /><h4 className="font-bold">{selectedGym.name}</h4></div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{selectedGym.city}, {selectedGym.country}</p>
+                {gymCrewsLoading && <p className="py-5 text-sm text-muted-foreground">Finding Crews at this gym…</p>}
+                {gymCrewsError && <div className="mt-3 rounded-xl border border-border p-3"><p className="text-sm">Crews at this gym could not be loaded.</p><Button size="sm" variant="line" className="mt-2" onClick={() => void selectGym(selectedGym)}>Try again</Button></div>}
+                {!gymCrewsLoading && !gymCrewsError && gymCrews.length === 0 && (
+                  <div className="mt-3 rounded-xl border border-dashed border-border p-4 text-center">
+                    <p className="text-sm font-semibold">No public Crews here yet.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Be the first to create one for this gym.</p>
+                    <Button asChild variant="hero" size="sm" className="mt-3"><Link to="/crews/new"><Plus className="mr-1 h-4 w-4" />Create the first Crew</Link></Button>
+                  </div>
+                )}
+                {gymCrews.length > 0 && (
+                  <div className="mt-3 divide-y divide-border border-y border-border">
+                    {gymCrews.map((crew: any) => {
+                      const full = crew.memberCount >= Number(crew.max_members ?? 20);
+                      return <div key={crew.id} className="flex items-center gap-3 py-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background"><Users className="h-5 w-5 text-muted-foreground" /></div>
+                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold uppercase">{crew.name}</p><p className="truncate text-xs text-muted-foreground">{crew.description || `${crew.memberCount} / ${crew.max_members} members`}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{crew.memberCount} / {crew.max_members} members</p></div>
+                        <Button size="sm" variant="hero" disabled={full || joiningCrew !== null} onClick={() => void joinGymCrew(crew.id)}>{joiningCrew === crew.id ? "Joining…" : full ? "Full" : "Join"}</Button>
+                      </div>;
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="text-xs text-muted-foreground">Can't find your gym? Add it above — everyone will be able to use it.</p>
+              <Button asChild variant="line"><Link to="/crews/new"><Plus className="mr-1.5 h-4 w-4" />Create a Crew</Link></Button>
+            </div>
           </div>
         )}
 
