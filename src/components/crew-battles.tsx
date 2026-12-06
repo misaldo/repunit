@@ -247,7 +247,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
   };
 
   return <section className="mt-10">
-    <div className="flex items-end justify-between gap-3"><div><p className="eyebrow text-primary">THE WEEKLY SHOWDOWN</p><h2 className="font-stat mt-1 text-3xl uppercase">Crew battles</h2></div><Swords className="mb-1 h-6 w-6 text-primary"/></div>
+    <div className="flex items-end justify-between gap-3"><div><p className="eyebrow text-primary">{historyOnly ? "YOUR RESULTS" : "THE WEEKLY SHOWDOWN"}</p><h2 className="font-stat mt-1 text-3xl uppercase">{historyOnly ? "Battle history" : "Crew battles"}</h2></div><Swords className="mb-1 h-6 w-6 text-primary"/></div>
     {!historyOnly&&isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-primary/25 bg-card p-4">
       <p className="text-xs font-black uppercase tracking-widest">Challenge a crew</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
