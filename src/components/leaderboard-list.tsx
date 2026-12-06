@@ -165,9 +165,11 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                 to="/u/$username"
                 params={{ username: r.username }}
                 hash="training-split"
-                className="mt-2 inline-flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border border-border bg-elevated/60 px-2 text-[10px] font-bold uppercase tracking-wide text-foreground transition hover:border-primary/40 hover:text-primary"
+                aria-label="View training split"
+                title="View SPLIT"
+                className="mt-2 inline-flex h-11 w-11 items-center justify-center self-center rounded-xl border border-border bg-elevated/70 text-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <Dumbbell className="h-3 w-3" /> View SPLIT
+                <Dumbbell className="h-5 w-5" />
               </Link>
               {r.lift_id && r.has_video ? (
                 <>
@@ -175,7 +177,7 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                     <button
                       type="button"
                       onClick={() => setActiveLiftId(r.lift_id)}
-                      className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-2 text-[10px] font-bold uppercase tracking-wide text-foreground transition hover:bg-primary/20 sm:text-xs"
+                      className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 text-xs font-bold uppercase tracking-wide text-foreground transition hover:border-primary/70 hover:bg-primary/20 active:scale-[0.98] sm:text-sm"
                     >
                       <Camera className="h-3.5 w-3.5" /> Watch video
                     </button>
@@ -293,10 +295,12 @@ export function RankList({
                   to="/u/$username"
                   params={{ username: r.username }}
                   hash="training-split"
-                  className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-muted-foreground transition hover:text-primary"
+                  aria-label="View training split"
+                  title="View SPLIT"
+                  className="mt-1 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Dumbbell className="h-3 w-3" /> View SPLIT
+                  <Dumbbell className="h-4 w-4" />
                 </Link>
               </div>
               <div className="text-right">
@@ -322,9 +326,9 @@ export function RankList({
                         event.stopPropagation();
                         setActiveLiftId(r.lift_id);
                       }}
-                      className="relative z-10 mt-1 inline-flex items-center justify-end gap-1 text-[10px] font-bold uppercase tracking-wide text-primary hover:underline"
+                      className="relative z-10 mt-1 inline-flex min-h-10 items-center justify-end gap-2 rounded-lg px-2 text-xs font-bold uppercase tracking-wide text-primary transition hover:bg-primary/10 active:scale-[0.98]"
                     >
-                      <Camera className="h-3 w-3" /> Watch video
+                      <Camera className="h-4 w-4" /> Watch video
                     </button>
                   ) : (
                     <Link
