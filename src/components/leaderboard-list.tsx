@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, Dumbbell, Play } from "lucide-react";
+import { Crown, Dumbbell, FileText, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
 import type { Exercise } from "@/lib/lifts";
@@ -156,25 +156,36 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                 {r.reps > 1 && <p className="text-[10px] text-muted-foreground">× {r.reps} reps</p>}
                 <p className={cn("font-stat mt-3 text-2xl", PODIUM[rank - 1])}>#{rank}</p>
               </Link>
-              <Link
-                to="/u/$username"
-                params={{ username: r.username }}
-                hash="training-split"
-                aria-label="View training split"
-                title="View SPLIT"
-                className="mt-2 inline-flex h-11 w-11 items-center justify-center self-center rounded-xl border border-border bg-elevated/70 text-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <Dumbbell className="h-5 w-5" />
-              </Link>
-              {r.lift_id && r.has_video ? (
-                <>
-                  {user ? (
+              <div className="mt-2 flex items-center justify-center gap-2">
+                <Link
+                  to="/u/$username"
+                  params={{ username: r.username }}
+                  hash="training-split"
+                  aria-label="View training split"
+                  title="View SPLIT"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-elevated/70 text-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <Dumbbell className="h-5 w-5" />
+                </Link>
+                {r.lift_id && (
+                  <Link
+                    to="/records/$id"
+                    params={{ id: r.lift_id }}
+                    aria-label="View lift results"
+                    title="View results"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-elevated/70 text-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <FileText className="h-5 w-5" />
+                  </Link>
+                )}
+                {r.lift_id && r.has_video && (
+                  user ? (
                     <button
                       type="button"
                       onClick={() => setActiveLiftId(r.lift_id)}
                       aria-label="Play PR video"
                       title="Play PR video"
-                      className="mt-2 inline-flex h-12 w-12 items-center justify-center self-center rounded-2xl border border-primary/50 bg-primary text-primary-foreground shadow-sm transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary text-primary-foreground shadow-sm transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
                       <Play className="h-5 w-5 fill-current" />
                     </button>
@@ -183,28 +194,13 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                       to="/auth"
                       aria-label="Sign in to watch PR video"
                       title="Sign in to watch PR video"
-                      className="mt-2 inline-flex h-12 w-12 items-center justify-center self-center rounded-2xl border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <Play className="h-5 w-5 fill-current" />
                     </Link>
-                  )}
-                  <Link
-                    to="/records/$id"
-                    params={{ id: r.lift_id }}
-                    className="mt-1 inline-flex min-h-7 w-full items-center justify-center text-[10px] font-bold uppercase tracking-wide text-muted-foreground hover:text-primary"
-                  >
-                    View result
-                  </Link>
-                </>
-              ) : r.lift_id ? (
-                <Link
-                  to="/records/$id"
-                  params={{ id: r.lift_id }}
-                  className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2 text-[10px] font-bold uppercase tracking-wide text-foreground transition hover:border-primary/40 sm:text-xs"
-                >
-                  View result
-                </Link>
-              ) : null}
+                  )
+                )}
+              </div>
             </div>
           );
         })}
@@ -290,17 +286,7 @@ export function RankList({
                     <span className="ml-1 text-[9px] font-black uppercase text-primary">You</span>
                   )}
                 </Link>
-                <Link
-                  to="/u/$username"
-                  params={{ username: r.username }}
-                  hash="training-split"
-                  aria-label="View training split"
-                  title="View SPLIT"
-                  className="mt-1 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Dumbbell className="h-4 w-4" />
-                </Link>
+
               </div>
               <div className="text-right">
                 <p className="font-stat text-3xl leading-none sm:text-4xl">
@@ -311,47 +297,57 @@ export function RankList({
                   {r.reps > 1 ? `× ${r.reps} · ` : ""}
                   {gap !== null ? `−${gap.toFixed(1)} kg` : rank === 1 ? "leader" : `rank #${rank}`}
                 </p>
-                {r.lift_id && r.has_video && (
-                  <span className="mt-1 inline-flex rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
-                    Video
-                  </span>
-                )}
-                {r.lift_id &&
-                  r.has_video &&
-                  (user ? (
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setActiveLiftId(r.lift_id);
-                      }}
-                      aria-label="Play PR video"
-                      title="Play PR video"
-                      className="relative z-10 mt-1 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary text-primary-foreground shadow-sm transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    >
-                      <Play className="h-5 w-5 fill-current" />
-                    </button>
-                  ) : (
-                    <Link
-                      to="/auth"
-                      aria-label="Sign in to watch PR video"
-                      title="Sign in to watch PR video"
-                      className="relative z-10 mt-1 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Play className="h-5 w-5 fill-current" />
-                    </Link>
-                  ))}
-                {r.lift_id && (
+                <div className="relative z-10 mt-2 flex items-center justify-end gap-2">
                   <Link
-                    to="/records/$id"
-                    params={{ id: r.lift_id }}
-                    className="relative z-10 mt-1 inline-flex items-center justify-end gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground hover:text-primary"
+                    to="/u/$username"
+                    params={{ username: r.username }}
+                    hash="training-split"
+                    aria-label="View training split"
+                    title="View SPLIT"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    View result
+                    <Dumbbell className="h-4 w-4" />
                   </Link>
-                )}
+                  {r.lift_id && (
+                    <Link
+                      to="/records/$id"
+                      params={{ id: r.lift_id }}
+                      aria-label="View lift results"
+                      title="View results"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <FileText className="h-4 w-4" />
+                    </Link>
+                  )}
+                  {r.lift_id && r.has_video && (
+                    user ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setActiveLiftId(r.lift_id);
+                        }}
+                        aria-label="Play PR video"
+                        title="Play PR video"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-primary/50 bg-primary text-primary-foreground shadow-sm transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                      >
+                        <Play className="h-4 w-4 fill-current" />
+                      </button>
+                    ) : (
+                      <Link
+                        to="/auth"
+                        aria-label="Sign in to watch PR video"
+                        title="Sign in to watch PR video"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Play className="h-4 w-4 fill-current" />
+                      </Link>
+                    )
+                  )}
+                </div>
               </div>
             </li>
           );
