@@ -142,7 +142,6 @@ function RootComponent() {
             <div className="repunit-launch-lockup">
               <Mark className="repunit-launch-mark" />
               <span className="repunit-launch-wordmark">REPUNIT</span>
-              <span className="repunit-launch-tagline">STRENGTH IS SOCIAL</span>
             </div>
           </div>
         )}
