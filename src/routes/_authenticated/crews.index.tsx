@@ -32,7 +32,7 @@ function Crews() {
       const crewIds = (memberships ?? []).map((membership: any) => membership.crew_id);
       if (!crewIds.length) return [];
       const { data: crews, error: crewsError } = await (supabase as any).from("crews")
-        .select("id, name, description, is_public").in("id", crewIds);
+        .select("id, name, description, logo_url, is_public").in("id", crewIds);
       if (crewsError) throw crewsError;
       const crewById = new Map((crews ?? []).map((crew: any) => [crew.id, crew]));
       return (memberships ?? []).map((membership: any) => ({
@@ -51,7 +51,7 @@ function Crews() {
     try {
       const { data: crews, error } = await (supabase as any)
         .from("crews")
-        .select("id,name,description,max_members")
+        .select("id,name,description,logo_url,max_members")
         .eq("gym_id", gym.id)
         .eq("is_public", true)
         .order("created_at", { ascending: false })
@@ -196,7 +196,7 @@ function Crews() {
                     {gymCrews.map((crew: any) => {
                       const full = crew.memberCount >= Number(crew.max_members ?? 20);
                       return <div key={crew.id} className="flex items-center gap-3 py-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background"><Users className="h-5 w-5 text-muted-foreground" /></div>
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">{crew.logo_url ? <img src={crew.logo_url} alt="" className="h-full w-full object-cover" /> : <Users className="h-5 w-5 text-muted-foreground" />}</div>
                         <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold uppercase">{crew.name}</p><p className="truncate text-xs text-muted-foreground">{crew.description || `${crew.memberCount} / ${crew.max_members} members`}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{crew.memberCount} / {crew.max_members} members</p></div>
                         <Button size="sm" variant="hero" disabled={full || joiningCrew !== null} onClick={() => void joinGymCrew(crew.id)}>{joiningCrew === crew.id ? "Joining…" : full ? "Full" : "Join"}</Button>
                       </div>;
@@ -221,8 +221,8 @@ function Crews() {
                 params={{ id: membership.crew.id }}
                 className="group flex items-center gap-3 py-4 transition-colors hover:text-primary"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground">
-                  <Users className="h-5 w-5" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card text-muted-foreground">
+                  {membership.crew.logo_url ? <img src={membership.crew.logo_url} alt="" className="h-full w-full object-cover" /> : <Users className="h-5 w-5" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
