@@ -561,9 +561,6 @@ function Boards() {
         <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <span>
             <span className="block text-xs font-bold">Hide me from public TOP</span>
-            <span className="block text-[10px] text-muted-foreground">
-              Your lifts stay saved and visible inside your Crews.
-            </span>
           </span>
           <input
             type="checkbox"
