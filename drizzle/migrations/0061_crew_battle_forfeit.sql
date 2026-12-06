@@ -9,7 +9,6 @@ set search_path = public
 as $$
 declare
   b public.crew_battles%rowtype;
-  forfeiting_crew uuid;
   winning_crew uuid;
 begin
   if auth.uid() is null then
@@ -32,13 +31,11 @@ begin
     select 1 from public.crew_members
     where crew_id = b.challenger_crew_id and user_id = auth.uid() and role = 'admin'
   ) then
-    forfeiting_crew := b.challenger_crew_id;
     winning_crew := b.opponent_crew_id;
   elsif exists (
     select 1 from public.crew_members
     where crew_id = b.opponent_crew_id and user_id = auth.uid() and role = 'admin'
   ) then
-    forfeiting_crew := b.opponent_crew_id;
     winning_crew := b.challenger_crew_id;
   else
     raise exception 'Only a Crew admin can forfeit its Battle';
