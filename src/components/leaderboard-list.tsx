@@ -1,13 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, Dumbbell, FileText, Play } from "lucide-react";
+import { Crown, Dumbbell, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useUser } from "@/hooks/use-session";
 import type { Exercise } from "@/lib/lifts";
 import { AvatarChip } from "./avatar-chip";
 import { cn } from "@/lib/utils";
-import { LiftVideoDialog } from "@/components/lift-video-dialog";
 
 export function useLeaderboard(
   exercise: Exercise | "total",
@@ -103,9 +100,7 @@ type Row = NonNullable<ReturnType<typeof useLeaderboard>["data"]>[number] & {
 const PODIUM = ["text-gold", "text-silver", "text-bronze"];
 
 export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: string }) {
-  const { user } = useUser();
   const order = [rows[1], rows[0], rows[2]];
-  const [activeLiftId, setActiveLiftId] = useState<string | null>(null);
   return (
     <>
       <div className="grid grid-cols-3 items-end gap-2 md:gap-4">
@@ -168,50 +163,16 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                   <Dumbbell className="h-5 w-5" />
                 </Link>
                 {r.lift_id && (
-                  <Link
-                    to="/records/$id"
-                    params={{ id: r.lift_id }}
-                    aria-label="View lift results"
-                    title="View results"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-elevated/70 text-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <FileText className="h-5 w-5" />
+                  <Link to="/records/$id" params={{ id: r.lift_id }} aria-label="View PR video and lift results" title="View PR" className="inline-flex h-11 min-w-[68px] flex-col items-center justify-center gap-0 rounded-xl border border-primary/50 bg-primary px-3 text-primary-foreground shadow-sm transition hover:scale-105 hover:bg-primary/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                    <span className="text-[8px] font-black uppercase leading-none tracking-[0.16em]">PR</span>
+                    <Play className="mt-0.5 h-4 w-4 fill-current" />
                   </Link>
-                )}
-                {r.lift_id && r.has_video && (
-                  user ? (
-                    <button
-                      type="button"
-                      onClick={() => setActiveLiftId(r.lift_id)}
-                      aria-label="Play PR video"
-                      title="Play PR video"
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary text-primary-foreground shadow-sm transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    >
-                      <Play className="h-5 w-5 fill-current" />
-                    </button>
-                  ) : (
-                    <Link
-                      to="/auth"
-                      aria-label="Sign in to watch PR video"
-                      title="Sign in to watch PR video"
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    >
-                      <Play className="h-5 w-5 fill-current" />
-                    </Link>
-                  )
                 )}
               </div>
             </div>
           );
         })}
       </div>
-      <LiftVideoDialog
-        liftId={activeLiftId}
-        open={!!activeLiftId}
-        onOpenChange={(open) => {
-          if (!open) setActiveLiftId(null);
-        }}
-      />
     </>
   );
 }
@@ -225,9 +186,7 @@ export function RankList({
   start?: number;
   currentUserId?: string;
 }) {
-  const { user } = useUser();
   const navigate = useNavigate();
-  const [activeLiftId, setActiveLiftId] = useState<string | null>(null);
   return (
     <>
       <ol className="space-y-2">
@@ -310,42 +269,10 @@ export function RankList({
                     <Dumbbell className="h-4 w-4" />
                   </Link>
                   {r.lift_id && (
-                    <Link
-                      to="/records/$id"
-                      params={{ id: r.lift_id }}
-                      aria-label="View lift results"
-                      title="View results"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <FileText className="h-4 w-4" />
+                    <Link to="/records/$id" params={{ id: r.lift_id }} aria-label="View PR video and lift results" title="View PR" className="inline-flex h-10 min-w-[64px] flex-col items-center justify-center gap-0 rounded-xl border border-primary/50 bg-primary px-2.5 text-primary-foreground shadow-sm transition hover:scale-105 hover:bg-primary/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" onClick={(e) => e.stopPropagation()}>
+                      <span className="text-[8px] font-black uppercase leading-none tracking-[0.16em]">PR</span>
+                      <Play className="mt-0.5 h-3.5 w-3.5 fill-current" />
                     </Link>
-                  )}
-                  {r.lift_id && r.has_video && (
-                    user ? (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setActiveLiftId(r.lift_id);
-                        }}
-                        aria-label="Play PR video"
-                        title="Play PR video"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-primary/50 bg-primary text-primary-foreground shadow-sm transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                      >
-                        <Play className="h-4 w-4 fill-current" />
-                      </button>
-                    ) : (
-                      <Link
-                        to="/auth"
-                        aria-label="Sign in to watch PR video"
-                        title="Sign in to watch PR video"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Play className="h-4 w-4 fill-current" />
-                      </Link>
-                    )
                   )}
                 </div>
               </div>
@@ -353,13 +280,6 @@ export function RankList({
           );
         })}
       </ol>
-      <LiftVideoDialog
-        liftId={activeLiftId}
-        open={!!activeLiftId}
-        onOpenChange={(open) => {
-          if (!open) setActiveLiftId(null);
-        }}
-      />
     </>
   );
 }
