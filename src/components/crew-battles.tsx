@@ -13,7 +13,7 @@ type Battle = {
   starts_at: string; ends_at: string; status: string; winner_crew_id: string | null;
   is_weekly: boolean; week_start: string | null;
 };
-type Crew = { id: string; name: string; emblem?: string | null; accent_color?: string | null };
+type Crew = { id: string; name: string; logo_url?: string | null; emblem?: string | null; accent_color?: string | null };
 type Contributor = { user_id: string; username: string; display_name: string | null; weight: number };
 
 const categoryName: Record<Category, string> = { bench: "Bench press", squat: "Squat", deadlift: "Deadlift", volume: "Total volume" };
@@ -65,7 +65,7 @@ async function scoreBattleLegacy(battle: Battle) {
   return { leftScore: makeSide(leftMembers), rightScore: makeSide(rightMembers) };
 }
 
-export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId: string; userId: string; isAdmin: boolean; focusBattleId?: string }) {
+export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnly = false }: { crewId: string; userId: string; isAdmin: boolean; focusBattleId?: string; historyOnly?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [now, setNow] = useState(Date.now());
@@ -97,8 +97,8 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
       }
       const ids = [...new Set((battles ?? []).flatMap((b: Battle) => [b.challenger_crew_id,b.opponent_crew_id]))];
       const [{ data: crews, error: crewError }, { data: rivalCrews, error: rivalError }, { data: ownMemberships, error: ownMembershipError }] = await Promise.all([
-        (supabase as any).from("crews").select("id,name").in("id", ids),
-        (supabase as any).from("crews").select("id,name").neq("id",crewId).order("name"),
+        (supabase as any).from("crews").select("id,name,logo_url").in("id", ids),
+        (supabase as any).from("crews").select("id,name,logo_url").neq("id",crewId).order("name"),
         (supabase as any).from("crew_members").select("crew_id").eq("user_id",userId),
       ]);
       if (crewError) throw crewError;
@@ -132,7 +132,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
   });
 
   const visibleBattles = data?.battles.filter(({battle}) => !focusBattleId || battle.id === focusBattleId) ?? [];
-  const current = visibleBattles.filter(({battle}) => battle.status === "pending" || (battle.status !== "cancelled" && now < new Date(battle.ends_at).getTime()));
+  const current = visibleBattles.filter(({battle}) => battle.status === "pending" || (battle.status !== "cancelled" && battle.status !== "completed" && now < new Date(battle.ends_at).getTime()));
   const history = visibleBattles.filter(({battle}) => battle.status === "completed" || battle.status === "cancelled" || now >= new Date(battle.ends_at).getTime());
 
   async function refresh() {
@@ -221,7 +221,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
       </div>
       <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 md:gap-5">
         {[{crew:left,total:leftTotal,won:leftWon},{crew:right,total:rightTotal,won:rightWon}].map((side,i)=><div key={i} className={`min-w-0 text-center ${side.won?"text-primary":""}`}>
-          <Link to="/crews/$id" params={{id:side.crew?.id??""}} onClick={e=>e.stopPropagation()} className="group/crew inline-flex max-w-full flex-col items-center rounded-xl p-1 transition hover:bg-elevated active:scale-95"><div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-elevated text-2xl transition group-hover/crew:border-primary/50">{side.crew?.emblem||"🏋️"}</div><p className="mt-2 max-w-full truncate text-xs font-black uppercase tracking-wide transition group-hover/crew:text-primary md:text-sm">{side.crew?.name??"Crew"}</p></Link>
+          <Link to="/crews/$id" params={{id:side.crew?.id??""}} onClick={e=>e.stopPropagation()} className="group/crew inline-flex max-w-full flex-col items-center rounded-xl p-1 transition hover:bg-elevated active:scale-95"><div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-border bg-elevated text-2xl transition group-hover/crew:border-primary/50">{side.crew?.logo_url ? <img src={side.crew.logo_url} alt={`${side.crew.name} profile`} className="h-full w-full object-cover"/> : side.crew?.emblem||"🏋️"}</div><p className="mt-2 max-w-full truncate text-xs font-black uppercase tracking-wide transition group-hover/crew:text-primary md:text-sm">{side.crew?.name??"Crew"}</p></Link>
           <p className="font-stat mt-1 text-3xl md:text-4xl">{side.total.toLocaleString("en-US")}<span className="ml-1 text-xs text-muted-foreground">{battle.category==="volume"?"kg vol":"kg"}</span></p>
           {side.won&&<span className="mt-1 inline-flex items-center gap-1 text-[9px] font-black uppercase text-primary"><Trophy className="h-3 w-3"/>Winner</span>}
         </div>)}
@@ -241,14 +241,14 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
         {!isEnded&&!isPending&&<span className="inline-flex items-center gap-1.5 text-primary tabular-nums"><Clock3 className="h-3 w-3"/>{timeLeft(target,now)}</span>}
         {isEnded&&(leftWon||rightWon)&&<span className="inline-flex items-center gap-1 text-primary"><ShieldCheck className="h-3.5 w-3.5"/>Crew badge earned</span>}
       </div>
-      {isEnded&&(leftWon||rightWon)&&<div className="battle-winner mt-4 flex items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-3 text-xs font-black uppercase tracking-widest text-primary"><Trophy className="h-4 w-4"/> {leftWon?left?.name:right?.name} wins the battle!</div>}
+      {isEnded&&(leftWon||rightWon)&&<div className={`battle-winner mt-4 flex items-center justify-center gap-2 rounded-xl border px-3 py-4 text-2xl font-black uppercase tracking-widest ${battle.winner_crew_id===crewId || (!battle.winner_crew_id && ((crewId===battle.challenger_crew_id && leftWon)||(crewId===battle.opponent_crew_id && rightWon))) ? "border-green-500/40 bg-green-500/10 text-green-500" : "border-red-500/40 bg-red-500/10 text-red-500"}`}><Trophy className="h-6 w-6"/> {battle.winner_crew_id===crewId || (!battle.winner_crew_id && ((crewId===battle.challenger_crew_id && leftWon)||(crewId===battle.opponent_crew_id && rightWon))) ? "YOU WON" : "YOU LOST"}</div>}
       {isEnded && <button type="button" onClick={(event) => { event.stopPropagation(); void shareResult(item); }} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs font-black uppercase tracking-wider text-muted-foreground transition hover:border-primary/50 hover:text-primary"><Share2 className="h-4 w-4"/>Share result</button>}
     </article>;
   };
 
   return <section className="mt-10">
     <div className="flex items-end justify-between gap-3"><div><p className="eyebrow text-primary">THE WEEKLY SHOWDOWN</p><h2 className="font-stat mt-1 text-3xl uppercase">Crew battles</h2></div><Swords className="mb-1 h-6 w-6 text-primary"/></div>
-    {isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-primary/25 bg-card p-4">
+    {!historyOnly&&isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-primary/25 bg-card p-4">
       <p className="text-xs font-black uppercase tracking-widest">Challenge a crew</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <Button type="button" variant="line" className="h-11 justify-between" onClick={chooseRivalCrew}>
@@ -260,8 +260,8 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
       </div>
     </div>}
     {isLoading&&!data?<p className="mt-5 text-sm text-muted-foreground">Loading battles…</p>:isError&&!data?<div className="mt-5 rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Battle information is temporarily unavailable.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetch()}>Retry</Button></div>:<>
-      <div className="mt-5 space-y-4">{current.length?current.map(x=>card(x)): <div className="rounded-2xl border border-dashed border-border p-6 text-center"><Swords className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No active battles yet</p></div>}</div>
-      {history.length>0&&<div className="mt-8"><p className="eyebrow">PAST SHOWDOWNS</p><h3 className="font-stat mt-1 text-2xl uppercase">Battle history</h3><div className="mt-3 space-y-3">{history.map(x=>card(x,true))}</div></div>}
+      {!historyOnly&&<div className="mt-5 space-y-4">{current.length?current.map(x=>card(x)): <div className="rounded-2xl border border-dashed border-border p-6 text-center"><Swords className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No active battles yet</p></div>}</div>}
+      {historyOnly&&<div className="mt-5 space-y-3">{history.length?history.map(x=>card(x,true)):<div className="rounded-2xl border border-dashed border-border p-8 text-center"><Trophy className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No battles in your history yet</p></div>}</div>}
     </>}
   </section>;
 }
