@@ -47,6 +47,7 @@ type CrewRow = {
   crew_id: string;
   name: string;
   emblem: string | null;
+  logo_url?: string | null;
   accent_color: string | null;
   member_count: number;
   score: number;
@@ -146,8 +147,30 @@ function Boards() {
       ]);
       if (error) throw error;
       if (membershipError) throw membershipError;
+      const crews = (data ?? []) as CrewRow[];
+      const crewIds = crews.map((row) => row.crew_id);
+      let logos = new Map<string, string>();
+      if (crewIds.length) {
+        const { data: logoRows, error: logoError } = await (supabase as any)
+          .from("crews")
+          .select("id, logo_url")
+          .in("id", crewIds);
+        if (!logoError) {
+          logos = new Map(
+            (logoRows ?? [])
+              .filter((row: { id: string; logo_url: string | null }) => Boolean(row.logo_url))
+              .map((row: { id: string; logo_url: string }) => [row.id, row.logo_url]),
+          );
+        } else {
+          console.warn("Could not load Crew profile photos for TOP:", logoError);
+        }
+      }
       const mine = new Set((memberships ?? []).map((item) => item.crew_id));
-      return ((data ?? []) as CrewRow[]).map((row) => ({ ...row, is_mine: mine.has(row.crew_id) }));
+      return crews.map((row) => ({
+        ...row,
+        logo_url: logos.get(row.crew_id) ?? null,
+        is_mine: mine.has(row.crew_id),
+      }));
     },
   });
   const crewRows = crewQuery.data ?? [];
@@ -458,10 +481,16 @@ function Boards() {
                           )}
                         </span>
                         <span
-                          className="mt-2 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-elevated text-2xl shadow-inner"
+                          className="mt-2 flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-border bg-elevated shadow-inner"
                           style={{ borderColor: crew.accent_color ?? undefined }}
                         >
-                          {crew.emblem || <Dumbbell className="h-5 w-5 text-muted-foreground" />}
+                          {crew.logo_url ? (
+                            <img src={crew.logo_url} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <span className="font-stat text-3xl font-black uppercase leading-none tracking-tight text-foreground">
+                              {crew.name.trim().charAt(0) || "C"}
+                            </span>
+                          )}
                         </span>
                         <b className="mt-2 w-full truncate text-[10px] font-black uppercase">
                           {crew.name}
@@ -495,10 +524,16 @@ function Boards() {
                       {crew.rank_position}
                     </span>
                     <span
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated text-xl"
+                      className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-border bg-elevated shadow-inner"
                       style={{ borderColor: crew.accent_color ?? undefined }}
                     >
-                      {crew.emblem || <Dumbbell className="h-5 w-5 text-muted-foreground" />}
+                      {crew.logo_url ? (
+                        <img src={crew.logo_url} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="font-stat text-2xl font-black uppercase leading-none tracking-tight text-foreground">
+                          {crew.name.trim().charAt(0) || "C"}
+                        </span>
+                      )}
                     </span>
                     <span className="min-w-0">
                       <b className="block truncate text-xs font-black uppercase">
