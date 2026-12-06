@@ -126,7 +126,7 @@ function Crew() {
         if (uploadError) throw uploadError;
         logoUrl = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
       }
-      const { error } = await (supabase as any).rpc("update_crew_identity", { _crew: id, _name: name, _logo_url: logoUrl });
+      const { error } = await (supabase as any).from("crews").update({ name, logo_url: logoUrl }).eq("id", id);
       if (error) throw error;
       setCrewLogo(null);
       toast.success("Crew settings saved");
