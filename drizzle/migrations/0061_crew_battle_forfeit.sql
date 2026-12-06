@@ -27,6 +27,10 @@ begin
     raise exception 'Only an active Battle can be forfeited';
   end if;
 
+  if now() >= b.ends_at then
+    raise exception 'This Battle has already reached its end time';
+  end if;
+
   if exists (
     select 1 from public.crew_members
     where crew_id = b.challenger_crew_id and user_id = auth.uid() and role = 'admin'
