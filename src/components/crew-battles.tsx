@@ -69,7 +69,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [now, setNow] = useState(Date.now());
-  const [opponent, setOpponent] = useState("");
+  const [opponent, setOpponent] = useState(() => new URLSearchParams(window.location.search).get("selectedCrew") ?? "");
   const [category, setCategory] = useState<Category>("bench");
   const [busy, setBusy] = useState(false);
 
@@ -147,10 +147,33 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
       if (error) throw error;
       toast.success("Crew challenge sent");
       setOpponent("");
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("selectedCrew");
+      window.history.replaceState({}, "", cleanUrl);
       await refresh();
     } catch { toast.error("Could not send this crew challenge. Check your permissions and try again."); }
     finally { setBusy(false); }
   }
+  function chooseRivalCrew() {
+    const returnTo = window.location.pathname;
+    window.location.assign(`/crews/choose-rival?ownCrewId=${encodeURIComponent(crewId)}&returnTo=${encodeURIComponent(returnTo)}`);
+  }
+
+  async function forfeit(id: string) {
+    if (busy || !window.confirm("Leave this Battle? Your Crew will immediately lose and the rival Crew will be declared the winner.")) return;
+    setBusy(true);
+    try {
+      const { error } = await (supabase as any).rpc("forfeit_crew_battle", { _battle: id });
+      if (error) throw error;
+      toast.success("Battle forfeited — your Crew loses.");
+      await refresh();
+    } catch {
+      toast.error("Could not leave this Battle. It may have already ended.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function shareResult(item: NonNullable<typeof data>["battles"][number]) {
     const { battle, left, right, leftScore, rightScore } = item;
     const winner = battle.winner_crew_id === left?.id ? left?.name
@@ -187,6 +210,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
     const leftWon=battle.winner_crew_id ? battle.winner_crew_id===battle.challenger_crew_id : past && leftTotal>rightTotal;
     const rightWon=battle.winner_crew_id ? battle.winner_crew_id===battle.opponent_crew_id : past && rightTotal>leftTotal;
     const isPending=battle.status==="pending";
+    const isActive=battle.status==="active";
     const isEnded=past;
     const target=new Date(battle.ends_at).getTime();
     return <article key={battle.id} role="link" tabIndex={0} onClick={()=>navigate({to:"/battles/$id",params:{id:battle.id}})} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();navigate({to:"/battles/$id",params:{id:battle.id}});}}} className={`battle-enter group relative cursor-pointer overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:border-primary/70 hover:shadow-[0_18px_55px_-24px_hsl(var(--primary)/.55)] active:scale-[.995] ${isEnded?"border-border bg-card/70":"border-primary/30 bg-card shadow-[0_0_35px_-18px_hsl(var(--primary)/.35)]"} p-4 md:p-5`}>
@@ -211,6 +235,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
         {[leftScore.contributors,rightScore.contributors].map((list,i)=><div key={i}><p className="mb-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground">Top contributors</p>{list.length?list.map((p,n)=><Link key={p.user_id} to="/u/$username" params={{username:p.username}} onClick={e=>e.stopPropagation()} className="flex items-center justify-between gap-2 rounded-md py-1 text-xs transition hover:bg-elevated hover:text-primary"><span className="truncate"><span className="mr-1 text-primary">{n+1}.</span>{p.display_name||p.username}</span><b className="shrink-0 tabular-nums">{p.weight.toLocaleString("en-US")} {battle.category==="volume"?"kg vol":"kg"}</b></Link>):null}</div>)}
       </div>
       {isPending && battle.opponent_crew_id===crewId && isAdmin && <div className="mt-4 flex gap-2 border-t border-border pt-3"><Button size="sm" variant="hero" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,true)}}><Check className="mr-1 h-3.5 w-3.5"/>Accept battle</Button><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,false)}}><X className="mr-1 h-3.5 w-3.5"/>Decline</Button></div>}
+      {isActive && isAdmin && <div className="mt-4 border-t border-border pt-3"><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();void forfeit(battle.id)}}>Leave battle</Button><p className="mt-1 text-[10px] text-muted-foreground">Leaving counts as a forfeit and gives the win to the rival Crew.</p></div>}
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         <span>{isEnded ? (leftWon||rightWon?"Victory secured":"Battle ended in a draw") : isPending?"Waiting for the rival crew":"Time remaining"}</span>
         {!isEnded&&!isPending&&<span className="inline-flex items-center gap-1.5 text-primary tabular-nums"><Clock3 className="h-3 w-3"/>{timeLeft(target,now)}</span>}
@@ -226,7 +251,10 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
     {isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-primary/25 bg-card p-4">
       <p className="text-xs font-black uppercase tracking-widest">Challenge a crew</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-        <select value={opponent} onChange={e=>setOpponent(e.target.value)} className="h-11 min-w-0 rounded-xl border border-border bg-background px-3 text-sm"><option value="">Choose rival crew</option>{data.adminCrews.map((c:Crew)=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <Button type="button" variant="line" className="h-11 justify-between" onClick={chooseRivalCrew}>
+          <span className="truncate">{data.adminCrews.find((c:Crew)=>c.id===opponent)?.name ?? "Choose crew"}</span>
+          <span className="ml-2 shrink-0 text-xs text-primary">{opponent ? "Change" : "Browse"}</span>
+        </Button>
         <select value={category} onChange={e=>setCategory(e.target.value as Category)} className="h-11 rounded-xl border border-border bg-background px-3 text-sm">{(["bench","squat","deadlift","volume"] as Category[]).map(c=><option key={c} value={c}>{categoryName[c]}</option>)}</select>
         <Button variant="hero" disabled={!opponent||busy} onClick={challenge}><Zap className="mr-1 h-4 w-4"/>Challenge</Button>
       </div>
