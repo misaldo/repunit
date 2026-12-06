@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Crown, Dumbbell, Camera } from "lucide-react";
+import { Crown, Dumbbell, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
 import type { Exercise } from "@/lib/lifts";
@@ -154,11 +154,6 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                   <span className="text-base text-muted-foreground">kg</span>
                 </p>
                 {r.reps > 1 && <p className="text-[10px] text-muted-foreground">× {r.reps} reps</p>}
-                {r.lift_id && r.has_video && (
-                  <span className="mt-1 inline-flex rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
-                    Video
-                  </span>
-                )}
                 <p className={cn("font-stat mt-3 text-2xl", PODIUM[rank - 1])}>#{rank}</p>
               </Link>
               <Link
@@ -177,16 +172,20 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                     <button
                       type="button"
                       onClick={() => setActiveLiftId(r.lift_id)}
-                      className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 text-xs font-bold uppercase tracking-wide text-foreground transition hover:border-primary/70 hover:bg-primary/20 active:scale-[0.98] sm:text-sm"
+                      aria-label="Play PR video"
+                      title="Play PR video"
+                      className="mt-2 inline-flex h-12 w-12 items-center justify-center self-center rounded-2xl border border-primary/50 bg-primary text-primary-foreground shadow-sm transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
-                      <Camera className="h-3.5 w-3.5" /> Watch video
+                      <Play className="h-5 w-5 fill-current" />
                     </button>
                   ) : (
                     <Link
                       to="/auth"
-                      className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2 text-[10px] font-bold uppercase tracking-wide text-foreground transition hover:border-primary/40 sm:text-xs"
+                      aria-label="Sign in to watch PR video"
+                      title="Sign in to watch PR video"
+                      className="mt-2 inline-flex h-12 w-12 items-center justify-center self-center rounded-2xl border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                      Sign in to watch
+                      <Play className="h-5 w-5 fill-current" />
                     </Link>
                   )}
                   <Link
@@ -326,17 +325,21 @@ export function RankList({
                         event.stopPropagation();
                         setActiveLiftId(r.lift_id);
                       }}
-                      className="relative z-10 mt-1 inline-flex min-h-10 items-center justify-end gap-2 rounded-lg px-2 text-xs font-bold uppercase tracking-wide text-primary transition hover:bg-primary/10 active:scale-[0.98]"
+                      aria-label="Play PR video"
+                      title="Play PR video"
+                      className="relative z-10 mt-1 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/50 bg-primary text-primary-foreground shadow-sm transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
-                      <Camera className="h-4 w-4" /> Watch video
+                      <Play className="h-5 w-5 fill-current" />
                     </button>
                   ) : (
                     <Link
                       to="/auth"
-                      className="relative z-10 mt-1 inline-flex items-center justify-end gap-1 text-[10px] font-bold uppercase tracking-wide text-primary hover:underline"
+                      aria-label="Sign in to watch PR video"
+                      title="Sign in to watch PR video"
+                      className="relative z-10 mt-1 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      Sign in to watch
+                      <Play className="h-5 w-5 fill-current" />
                     </Link>
                   ))}
                 {r.lift_id && (
