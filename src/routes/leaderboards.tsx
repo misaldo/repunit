@@ -156,11 +156,9 @@ function Boards() {
           .select("id, logo_url")
           .in("id", crewIds);
         if (!logoError) {
-          logos = new Map(
-            (logoRows ?? [])
-              .filter((row: { id: string; logo_url: string | null }) => Boolean(row.logo_url))
-              .map((row: { id: string; logo_url: string }) => [row.id, row.logo_url]),
-          );
+          for (const row of logoRows ?? []) {
+            if (row.logo_url) logos.set(row.id, row.logo_url);
+          }
         } else {
           console.warn("Could not load Crew profile photos for TOP:", logoError);
         }
