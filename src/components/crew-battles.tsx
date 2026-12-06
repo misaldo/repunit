@@ -82,30 +82,30 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
     queryKey: ["crew-battles", crewId, userId],
     refetchInterval: 15000,
     queryFn: async () => {
-      const { error: weeklyError } = await (supabase as any).rpc("ensure_weekly_crew_battles", { _crew: crewId });
-      if (weeklyError) throw weeklyError;
       let { data: battles, error } = await (supabase as any).from("crew_battles")
         .select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start")
         .or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`)
-        .eq("is_weekly", true)
         .order("starts_at", { ascending: false }).limit(20);
       if (error) throw error;
       const expired = (battles ?? []).filter((b:Battle)=>!["pending","cancelled","completed"].includes(b.status)&&Date.now()>=new Date(b.ends_at).getTime());
       if (expired.length) {
         await Promise.all(expired.map((b:Battle)=>(supabase as any).rpc("complete_crew_battle",{_battle:b.id})));
-        const refreshed = await (supabase as any).from("crew_battles").select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start").or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`).eq("is_weekly",true).order("starts_at",{ascending:false}).limit(20);
+        const refreshed = await (supabase as any).from("crew_battles").select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start").or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`).order("starts_at",{ascending:false}).limit(20);
         if (refreshed.error) throw refreshed.error;
         battles = refreshed.data;
       }
       const ids = [...new Set((battles ?? []).flatMap((b: Battle) => [b.challenger_crew_id,b.opponent_crew_id]))];
-      const [{ data: crews, error: crewError }, { data: rivalCrews, error: rivalError }] = await Promise.all([
+      const [{ data: crews, error: crewError }, { data: rivalCrews, error: rivalError }, { data: ownMemberships, error: ownMembershipError }] = await Promise.all([
         (supabase as any).from("crews").select("id,name").in("id", ids),
         (supabase as any).from("crews").select("id,name").neq("id",crewId).order("name"),
+        (supabase as any).from("crew_members").select("crew_id").eq("user_id",userId),
       ]);
       if (crewError) throw crewError;
       if (rivalError) throw rivalError;
+      if (ownMembershipError) throw ownMembershipError;
       const crewMap = new Map((crews ?? []).map((c: Crew) => [c.id,c]));
-      const adminCrews = (rivalCrews ?? []) as Crew[];
+      const ownCrewIds = new Set((ownMemberships ?? []).map((membership:any) => membership.crew_id));
+      const adminCrews = ((rivalCrews ?? []) as Crew[]).filter((crew) => !ownCrewIds.has(crew.id));
       const battleDetails = await Promise.all((battles ?? []).map(async (battle: Battle) => {
         const { data: scores, error: scoreError } = await (supabase as any).rpc("crew_battle_score", { _battle: battle.id });
         let leftScore = scores?.left;
@@ -156,7 +156,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
       : battle.winner_crew_id === right?.id ? right?.name
       : leftScore.total === rightScore.total ? "Draw"
       : leftScore.total > rightScore.total ? left?.name : right?.name;
-    const summary = `REPUNIT WEEKLY BATTLE · ${categoryName[battle.category]}\n${left?.name ?? "Crew"} ${leftScore.total.toLocaleString()} — ${rightScore.total.toLocaleString()} ${right?.name ?? "Crew"}\n${winner === "Draw" ? "It's a draw." : `${winner ?? "A Crew"} wins.`}`;
+    const summary = `REPUNIT CREW BATTLE · ${categoryName[battle.category]}\n${left?.name ?? "Crew"} ${leftScore.total.toLocaleString()} — ${rightScore.total.toLocaleString()} ${right?.name ?? "Crew"}\n${winner === "Draw" ? "It's a draw." : `${winner ?? "A Crew"} wins.`}`;
     const url = `${window.location.origin}/battles/${battle.id}`;
     try {
       if (navigator.share) await navigator.share({ title: "REPUNIT Battle result", text: summary, url });
@@ -222,7 +222,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
 
   return <section className="mt-10">
     <div className="flex items-end justify-between gap-3"><div><p className="eyebrow text-primary">THE WEEKLY SHOWDOWN</p><h2 className="font-stat mt-1 text-3xl uppercase">Crew battles</h2></div><Swords className="mb-1 h-6 w-6 text-primary"/></div>
-    {false && isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-border bg-card p-4">
+    {isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-primary/25 bg-card p-4">
       <p className="text-xs font-black uppercase tracking-widest">Challenge a crew</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <select value={opponent} onChange={e=>setOpponent(e.target.value)} className="h-11 min-w-0 rounded-xl border border-border bg-background px-3 text-sm"><option value="">Choose rival crew</option>{data.adminCrews.map((c:Crew)=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
