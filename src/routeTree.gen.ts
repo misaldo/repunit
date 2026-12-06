@@ -29,6 +29,7 @@ import { Route as AuthenticatedBattlesIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedBattlesIdRouteImport } from './routes/_authenticated/battles.$id'
 import { Route as AuthenticatedCrewsIndexRouteImport } from './routes/_authenticated/crews.index'
 import { Route as AuthenticatedCrewsIdRouteImport } from './routes/_authenticated/crews.$id'
+import { Route as AuthenticatedCrewsChooseRivalRouteImport } from './routes/_authenticated/crews.choose-rival'
 import { Route as AuthenticatedCrewsNewRouteImport } from './routes/_authenticated/crews.new'
 import { Route as AuthenticatedRecordsNewRouteImport } from './routes/_authenticated/records.new'
 
@@ -132,6 +133,11 @@ const AuthenticatedCrewsIdRoute = AuthenticatedCrewsIdRouteImport.update({
   path: '/crews/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCrewsChooseRivalRoute = AuthenticatedCrewsChooseRivalRouteImport.update({
+  id: '/crews/choose-rival',
+  path: '/crews/choose-rival',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCrewsNewRoute = AuthenticatedCrewsNewRouteImport.update({
   id: '/crews/new',
   path: '/crews/new',
@@ -161,6 +167,8 @@ export interface FileRoutesByFullPath {
   '/u/$username': typeof UUsernameRoute
   '/battles/$id': typeof AuthenticatedBattlesIdRoute
   '/crews/$id': typeof AuthenticatedCrewsIdRoute
+  '/crews/choose-rival': typeof AuthenticatedCrewsChooseRivalRoute
+  '/crews/choose-rival': typeof AuthenticatedCrewsChooseRivalRoute
   '/crews/new': typeof AuthenticatedCrewsNewRoute
   '/records/new': typeof AuthenticatedRecordsNewRoute
   '/battles/': typeof AuthenticatedBattlesIndexRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/u/$username': typeof UUsernameRoute
   '/_authenticated/battles/$id': typeof AuthenticatedBattlesIdRoute
   '/_authenticated/crews/$id': typeof AuthenticatedCrewsIdRoute
+  '/_authenticated/crews/choose-rival': typeof AuthenticatedCrewsChooseRivalRoute
   '/_authenticated/crews/new': typeof AuthenticatedCrewsNewRoute
   '/_authenticated/records/new': typeof AuthenticatedRecordsNewRoute
   '/_authenticated/battles/': typeof AuthenticatedBattlesIndexRoute
@@ -234,6 +243,8 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/battles/$id'
     | '/crews/$id'
+    | '/crews/choose-rival'
+    | '/crews/choose-rival'
     | '/crews/new'
     | '/records/new'
     | '/battles/'
@@ -281,6 +292,7 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/_authenticated/battles/$id'
     | '/_authenticated/crews/$id'
+    | '/_authenticated/crews/choose-rival'
     | '/_authenticated/crews/new'
     | '/_authenticated/records/new'
     | '/_authenticated/battles/'
@@ -436,6 +448,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrewsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/crews/choose-rival': {
+      id: '/_authenticated/crews/choose-rival'
+      path: '/crews/choose-rival'
+      fullPath: '/crews/choose-rival'
+      preLoaderRoute: typeof AuthenticatedCrewsChooseRivalRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/crews/$id': {
       id: '/_authenticated/crews/$id'
       path: '/crews/$id'
@@ -468,6 +487,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWorkoutsRoute: typeof AuthenticatedWorkoutsRoute
   AuthenticatedBattlesIdRoute: typeof AuthenticatedBattlesIdRoute
   AuthenticatedCrewsIdRoute: typeof AuthenticatedCrewsIdRoute
+  AuthenticatedCrewsChooseRivalRoute: typeof AuthenticatedCrewsChooseRivalRoute
   AuthenticatedCrewsNewRoute: typeof AuthenticatedCrewsNewRoute
   AuthenticatedRecordsNewRoute: typeof AuthenticatedRecordsNewRoute
   AuthenticatedBattlesIndexRoute: typeof AuthenticatedBattlesIndexRoute
@@ -482,6 +502,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWorkoutsRoute: AuthenticatedWorkoutsRoute,
   AuthenticatedBattlesIdRoute: AuthenticatedBattlesIdRoute,
   AuthenticatedCrewsIdRoute: AuthenticatedCrewsIdRoute,
+  AuthenticatedCrewsChooseRivalRoute: AuthenticatedCrewsChooseRivalRoute,
   AuthenticatedCrewsNewRoute: AuthenticatedCrewsNewRoute,
   AuthenticatedRecordsNewRoute: AuthenticatedRecordsNewRoute,
   AuthenticatedBattlesIndexRoute: AuthenticatedBattlesIndexRoute,
