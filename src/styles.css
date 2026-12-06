@@ -328,3 +328,90 @@
   animation-fill-mode: both;
 }
 @media (prefers-reduced-motion: reduce) { .pr-confetti-piece { animation: none !important; display: none; } }
+
+
+/* Full-screen brand reveal shown on each fresh app launch */
+.repunit-launch-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(170, 12, 31, .2), transparent 36%),
+    radial-gradient(ellipse at 50% 50%, rgba(255, 35, 54, .07), transparent 58%),
+    #070707;
+  animation: repunit-launch-fade 1.25s ease-in-out both;
+  pointer-events: all;
+}
+.repunit-launch-splash::before,
+.repunit-launch-splash::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(76vw, 340px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 48, 60, .12);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: repunit-launch-ring 1.25s cubic-bezier(.16,.7,.25,1) both;
+}
+.repunit-launch-splash::after {
+  width: min(58vw, 258px);
+  border-color: rgba(255, 48, 60, .2);
+  animation-delay: .08s;
+}
+.repunit-launch-lockup {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+  animation: repunit-launch-logo .85s cubic-bezier(.16,.8,.25,1) both;
+}
+.repunit-launch-mark {
+  width: 92px;
+  height: 92px;
+  filter: drop-shadow(0 0 24px rgba(255, 35, 54, .38));
+}
+.repunit-launch-wordmark {
+  margin-top: 5px;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: .22em;
+  padding-left: .22em;
+}
+.repunit-launch-tagline {
+  margin-top: -5px;
+  color: rgba(255,255,255,.48);
+  font-family: var(--font-heading);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .32em;
+  padding-left: .32em;
+}
+@keyframes repunit-launch-logo {
+  0% { opacity: 0; transform: translateY(12px) scale(.78); filter: blur(8px); }
+  65% { opacity: 1; transform: translateY(-2px) scale(1.035); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes repunit-launch-ring {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.72); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); }
+}
+@keyframes repunit-launch-fade {
+  0%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .repunit-launch-splash,
+  .repunit-launch-splash::before,
+  .repunit-launch-splash::after,
+  .repunit-launch-lockup { animation: none; }
+}
