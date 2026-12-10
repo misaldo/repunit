@@ -69,7 +69,7 @@ function ChooseRivalCrew() {
             {filtered.map((crew: any) => <button key={crew.id} type="button" onClick={() => selectCrew(crew.id)} className="flex w-full items-center gap-3 py-4 text-left transition hover:text-primary">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card">{crew.logo_url ? <img src={crew.logo_url} alt="" className="h-full w-full object-cover" /> : <Users className="h-5 w-5 text-muted-foreground" />}</div>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-black uppercase">{crew.name}</span><span className="mt-0.5 block truncate text-xs text-muted-foreground">{crew.description || "REPUNIT Crew"}</span></span>
-              <span className="text-xs font-black uppercase tracking-wider text-primary">Choose</span>
+              
             </button>)}
           </div>
           : <div className="rounded-xl border border-dashed border-border p-6 text-center"><Users className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-2 text-sm font-semibold">{search ? "No Crews match your search." : "No rival Crews available."}</p></div>}
