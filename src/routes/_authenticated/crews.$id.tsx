@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { useLeaderboard, Podium, RankList } from "@/components/leaderboard-list";
-import { EXERCISES, type Exercise } from "@/lib/lifts";
+import type { Exercise } from "@/lib/lifts";
 import { AvatarChip } from "@/components/avatar-chip";
 import { getLevel } from "@/lib/progression";
 import { Zap, Medal, Swords } from "lucide-react";
