@@ -415,3 +415,57 @@
   .repunit-launch-splash::after,
   .repunit-launch-lockup { animation: none; }
 }
+
+
+/* REPUNIT global Midnight Blue-Black theme */
+:root {
+  --background: #070b14;
+  --surface: #0b1120;
+  --card: #0f1728;
+  --elevated: #151f32;
+  --foreground: #f4f6fb;
+  --card-foreground: #f4f6fb;
+  --popover: #101a2b;
+  --popover-foreground: #f4f6fb;
+  --secondary: #172238;
+  --secondary-foreground: #f4f6fb;
+  --muted: #111b2b;
+  --muted-foreground: #929db0;
+  --accent: #19253a;
+  --accent-foreground: #f4f6fb;
+  --border: #1b2940;
+  --input: #202e45;
+  --sidebar: #0a1120;
+  --sidebar-foreground: #f4f6fb;
+  --sidebar-accent: #172238;
+  --sidebar-accent-foreground: #f4f6fb;
+  --sidebar-border: #1b2940;
+}
+
+@layer base {
+  body::before {
+    background:
+      radial-gradient(ellipse at 18% 30%, rgba(23, 39, 68, .28) 0%, transparent 43%),
+      radial-gradient(ellipse at 82% 68%, rgba(15, 29, 53, .24) 0%, transparent 46%),
+      radial-gradient(ellipse at 50% 0%, rgba(20, 34, 58, .18), transparent 42%),
+      linear-gradient(135deg, #050810 0%, #080e1a 52%, #050810 100%);
+    background-size: 170% 170%;
+  }
+  body::after {
+    opacity: .09;
+    filter: drop-shadow(0 0 30px rgba(20, 34, 58, .18));
+  }
+}
+
+/* Keep hero and launch surfaces inside the same near-black navy palette. */
+.repunit-motion {
+  background:
+    linear-gradient(90deg, transparent 0 49.9%, rgba(160,180,210,.025) 50%, transparent 50.1%),
+    linear-gradient(180deg, #0d1524 0%, #080e1a 72%, #070b14 100%);
+}
+.repunit-launch-splash {
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(22, 38, 65, .24), transparent 38%),
+    radial-gradient(ellipse at 50% 50%, rgba(13, 25, 45, .16), transparent 60%),
+    #070b14;
+}
