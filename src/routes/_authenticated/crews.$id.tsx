@@ -244,7 +244,7 @@ function Crew() {
         </Button>
         {settingsOpen && <div className="space-y-6 border-t border-border p-4">
           <div>
-            <h3 className="text-sm font-bold">Crew profile</h3>
+            <h3 className="text-base font-extrabold uppercase tracking-wide">Crew profile</h3>
             <p className="mt-1 text-xs text-muted-foreground">Update the Crew name, description and photo.</p>
             <form onSubmit={saveCrewIdentity} className="mt-4 space-y-4">
               <div className="space-y-1.5"><label htmlFor="crew-name" className="text-xs font-bold uppercase tracking-wider">Crew name</label><input id="crew-name" name="crew_name" defaultValue={data.c.name} minLength={2} maxLength={40} required className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"/></div>
@@ -257,24 +257,23 @@ function Crew() {
             </form>
           </div>
           <div className="border-t border-border pt-5">
-            <h3 className="text-sm font-bold">Invites</h3>
+            <h3 className="text-base font-extrabold uppercase tracking-wide">Invites</h3>
             {data.code ? <div className="mt-3 flex flex-wrap items-center gap-2"><span className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 font-mono text-sm font-bold tracking-widest">{data.code}</span><Button size="sm" variant="line" onClick={copyCode}><Copy className="mr-1 h-4 w-4"/>Copy code</Button><Button size="sm" variant="line" onClick={copyInvite}><Copy className="mr-1 h-4 w-4"/>Copy invite link</Button></div> : <p className="mt-2 text-xs text-muted-foreground">Invite code is not available right now.</p>}
           </div>
           {isAdmin && <div className="space-y-5 border-t border-border pt-5">
             <div>
-              <h3 className="text-sm font-bold">Crew access</h3>
+              <h3 className="text-base font-extrabold uppercase tracking-wide">Crew access</h3>
               <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold">{data.c.is_public ? "Public Crew" : "Private Crew"}</span><Button size="sm" variant="line" disabled={saving} onClick={toggleVisibility}>{data.c.is_public ? "Make private" : "Make public"}</Button></div>
             </div>
             <div className="border-t border-border pt-5">
-              <h3 className="text-sm font-bold">Member limit</h3>
+              <h3 className="text-base font-extrabold uppercase tracking-wide">Member limit</h3>
               <div className="mt-3 flex flex-wrap gap-2">{[5,10,20,30,40,50,75,100].filter(n=>n>=count).map(n=><Button key={n} size="sm" variant={cap===n?"hero":"line"} disabled={saving||cap===n} onClick={()=>changeCapacity(n)}>{n}</Button>)}</div>
             </div>
             <div className="border-t border-border pt-5">
-              <h3 className="text-sm font-bold">Invite code</h3>
+              <h3 className="text-base font-extrabold uppercase tracking-wide">Invite code</h3>
               <Button size="sm" variant="line" className="mt-3" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh invite code</Button>
             </div>
             <div className="border-t border-border pt-5">
-              <h3 className="text-sm font-bold">Member management</h3>
               <div className="mt-3 space-y-3">{data.members.filter((m:any)=>m.user_id!==data.c.owner_id).map((member:any)=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3"><div><p className="text-sm font-semibold">{member.profiles?.display_name || member.profiles?.username || "Member"}</p><p className="text-[10px] uppercase tracking-wider text-muted-foreground">{member.role==="admin"?"Admin":"Member"}</p></div><div className="flex flex-wrap gap-1">{user.id===data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member",member.role==="admin"?"remove_admin":"make_admin")}>{member.role==="admin"?"Remove admin":"Make admin"}</Button>}{member.role!=="admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member","kick")}><UserMinus className="mr-1 h-3.5 w-3.5"/>Remove</Button>}</div></div>)}</div>
             </div>
           </div>}
