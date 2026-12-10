@@ -258,35 +258,28 @@ function Crew() {
           </div>
           <div className="border-t border-border pt-5">
             <h3 className="text-sm font-bold">Invites</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Share this code or link to bring people into your Crew.</p>
             {data.code ? <div className="mt-3 flex flex-wrap items-center gap-2"><span className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 font-mono text-sm font-bold tracking-widest">{data.code}</span><Button size="sm" variant="line" onClick={copyCode}><Copy className="mr-1 h-4 w-4"/>Copy code</Button><Button size="sm" variant="line" onClick={copyInvite}><Copy className="mr-1 h-4 w-4"/>Copy invite link</Button></div> : <p className="mt-2 text-xs text-muted-foreground">Invite code is not available right now.</p>}
           </div>
           {isAdmin && <div className="space-y-5 border-t border-border pt-5">
             <div>
               <h3 className="text-sm font-bold">Crew access</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Choose who can discover and join this Crew.</p>
               <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold">{data.c.is_public ? "Public Crew" : "Private Crew"}</span><Button size="sm" variant="line" disabled={saving} onClick={toggleVisibility}>{data.c.is_public ? "Make private" : "Make public"}</Button></div>
             </div>
             <div className="border-t border-border pt-5">
               <h3 className="text-sm font-bold">Member limit</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Choose the maximum number of Crew members.</p>
               <div className="mt-3 flex flex-wrap gap-2">{[5,10,20,30,40,50,75,100].filter(n=>n>=count).map(n=><Button key={n} size="sm" variant={cap===n?"hero":"line"} disabled={saving||cap===n} onClick={()=>changeCapacity(n)}>{n}</Button>)}</div>
             </div>
             <div className="border-t border-border pt-5">
               <h3 className="text-sm font-bold">Invite code</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Create a new code to invalidate old invite links.</p>
               <Button size="sm" variant="line" className="mt-3" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh invite code</Button>
             </div>
             <div className="border-t border-border pt-5">
               <h3 className="text-sm font-bold">Member management</h3>
-              <p className="mt-1 text-xs text-muted-foreground">The Crew owner controls admin roles. Admins can remove regular members.</p>
               <div className="mt-3 space-y-3">{data.members.filter((m:any)=>m.user_id!==data.c.owner_id).map((member:any)=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3"><div><p className="text-sm font-semibold">{member.profiles?.display_name || member.profiles?.username || "Member"}</p><p className="text-[10px] uppercase tracking-wider text-muted-foreground">{member.role==="admin"?"Admin":"Member"}</p></div><div className="flex flex-wrap gap-1">{user.id===data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member",member.role==="admin"?"remove_admin":"make_admin")}>{member.role==="admin"?"Remove admin":"Make admin"}</Button>}{member.role!=="admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member","kick")}><UserMinus className="mr-1 h-3.5 w-3.5"/>Remove</Button>}</div></div>)}</div>
             </div>
           </div>}
           <div className="border-t border-border pt-5">
-            <h3 className="text-sm font-bold">Leave Crew</h3>
-            <p className="mt-1 text-xs text-muted-foreground">{data.c.owner_id === user.id ? "If you are the owner, you will need to transfer ownership before leaving." : "You can rejoin later if the Crew is public or you receive a new invite."}</p>
-            <Button variant="line" className="mt-3" disabled={leaving} onClick={leave}><LogOut className="mr-2 h-4 w-4"/>{leaving ? "Leaving…" : "Leave Crew"}</Button>
+            <Button variant="line" className="mt-3" disabled={leaving} onClick={leave}><LogOut className="mr-2 h-4 w-4"/>{leaving ? "Leaving…" : "Leave"}</Button>
           </div>
         </div>}
       </section>}
@@ -297,7 +290,6 @@ function Crew() {
           <div className="flex items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-widest ${member.role === "admin" ? "bg-primary/10 text-primary" : "bg-elevated text-muted-foreground"}`}>{member.role === "admin" ? "Admin" : "Member"}</span>{isAdmin && member.role !== "admin" && <Button size="icon" variant="ghost" disabled={saving} onClick={() => manageMember(member.user_id, member.profiles?.username ?? "member","kick")}><UserMinus className="h-4 w-4"/></Button>}</div>
         </li>)}
       </ul>
-      {isMember && <Button variant="line" className="mt-6" disabled={leaving} onClick={leave}><LogOut />{leaving ? "Leaving…" : "Leave crew"}</Button>}
     </PageShell>
   );
 }
