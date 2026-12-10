@@ -551,3 +551,17 @@ textarea {
 .repunit-launch-splash::before,
 .repunit-launch-splash::after { border-color: rgba(65,88,119,.10); }
 .repunit-launch-mark { filter: drop-shadow(0 0 20px rgba(30,48,72,.22)); }
+
+
+/* Selected navigation, tabs and controls: dark navy fill, white labels. */
+:root {
+  --primary: #18263a;
+  --primary-deep: #101a2a;
+  --primary-foreground: #ffffff;
+  --ring: #263b56;
+  --sidebar-primary: #18263a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #263b56;
+  --gradient-red: linear-gradient(135deg, #18263a, #101a2a);
+  --shadow-glow: 0 8px 26px -12px rgba(24, 38, 58, .48);
+}
