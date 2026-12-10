@@ -7,7 +7,6 @@ create table if not exists public.notification_preferences (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   lift boolean not null default true,
   pr boolean not null default true,
-  like boolean not null default true,
   comment boolean not null default true,
   challenge boolean not null default true,
   rank boolean not null default true,
