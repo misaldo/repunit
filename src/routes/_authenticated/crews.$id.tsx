@@ -12,7 +12,6 @@ import { EXERCISES, type Exercise } from "@/lib/lifts";
 import { AvatarChip } from "@/components/avatar-chip";
 import { getLevel } from "@/lib/progression";
 import { Zap, Medal, Swords } from "lucide-react";
-import { CrewBattles } from "@/components/crew-battles";
 import { FunStatsCard } from "@/components/fun-stats";
 
 export const Route = createFileRoute("/_authenticated/crews/$id")({
@@ -28,7 +27,7 @@ function Crew() {
   const [leaving, setLeaving] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [crewLogo, setCrewLogo] = useState<File | null>(null);
-  const [ex, setEx] = useState<Exercise>("bench");
+  const [ex, setEx] = useState<Exercise | "total">("total");
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["crew", id],
     queryFn: async () => {
@@ -254,14 +253,13 @@ function Crew() {
         </form>
       </section>}
       {isAdmin && <section className="mt-5 overflow-hidden rounded-2xl border border-border bg-card"><Button variant="ghost" className="flex h-12 w-full items-center justify-between rounded-none px-4" onClick={() => setSettingsOpen(v => !v)} aria-expanded={settingsOpen}><span className="flex items-center gap-2 font-bold"><ShieldCheck className="h-4 w-4 text-primary"/>Admin controls</span>{settingsOpen ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}</Button>{settingsOpen && <div className="space-y-5 border-t border-border p-4"><div><p className="text-xs font-bold uppercase tracking-wider">Visibility</p><p className="mt-1 text-xs text-muted-foreground">Choose who can discover this Crew.</p><Button size="sm" variant="line" className="mt-2" disabled={saving} onClick={toggleVisibility}>{data.c.is_public ? "Make private" : "Make public"}</Button></div><div><p className="text-xs font-bold uppercase tracking-wider">Member limit</p><div className="mt-2 flex flex-wrap gap-2">{[5,10,20,30,40,50,75,100].filter(n=>n>=count).map(n=><Button key={n} size="sm" variant={cap===n?"hero":"line"} disabled={saving||cap===n} onClick={()=>changeCapacity(n)}>{n}</Button>)}</div></div><div><p className="text-xs font-bold uppercase tracking-wider">Invite</p><p className="mt-1 text-xs text-muted-foreground">Refresh the code to invalidate old invite links.</p><Button size="sm" variant="line" className="mt-2" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh invite code</Button></div><div><p className="text-xs font-bold uppercase tracking-wider">Member roles</p><p className="mt-1 text-xs text-muted-foreground">Only the Crew owner can grant or remove admin rights. Admins can remove regular members.</p><div className="mt-3 space-y-2">{data.members.filter((m:any)=>m.user_id!==data.c.owner_id).map((member:any)=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><span className="text-sm font-medium">{member.profiles?.display_name || member.profiles?.username || "Member"}</span><div className="flex flex-wrap gap-1">{user.id===data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member",member.role==="admin"?"remove_admin":"make_admin")}>{member.role==="admin"?"Remove admin":"Make admin"}</Button>}{member.role!=="admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member","kick")}><UserMinus className="mr-1 h-3.5 w-3.5"/>Kick</Button>}</div></div>)}</div></div></div>}</section>}
-      <div className="mt-8 flex items-center justify-between"><div><p className="eyebrow">SQUAD PERFORMANCE</p><h2 className="font-stat mt-1 text-3xl uppercase">Crew leaderboard</h2></div><Trophy className="h-6 w-6 text-primary"/></div>
+      <div className="mt-8 flex items-center justify-between"><h2 className="font-stat text-3xl uppercase">Crew Top</h2><Trophy className="h-6 w-6 text-primary"/></div>
       <div className="mt-4 flex gap-2 overflow-x-auto">
-        {EXERCISES.filter((e) => e.id !== "pullup").map((e) => <Button key={e.id} size="sm" variant={e.id === ex ? "hero" : "line"} onClick={() => setEx(e.id)}>{e.short}</Button>)}
+        {([{ id: "total", label: "TOTAL" }, { id: "bench", label: "BENCH" }, { id: "deadlift", label: "DEADLIFT" }, { id: "squat", label: "SQUAT" }] as const).map((item) => <Button key={item.id} size="sm" variant={item.id === ex ? "hero" : "line"} onClick={() => setEx(item.id)}>{item.label}</Button>)}
       </div>
       <div className="mt-6 space-y-6">
         {ranksLoading && !rows.length ? <p>Loading leaderboard…</p> : ranksError && !rows.length ? <div className="rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Crew rankings are temporarily unavailable.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetchRanks()}>Retry</Button></div> : rows.length === 0 ? <p className="text-muted-foreground">No lifts from this crew yet.</p> : <><Podium rows={rows.slice(0, 3)} />{rows.length > 3 && <RankList rows={rows.slice(3)} start={3} />}</>}
       </div>
-      {isMember ? <CrewBattles crewId={id} userId={user.id} isAdmin={isAdmin} /> : <section className="mt-10 rounded-2xl border border-dashed border-border p-5 text-center"><Swords className="mx-auto h-6 w-6 text-muted-foreground"/><p className="mt-2 text-sm font-bold">Join the crew to view its battle room</p></section>}
       <div className="mt-10 flex items-end justify-between"><div><p className="eyebrow">THE LINEUP</p><h2 className="font-stat mt-1 text-3xl uppercase">Members ({count})</h2></div><Users className="h-6 w-6 text-primary"/></div>
       <ul className="mt-3 divide-y divide-border">
         {data.members.map((member) => <li key={member.user_id} className="flex items-center justify-between py-3">
