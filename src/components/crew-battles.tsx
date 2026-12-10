@@ -253,8 +253,8 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
       <p className="text-xs font-black uppercase tracking-widest">Challenge a crew</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <Button type="button" variant="line" className="h-11 justify-between" onClick={chooseRivalCrew}>
-          <span className="truncate">{data.adminCrews.find((c:Crew)=>c.id===opponent)?.name ?? "Choose crew"}</span>
-          <span className="ml-2 shrink-0 text-xs text-primary">{opponent ? "Change" : "Browse"}</span>
+          <span className="flex min-w-0 items-center gap-3 text-left"><span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-elevated">{data.adminCrews.find((c:Crew)=>c.id===opponent)?.logo_url ? <img src={data.adminCrews.find((c:Crew)=>c.id===opponent)?.logo_url ?? ""} alt="" className="h-full w-full object-cover" /> : <Swords className="h-4 w-4 text-primary" />}</span><span className="truncate">{data.adminCrews.find((c:Crew)=>c.id===opponent)?.name ?? "Choose crew"}</span></span>
+          <span className="ml-2 shrink-0 text-xs font-black uppercase text-primary">{opponent ? "Change" : "Choose"}</span>
         </Button>
         <select value={category} onChange={e=>setCategory(e.target.value as Category)} className="h-11 rounded-xl border border-border bg-background px-3 text-sm">{(["bench","squat","deadlift","volume"] as Category[]).map(c=><option key={c} value={c}>{categoryName[c]}</option>)}</select>
         <Button variant="hero" disabled={!opponent||busy} onClick={challenge}><Zap className="mr-1 h-4 w-4"/>Challenge</Button>
