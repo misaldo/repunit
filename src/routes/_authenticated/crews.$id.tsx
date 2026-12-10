@@ -113,6 +113,7 @@ function Crew() {
     if (saving) return;
     const form = new FormData(event.currentTarget);
     const name = String(form.get("crew_name") ?? "").trim();
+    const description = String(form.get("crew_description") ?? "").trim().slice(0, 240);
     if (name.length < 2 || name.length > 40) { toast.error("Crew name must be between 2 and 40 characters."); return; }
     if (crewLogo && (!crewLogo.type.startsWith("image/") || crewLogo.size > 5 * 1024 * 1024)) { toast.error("Choose an image under 5 MB."); return; }
     setSaving(true);
@@ -125,7 +126,7 @@ function Crew() {
         if (uploadError) throw uploadError;
         logoUrl = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
       }
-      const { error } = await (supabase as any).from("crews").update({ name, logo_url: logoUrl }).eq("id", id);
+      const { error } = await (supabase as any).from("crews").update({ name, description: description || null, logo_url: logoUrl }).eq("id", id);
       if (error) throw error;
       setCrewLogo(null);
       toast.success("Crew settings saved");
@@ -234,33 +235,60 @@ function Crew() {
       {!isMember && data.c.is_public && <Button className="mt-4" variant="hero" disabled={saving} onClick={joinPublicCrew}><Users className="mr-1 h-4 w-4"/>{saving ? "Joining…" : "Join this crew"}</Button>}
 
       {!isMember && !data.c.is_public && <p className="mt-4 text-xs text-muted-foreground">This crew is private. Ask a crew admin for an invite link.</p>}
-      {data.code && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-border py-4">
-          <div className="flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Crew code</span><b className="font-mono text-sm tracking-widest">{data.code}</b></div>
-          <Button size="sm" variant="line" onClick={copyCode}><Copy />Copy code</Button>
-          <Button size="sm" variant="line" onClick={copyInvite}><Copy />Copy invite link</Button>{isAdmin && <Button size="sm" variant="ghost" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh code</Button>}
-        </div>
-      )}
       {isMember && <section className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="border-b border-border px-4 py-3"><div className="flex items-center gap-2 font-bold"><Settings className="h-4 w-4 text-primary"/>Crew settings</div><p className="mt-1 text-xs text-muted-foreground">Every Crew member can change the name and profile photo.</p></div>
-        <form onSubmit={saveCrewIdentity} className="space-y-4 p-4">
-          <div className="space-y-1.5"><label htmlFor="crew-name" className="text-xs font-bold uppercase tracking-wider">Crew name</label><input id="crew-name" name="crew_name" defaultValue={data.c.name} minLength={2} maxLength={40} required className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"/></div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background text-primary">{data.c.logo_url ? <img src={data.c.logo_url} alt="Current Crew profile" className="h-full w-full object-cover"/> : <Users className="h-6 w-6"/>}</div>
-            <div className="min-w-0 flex-1"><label htmlFor="crew-logo" className="text-xs font-bold uppercase tracking-wider">Crew profile photo</label><input id="crew-logo" type="file" accept="image/*" onChange={(event) => setCrewLogo(event.target.files?.[0] ?? null)} className="mt-1 block w-full min-w-0 text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-elevated file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"/><p className="mt-1 text-[10px] text-muted-foreground">{crewLogo ? crewLogo.name : "JPG, PNG or WebP · max 5 MB"}</p></div>
+        <Button variant="ghost" className="flex h-14 w-full items-center justify-between rounded-none px-4" onClick={() => setSettingsOpen(v => !v)} aria-expanded={settingsOpen}>
+          <span className="flex items-center gap-2 font-bold"><Settings className="h-4 w-4 text-primary"/>Settings</span>
+          {settingsOpen ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}
+        </Button>
+        {settingsOpen && <div className="space-y-6 border-t border-border p-4">
+          <div>
+            <h3 className="text-sm font-bold">Crew profile</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Update the Crew name, description and photo.</p>
+            <form onSubmit={saveCrewIdentity} className="mt-4 space-y-4">
+              <div className="space-y-1.5"><label htmlFor="crew-name" className="text-xs font-bold uppercase tracking-wider">Crew name</label><input id="crew-name" name="crew_name" defaultValue={data.c.name} minLength={2} maxLength={40} required className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"/></div>
+              <div className="space-y-1.5"><label htmlFor="crew-description" className="text-xs font-bold uppercase tracking-wider">Description</label><textarea id="crew-description" name="crew_description" defaultValue={data.c.description ?? ""} maxLength={240} rows={3} placeholder="What is this Crew about?" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"/></div>
+              <div className="flex items-center gap-3">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background text-primary">{data.c.logo_url ? <img src={data.c.logo_url} alt="Current Crew profile" className="h-full w-full object-cover"/> : <Users className="h-6 w-6"/>}</div>
+                <div className="min-w-0 flex-1"><label htmlFor="crew-logo" className="text-xs font-bold uppercase tracking-wider">Crew photo</label><input id="crew-logo" type="file" accept="image/*" onChange={(event) => setCrewLogo(event.target.files?.[0] ?? null)} className="mt-1 block w-full min-w-0 text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-elevated file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"/><p className="mt-1 text-[10px] text-muted-foreground">{crewLogo ? crewLogo.name : "JPG, PNG or WebP · max 5 MB"}</p></div>
+              </div>
+              <div className="flex justify-end"><Button type="submit" variant="hero" size="sm" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button></div>
+            </form>
           </div>
-          <div className="flex justify-end"><Button type="submit" variant="hero" size="sm" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button></div>
-        </form>
+          <div className="border-t border-border pt-5">
+            <h3 className="text-sm font-bold">Invites</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Share this code or link to bring people into your Crew.</p>
+            {data.code ? <div className="mt-3 flex flex-wrap items-center gap-2"><span className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 font-mono text-sm font-bold tracking-widest">{data.code}</span><Button size="sm" variant="line" onClick={copyCode}><Copy className="mr-1 h-4 w-4"/>Copy code</Button><Button size="sm" variant="line" onClick={copyInvite}><Copy className="mr-1 h-4 w-4"/>Copy invite link</Button></div> : <p className="mt-2 text-xs text-muted-foreground">Invite code is not available right now.</p>}
+          </div>
+          {isAdmin && <div className="space-y-5 border-t border-border pt-5">
+            <div>
+              <h3 className="text-sm font-bold">Crew access</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Choose who can discover and join this Crew.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold">{data.c.is_public ? "Public Crew" : "Private Crew"}</span><Button size="sm" variant="line" disabled={saving} onClick={toggleVisibility}>{data.c.is_public ? "Make private" : "Make public"}</Button></div>
+            </div>
+            <div className="border-t border-border pt-5">
+              <h3 className="text-sm font-bold">Member limit</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Choose the maximum number of Crew members.</p>
+              <div className="mt-3 flex flex-wrap gap-2">{[5,10,20,30,40,50,75,100].filter(n=>n>=count).map(n=><Button key={n} size="sm" variant={cap===n?"hero":"line"} disabled={saving||cap===n} onClick={()=>changeCapacity(n)}>{n}</Button>)}</div>
+            </div>
+            <div className="border-t border-border pt-5">
+              <h3 className="text-sm font-bold">Invite code</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Create a new code to invalidate old invite links.</p>
+              <Button size="sm" variant="line" className="mt-3" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh invite code</Button>
+            </div>
+            <div className="border-t border-border pt-5">
+              <h3 className="text-sm font-bold">Member management</h3>
+              <p className="mt-1 text-xs text-muted-foreground">The Crew owner controls admin roles. Admins can remove regular members.</p>
+              <div className="mt-3 space-y-3">{data.members.filter((m:any)=>m.user_id!==data.c.owner_id).map((member:any)=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3"><div><p className="text-sm font-semibold">{member.profiles?.display_name || member.profiles?.username || "Member"}</p><p className="text-[10px] uppercase tracking-wider text-muted-foreground">{member.role==="admin"?"Admin":"Member"}</p></div><div className="flex flex-wrap gap-1">{user.id===data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member",member.role==="admin"?"remove_admin":"make_admin")}>{member.role==="admin"?"Remove admin":"Make admin"}</Button>}{member.role!=="admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member","kick")}><UserMinus className="mr-1 h-3.5 w-3.5"/>Remove</Button>}</div></div>)}</div>
+            </div>
+          </div>}
+          <div className="border-t border-border pt-5">
+            <h3 className="text-sm font-bold">Leave Crew</h3>
+            <p className="mt-1 text-xs text-muted-foreground">{data.c.owner_id === user.id ? "If you are the owner, you will need to transfer ownership before leaving." : "You can rejoin later if the Crew is public or you receive a new invite."}</p>
+            <Button variant="line" className="mt-3" disabled={leaving} onClick={leave}><LogOut className="mr-2 h-4 w-4"/>{leaving ? "Leaving…" : "Leave Crew"}</Button>
+          </div>
+        </div>}
       </section>}
-      {isAdmin && <section className="mt-5 overflow-hidden rounded-2xl border border-border bg-card"><Button variant="ghost" className="flex h-12 w-full items-center justify-between rounded-none px-4" onClick={() => setSettingsOpen(v => !v)} aria-expanded={settingsOpen}><span className="flex items-center gap-2 font-bold"><ShieldCheck className="h-4 w-4 text-primary"/>Admin controls</span>{settingsOpen ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}</Button>{settingsOpen && <div className="space-y-5 border-t border-border p-4"><div><p className="text-xs font-bold uppercase tracking-wider">Visibility</p><p className="mt-1 text-xs text-muted-foreground">Choose who can discover this Crew.</p><Button size="sm" variant="line" className="mt-2" disabled={saving} onClick={toggleVisibility}>{data.c.is_public ? "Make private" : "Make public"}</Button></div><div><p className="text-xs font-bold uppercase tracking-wider">Member limit</p><div className="mt-2 flex flex-wrap gap-2">{[5,10,20,30,40,50,75,100].filter(n=>n>=count).map(n=><Button key={n} size="sm" variant={cap===n?"hero":"line"} disabled={saving||cap===n} onClick={()=>changeCapacity(n)}>{n}</Button>)}</div></div><div><p className="text-xs font-bold uppercase tracking-wider">Invite</p><p className="mt-1 text-xs text-muted-foreground">Refresh the code to invalidate old invite links.</p><Button size="sm" variant="line" className="mt-2" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh invite code</Button></div><div><p className="text-xs font-bold uppercase tracking-wider">Member roles</p><p className="mt-1 text-xs text-muted-foreground">Only the Crew owner can grant or remove admin rights. Admins can remove regular members.</p><div className="mt-3 space-y-2">{data.members.filter((m:any)=>m.user_id!==data.c.owner_id).map((member:any)=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><span className="text-sm font-medium">{member.profiles?.display_name || member.profiles?.username || "Member"}</span><div className="flex flex-wrap gap-1">{user.id===data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member",member.role==="admin"?"remove_admin":"make_admin")}>{member.role==="admin"?"Remove admin":"Make admin"}</Button>}{member.role!=="admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member","kick")}><UserMinus className="mr-1 h-3.5 w-3.5"/>Kick</Button>}</div></div>)}</div></div></div>}</section>}
-      <div className="mt-8 flex items-center justify-between"><h2 className="font-stat text-3xl uppercase">Crew Top</h2><Trophy className="h-6 w-6 text-primary"/></div>
-      <div className="mt-4 flex gap-2 overflow-x-auto">
-        {([{ id: "total", label: "TOTAL" }, { id: "bench", label: "BENCH" }, { id: "deadlift", label: "DEADLIFT" }, { id: "squat", label: "SQUAT" }] as const).map((item) => <Button key={item.id} size="sm" variant={item.id === ex ? "hero" : "line"} onClick={() => setEx(item.id)}>{item.label}</Button>)}
-      </div>
-      <div className="mt-6 space-y-6">
-        {ranksLoading && !rows.length ? <p>Loading leaderboard…</p> : ranksError && !rows.length ? <div className="rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Crew rankings are temporarily unavailable.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetchRanks()}>Retry</Button></div> : rows.length === 0 ? <p className="text-muted-foreground">No lifts from this crew yet.</p> : <><Podium rows={rows.slice(0, 3)} />{rows.length > 3 && <RankList rows={rows.slice(3)} start={3} />}</>}
-      </div>
-      <div className="mt-10 flex items-end justify-between"><div><p className="eyebrow">THE LINEUP</p><h2 className="font-stat mt-1 text-3xl uppercase">Members ({count})</h2></div><Users className="h-6 w-6 text-primary"/></div>
+<div className="mt-10 flex items-end justify-between"><div><p className="eyebrow">THE LINEUP</p><h2 className="font-stat mt-1 text-3xl uppercase">Members ({count})</h2></div><Users className="h-6 w-6 text-primary"/></div>
       <ul className="mt-3 divide-y divide-border">
         {data.members.map((member) => <li key={member.user_id} className="flex items-center justify-between py-3">
           <div className="flex min-w-0 items-center gap-3">{member.profiles && <><Link to="/u/$username" params={{username:member.profiles.username}} className="shrink-0 rounded-full transition hover:scale-105 hover:ring-2 hover:ring-primary"><AvatarChip name={member.profiles.username} url={member.profiles.avatar_url} className="h-10 w-10 shrink-0"/></Link><div className="min-w-0"><Link to="/u/$username" params={{ username: member.profiles.username }} className="font-semibold transition hover:text-primary">{member.profiles.display_name || member.profiles.username}</Link><p className="text-xs text-muted-foreground">@{member.profiles.username}</p></div></>}</div>
