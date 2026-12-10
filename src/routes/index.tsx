@@ -105,6 +105,7 @@ export function Landing() {
         </div>
       </section>
 
+      {/* eslint-disable-next-line no-constant-binary-expression */}
       {false && <section className="mx-auto max-w-6xl px-4 py-20">
         <div className="relative overflow-hidden rounded-2xl border border-primary/40 bg-card p-8 md:p-12">
           <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />

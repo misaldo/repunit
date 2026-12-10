@@ -31,6 +31,7 @@ export function FirstRunSetup() {
     if (!profile) return;
     setUsername(profile.username ?? "");
     setNickname(profile.display_name ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id, profile?.username, profile?.display_name]);
 
   const open = Boolean(user?.id && profile && user.user_metadata?.["repunit_onboarding_required"] === true && (profile as any).onboarding_completed !== true && !locallyCompleted);

@@ -149,7 +149,7 @@ function Boards() {
       if (membershipError) throw membershipError;
       const crews = (data ?? []) as CrewRow[];
       const crewIds = crews.map((row) => row.crew_id);
-      let logos = new Map<string, string>();
+      const logos = new Map<string, string>();
       if (crewIds.length) {
         const { data: logoRows, error: logoError } = await (supabase as any)
           .from("crews")

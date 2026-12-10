@@ -145,6 +145,7 @@ function RootComponent() {
             </div>
           </div>
         )}
+        {/* eslint-disable-next-line no-constant-binary-expression */}
         {false && <AchievementUnlockBanner />}
         <PrCelebration />
         <Toaster theme="dark" position="top-center" />

@@ -305,6 +305,7 @@ function Profile() {
             </Link></li>)}
           </ul>
         </section>
+        {/* eslint-disable-next-line no-constant-binary-expression */}
         {false && <section>
           <div className="mb-3 flex items-center gap-2"><Rss className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">Recent posts</h2></div>
           <div className="space-y-3">
