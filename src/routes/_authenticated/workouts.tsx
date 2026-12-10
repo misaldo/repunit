@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 // Workout tables are not in the generated types yet.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 
 type Plan = {
