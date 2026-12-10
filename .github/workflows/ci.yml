@@ -2,7 +2,7 @@ name: REPUNIT CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -37,7 +37,7 @@ jobs:
       - name: TypeScript
         run: npm run typecheck
       - name: Lint
-        run: npm run lint -- --max-warnings=0 --rule 'prettier/prettier: off'
+        run: "npm run lint -- --max-warnings=0 --rule 'prettier/prettier: off'"
       - name: Test
         run: npm test
       - name: Production build

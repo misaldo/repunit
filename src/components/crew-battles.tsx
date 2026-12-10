@@ -13,7 +13,7 @@ type Battle = {
   starts_at: string; ends_at: string; status: string; winner_crew_id: string | null;
   is_weekly: boolean; week_start: string | null;
 };
-type Crew = { id: string; name: string; emblem?: string | null; accent_color?: string | null };
+type Crew = { id: string; name: string; logo_url?: string | null; emblem?: string | null; accent_color?: string | null };
 type Contributor = { user_id: string; username: string; display_name: string | null; weight: number };
 
 const categoryName: Record<Category, string> = { bench: "Bench press", squat: "Squat", deadlift: "Deadlift", volume: "Total volume" };
@@ -65,11 +65,11 @@ async function scoreBattleLegacy(battle: Battle) {
   return { leftScore: makeSide(leftMembers), rightScore: makeSide(rightMembers) };
 }
 
-export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId: string; userId: string; isAdmin: boolean; focusBattleId?: string }) {
+export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnly = false }: { crewId: string; userId: string; isAdmin: boolean; focusBattleId?: string; historyOnly?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [now, setNow] = useState(Date.now());
-  const [opponent, setOpponent] = useState("");
+  const [opponent, setOpponent] = useState(() => new URLSearchParams(window.location.search).get("selectedCrew") ?? "");
   const [category, setCategory] = useState<Category>("bench");
   const [busy, setBusy] = useState(false);
 
@@ -82,30 +82,32 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
     queryKey: ["crew-battles", crewId, userId],
     refetchInterval: 15000,
     queryFn: async () => {
-      const { error: weeklyError } = await (supabase as any).rpc("ensure_weekly_crew_battles", { _crew: crewId });
-      if (weeklyError) throw weeklyError;
+      // eslint-disable-next-line prefer-const
       let { data: battles, error } = await (supabase as any).from("crew_battles")
         .select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start")
         .or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`)
-        .eq("is_weekly", true)
+        .eq("is_weekly", false)
         .order("starts_at", { ascending: false }).limit(20);
       if (error) throw error;
       const expired = (battles ?? []).filter((b:Battle)=>!["pending","cancelled","completed"].includes(b.status)&&Date.now()>=new Date(b.ends_at).getTime());
       if (expired.length) {
         await Promise.all(expired.map((b:Battle)=>(supabase as any).rpc("complete_crew_battle",{_battle:b.id})));
-        const refreshed = await (supabase as any).from("crew_battles").select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start").or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`).eq("is_weekly",true).order("starts_at",{ascending:false}).limit(20);
+        const refreshed = await (supabase as any).from("crew_battles").select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start").or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`).eq("is_weekly",false).order("starts_at",{ascending:false}).limit(20);
         if (refreshed.error) throw refreshed.error;
         battles = refreshed.data;
       }
       const ids = [...new Set((battles ?? []).flatMap((b: Battle) => [b.challenger_crew_id,b.opponent_crew_id]))];
-      const [{ data: crews, error: crewError }, { data: rivalCrews, error: rivalError }] = await Promise.all([
-        (supabase as any).from("crews").select("id,name").in("id", ids),
-        (supabase as any).from("crews").select("id,name").neq("id",crewId).order("name"),
+      const [{ data: crews, error: crewError }, { data: rivalCrews, error: rivalError }, { data: ownMemberships, error: ownMembershipError }] = await Promise.all([
+        (supabase as any).from("crews").select("id,name,logo_url").in("id", ids),
+        (supabase as any).from("crews").select("id,name,logo_url").neq("id",crewId).order("name"),
+        (supabase as any).from("crew_members").select("crew_id").eq("user_id",userId),
       ]);
       if (crewError) throw crewError;
       if (rivalError) throw rivalError;
+      if (ownMembershipError) throw ownMembershipError;
       const crewMap = new Map((crews ?? []).map((c: Crew) => [c.id,c]));
-      const adminCrews = (rivalCrews ?? []) as Crew[];
+      const ownCrewIds = new Set((ownMemberships ?? []).map((membership:any) => membership.crew_id));
+      const adminCrews = ((rivalCrews ?? []) as Crew[]).filter((crew) => !ownCrewIds.has(crew.id));
       const battleDetails = await Promise.all((battles ?? []).map(async (battle: Battle) => {
         const { data: scores, error: scoreError } = await (supabase as any).rpc("crew_battle_score", { _battle: battle.id });
         let leftScore = scores?.left;
@@ -131,7 +133,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
   });
 
   const visibleBattles = data?.battles.filter(({battle}) => !focusBattleId || battle.id === focusBattleId) ?? [];
-  const current = visibleBattles.filter(({battle}) => battle.status === "pending" || (battle.status !== "cancelled" && now < new Date(battle.ends_at).getTime()));
+  const current = visibleBattles.filter(({battle}) => battle.status === "pending" || (battle.status !== "cancelled" && battle.status !== "completed" && now < new Date(battle.ends_at).getTime()));
   const history = visibleBattles.filter(({battle}) => battle.status === "completed" || battle.status === "cancelled" || now >= new Date(battle.ends_at).getTime());
 
   async function refresh() {
@@ -146,17 +148,40 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
       if (error) throw error;
       toast.success("Crew challenge sent");
       setOpponent("");
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("selectedCrew");
+      window.history.replaceState({}, "", cleanUrl);
       await refresh();
     } catch { toast.error("Could not send this crew challenge. Check your permissions and try again."); }
     finally { setBusy(false); }
   }
+  function chooseRivalCrew() {
+    const returnTo = window.location.pathname;
+    window.location.assign(`/crews/choose-rival?ownCrewId=${encodeURIComponent(crewId)}&returnTo=${encodeURIComponent(returnTo)}`);
+  }
+
+  async function forfeit(id: string) {
+    if (busy || !window.confirm("Leave this Battle? Your Crew will immediately lose and the rival Crew will be declared the winner.")) return;
+    setBusy(true);
+    try {
+      const { error } = await (supabase as any).rpc("forfeit_crew_battle", { _battle: id });
+      if (error) throw error;
+      toast.success("Battle forfeited — your Crew loses.");
+      await refresh();
+    } catch {
+      toast.error("Could not leave this Battle. It may have already ended.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function shareResult(item: NonNullable<typeof data>["battles"][number]) {
     const { battle, left, right, leftScore, rightScore } = item;
     const winner = battle.winner_crew_id === left?.id ? left?.name
       : battle.winner_crew_id === right?.id ? right?.name
       : leftScore.total === rightScore.total ? "Draw"
       : leftScore.total > rightScore.total ? left?.name : right?.name;
-    const summary = `REPUNIT WEEKLY BATTLE · ${categoryName[battle.category]}\n${left?.name ?? "Crew"} ${leftScore.total.toLocaleString()} — ${rightScore.total.toLocaleString()} ${right?.name ?? "Crew"}\n${winner === "Draw" ? "It's a draw." : `${winner ?? "A Crew"} wins.`}`;
+    const summary = `REPUNIT CREW BATTLE · ${categoryName[battle.category]}\n${left?.name ?? "Crew"} ${leftScore.total.toLocaleString()} — ${rightScore.total.toLocaleString()} ${right?.name ?? "Crew"}\n${winner === "Draw" ? "It's a draw." : `${winner ?? "A Crew"} wins.`}`;
     const url = `${window.location.origin}/battles/${battle.id}`;
     try {
       if (navigator.share) await navigator.share({ title: "REPUNIT Battle result", text: summary, url });
@@ -186,16 +211,19 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
     const leftWon=battle.winner_crew_id ? battle.winner_crew_id===battle.challenger_crew_id : past && leftTotal>rightTotal;
     const rightWon=battle.winner_crew_id ? battle.winner_crew_id===battle.opponent_crew_id : past && rightTotal>leftTotal;
     const isPending=battle.status==="pending";
+    const isActive=battle.status==="active";
     const isEnded=past;
+    const hasResult=battle.status==="completed" || Boolean(battle.winner_crew_id);
     const target=new Date(battle.ends_at).getTime();
     return <article key={battle.id} role="link" tabIndex={0} onClick={()=>navigate({to:"/battles/$id",params:{id:battle.id}})} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();navigate({to:"/battles/$id",params:{id:battle.id}});}}} className={`battle-enter group relative cursor-pointer overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:border-primary/70 hover:shadow-[0_18px_55px_-24px_hsl(var(--primary)/.55)] active:scale-[.995] ${isEnded?"border-border bg-card/70":"border-primary/30 bg-card shadow-[0_0_35px_-18px_hsl(var(--primary)/.35)]"} p-4 md:p-5`}>
-      <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl transition-all duration-700 group-hover:bg-primary/25 group-hover:scale-125"/>\n      <div className="relative flex flex-wrap items-center justify-between gap-2">
+      <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl transition-all duration-700 group-hover:bg-primary/25 group-hover:scale-125"/>
+      <div className="relative flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.18em] text-primary"><Swords className="h-3.5 w-3.5"/>{battle.is_weekly?"Weekly battle":"Crew challenge"}<span className="text-muted-foreground">· {categoryName[battle.category]}</span></div>
         <span className="rounded-full border border-border px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-muted-foreground">{isPending?"Awaiting response":isEnded?"Finished":"Live"}</span>
       </div>
       <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 md:gap-5">
         {[{crew:left,total:leftTotal,won:leftWon},{crew:right,total:rightTotal,won:rightWon}].map((side,i)=><div key={i} className={`min-w-0 text-center ${side.won?"text-primary":""}`}>
-          <Link to="/crews/$id" params={{id:side.crew?.id??""}} onClick={e=>e.stopPropagation()} className="group/crew inline-flex max-w-full flex-col items-center rounded-xl p-1 transition hover:bg-elevated active:scale-95"><div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-elevated text-2xl transition group-hover/crew:border-primary/50">{side.crew?.emblem||"🏋️"}</div><p className="mt-2 max-w-full truncate text-xs font-black uppercase tracking-wide transition group-hover/crew:text-primary md:text-sm">{side.crew?.name??"Crew"}</p></Link>
+          <Link to="/crews/$id" params={{id:side.crew?.id??""}} onClick={e=>e.stopPropagation()} className="group/crew inline-flex max-w-full flex-col items-center rounded-xl p-1 transition hover:bg-elevated active:scale-95"><div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-border bg-elevated text-2xl transition group-hover/crew:border-primary/50">{side.crew?.logo_url ? <img src={side.crew.logo_url} alt={`${side.crew.name} profile`} className="h-full w-full object-cover"/> : side.crew?.emblem||"🏋️"}</div><p className="mt-2 max-w-full truncate text-xs font-black uppercase tracking-wide transition group-hover/crew:text-primary md:text-sm">{side.crew?.name??"Crew"}</p></Link>
           <p className="font-stat mt-1 text-3xl md:text-4xl">{side.total.toLocaleString("en-US")}<span className="ml-1 text-xs text-muted-foreground">{battle.category==="volume"?"kg vol":"kg"}</span></p>
           {side.won&&<span className="mt-1 inline-flex items-center gap-1 text-[9px] font-black uppercase text-primary"><Trophy className="h-3 w-3"/>Winner</span>}
         </div>)}
@@ -206,32 +234,36 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId }: { crewId
         <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all duration-700" style={{width:`${rightTotal/max*100}%`}}/></div>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-4">
-        {[leftScore.contributors,rightScore.contributors].map((list,i)=><div key={i}><p className="mb-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground">Top contributors</p>{list.length?list.map((p,n)=><Link key={p.user_id} to="/u/$username" params={{username:p.username}} onClick={e=>e.stopPropagation()} className="flex items-center justify-between gap-2 rounded-md py-1 text-xs transition hover:bg-elevated hover:text-primary"><span className="truncate"><span className="mr-1 text-primary">{n+1}.</span>{p.display_name||p.username}</span><b className="shrink-0 tabular-nums">{p.weight.toLocaleString("en-US")} {battle.category==="volume"?"kg vol":"kg"}</b></Link>):<p className="text-xs text-muted-foreground">No PRs logged yet</p>}</div>)}
+        {[leftScore.contributors,rightScore.contributors].map((list,i)=><div key={i}><p className="mb-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground">Top contributors</p>{list.length?list.map((p,n)=><Link key={p.user_id} to="/u/$username" params={{username:p.username}} onClick={e=>e.stopPropagation()} className="flex items-center justify-between gap-2 rounded-md py-1 text-xs transition hover:bg-elevated hover:text-primary"><span className="truncate"><span className="mr-1 text-primary">{n+1}.</span>{p.display_name||p.username}</span><b className="shrink-0 tabular-nums">{p.weight.toLocaleString("en-US")} {battle.category==="volume"?"kg vol":"kg"}</b></Link>):null}</div>)}
       </div>
       {isPending && battle.opponent_crew_id===crewId && isAdmin && <div className="mt-4 flex gap-2 border-t border-border pt-3"><Button size="sm" variant="hero" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,true)}}><Check className="mr-1 h-3.5 w-3.5"/>Accept battle</Button><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,false)}}><X className="mr-1 h-3.5 w-3.5"/>Decline</Button></div>}
+      {isActive && !isEnded && isAdmin && <div className="mt-4 border-t border-border pt-3"><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();void forfeit(battle.id)}}>Leave battle</Button><p className="mt-1 text-[10px] text-muted-foreground">Leaving counts as a forfeit and gives the win to the rival Crew.</p></div>}
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         <span>{isEnded ? (leftWon||rightWon?"Victory secured":"Battle ended in a draw") : isPending?"Waiting for the rival crew":"Time remaining"}</span>
         {!isEnded&&!isPending&&<span className="inline-flex items-center gap-1.5 text-primary tabular-nums"><Clock3 className="h-3 w-3"/>{timeLeft(target,now)}</span>}
         {isEnded&&(leftWon||rightWon)&&<span className="inline-flex items-center gap-1 text-primary"><ShieldCheck className="h-3.5 w-3.5"/>Crew badge earned</span>}
       </div>
-      {isEnded&&(leftWon||rightWon)&&<div className="battle-winner mt-4 flex items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-3 text-xs font-black uppercase tracking-widest text-primary"><Trophy className="h-4 w-4"/> {leftWon?left?.name:right?.name} wins the battle!</div>}
+      {isEnded&&hasResult&&(leftWon||rightWon)&&<div className={`battle-winner mt-4 flex items-center justify-center gap-2 rounded-xl border px-3 py-4 text-2xl font-black uppercase tracking-widest ${battle.winner_crew_id===crewId || (!battle.winner_crew_id && ((crewId===battle.challenger_crew_id && leftWon)||(crewId===battle.opponent_crew_id && rightWon))) ? "border-green-500/40 bg-green-500/10 text-green-500" : "border-red-500/40 bg-red-500/10 text-red-500"}`}><Trophy className="h-6 w-6"/> {battle.winner_crew_id===crewId || (!battle.winner_crew_id && ((crewId===battle.challenger_crew_id && leftWon)||(crewId===battle.opponent_crew_id && rightWon))) ? "YOU WON" : "YOU LOST"}</div>}
       {isEnded && <button type="button" onClick={(event) => { event.stopPropagation(); void shareResult(item); }} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background/60 px-3 py-2 text-xs font-black uppercase tracking-wider text-muted-foreground transition hover:border-primary/50 hover:text-primary"><Share2 className="h-4 w-4"/>Share result</button>}
     </article>;
   };
 
   return <section className="mt-10">
-    <div className="flex items-end justify-between gap-3"><div><p className="eyebrow text-primary">THE WEEKLY SHOWDOWN</p><h2 className="font-stat mt-1 text-3xl uppercase">Crew battles</h2><p className="mt-2 max-w-lg text-xs leading-relaxed text-muted-foreground">Build your rivalry. Stack PRs. Earn your place at the top.</p><p className="mt-1 text-xs text-muted-foreground">Logged PRs count · One category every week</p></div><Swords className="mb-1 h-6 w-6 text-primary"/></div>
-    {false && isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-border bg-card p-4">
+    <div className="flex items-end justify-between gap-3"><div><p className="eyebrow text-primary">{historyOnly ? "YOUR RESULTS" : "THE WEEKLY SHOWDOWN"}</p><h2 className="font-stat mt-1 text-3xl uppercase">{historyOnly ? "Battle history" : "Crew battles"}</h2></div><Swords className="mb-1 h-6 w-6 text-primary"/></div>
+    {!historyOnly&&isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-primary/25 bg-card p-4">
       <p className="text-xs font-black uppercase tracking-widest">Challenge a crew</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-        <select value={opponent} onChange={e=>setOpponent(e.target.value)} className="h-11 min-w-0 rounded-xl border border-border bg-background px-3 text-sm"><option value="">Choose rival crew</option>{data.adminCrews.map((c:Crew)=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <Button type="button" variant="line" className="h-11 justify-between" onClick={chooseRivalCrew}>
+          <span className="flex min-w-0 items-center gap-3 text-left"><span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-elevated">{data.adminCrews.find((c:Crew)=>c.id===opponent)?.logo_url ? <img src={data.adminCrews.find((c:Crew)=>c.id===opponent)?.logo_url ?? ""} alt="" className="h-full w-full object-cover" /> : <Swords className="h-4 w-4 text-primary" />}</span><span className="truncate">{data.adminCrews.find((c:Crew)=>c.id===opponent)?.name ?? "Choose crew"}</span></span>
+          <span className="ml-2 shrink-0 text-xs font-black uppercase text-primary">{opponent ? "Change" : "Choose"}</span>
+        </Button>
         <select value={category} onChange={e=>setCategory(e.target.value as Category)} className="h-11 rounded-xl border border-border bg-background px-3 text-sm">{(["bench","squat","deadlift","volume"] as Category[]).map(c=><option key={c} value={c}>{categoryName[c]}</option>)}</select>
         <Button variant="hero" disabled={!opponent||busy} onClick={challenge}><Zap className="mr-1 h-4 w-4"/>Challenge</Button>
       </div>
     </div>}
     {isLoading&&!data?<p className="mt-5 text-sm text-muted-foreground">Loading battles…</p>:isError&&!data?<div className="mt-5 rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Battle information is temporarily unavailable.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetch()}>Retry</Button></div>:<>
-      <div className="mt-5 space-y-4">{current.length?current.map(x=>card(x)): <div className="rounded-2xl border border-dashed border-border p-6 text-center"><Swords className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No active battles yet</p><p className="mt-1 text-xs text-muted-foreground">Weekly matchups are paired automatically. Check back when your next matchup begins.</p></div>}</div>
-      {history.length>0&&<div className="mt-8"><p className="eyebrow">PAST SHOWDOWNS</p><h3 className="font-stat mt-1 text-2xl uppercase">Battle history</h3><div className="mt-3 space-y-3">{history.map(x=>card(x,true))}</div></div>}
+      {!historyOnly&&<div className="mt-5 space-y-4">{current.length?current.map(x=>card(x)): <div className="rounded-2xl border border-dashed border-border p-6 text-center"><Swords className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No active battles yet</p></div>}</div>}
+      {historyOnly&&<div className="mt-5 space-y-3">{history.length?history.map(x=>card(x,true)):<div className="rounded-2xl border border-dashed border-border p-8 text-center"><Trophy className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No battles in your history yet</p></div>}</div>}
     </>}
   </section>;
 }

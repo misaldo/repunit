@@ -94,7 +94,7 @@ function Pricing() {
         <div className="relative">
           <p className="eyebrow text-primary">TRAIN SMARTER. COMPETE HARDER.</p>
           <h1 className="font-stat mt-3 text-6xl uppercase sm:text-8xl">REPUNIT <span className="text-primary">PRO.</span></h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">More insight into every rep. More control over your training. More ways to prove what you can do.</p>
+          
           {isPro && <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-bold text-primary"><Crown className="h-4 w-4"/> PRO ACTIVE {subscription.data?.current_period_end ? `· renews ${new Date(subscription.data.current_period_end).toLocaleDateString()}` : ""}</div>}
         </div>
       </section>
@@ -112,7 +112,7 @@ function Pricing() {
           <p className="eyebrow">START HERE</p>
           <h2 className="font-stat mt-2 text-4xl uppercase">Free</h2>
           <p className="font-stat mt-5 text-5xl">$0<span className="ml-2 text-sm font-sans text-muted-foreground">forever</span></p>
-          <p className="mt-3 text-sm text-muted-foreground">Everything you need to join the REPUNIT community.</p>
+          
           <ul className="mt-6 space-y-3 text-sm">{["Public lifter profile", "Lift records and video evidence", "Create and join Crews", "Global strength leaderboards", "Follow friends and join challenges", "Up to 3 saved workout plans"].map((item)=><li key={item} className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary"/>{item}</li>)}</ul>
           <Button asChild variant="line" className="mt-8 w-full"><a href={user ? "/dashboard" : "/auth"}>Continue with Free</a></Button>
         </article>
@@ -123,7 +123,7 @@ function Pricing() {
           <h2 className="font-stat mt-2 text-4xl uppercase">Pro <Crown className="inline h-7 w-7 text-primary"/></h2>
           <div className="mt-5 flex items-end gap-2"><p className="font-stat text-5xl">{billing === "yearly" ? "$39.99" : "$4.99"}</p><p className="pb-1 text-sm text-muted-foreground">/{billing === "yearly" ? "year" : "month"}</p></div>
           {billing === "yearly" && <p className="mt-1 text-xs font-semibold text-primary">Just $3.33/month · Save $19.89 per year</p>}
-          <p className="mt-3 text-sm text-muted-foreground">A deeper look at your strength, consistency and crew performance.</p>
+          
           <ul className="mt-6 space-y-3 text-sm">{benefits.map((item)=><li key={item} className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary"/>{item}</li>)}</ul>
           {isPro
             ? <Button variant="hero" className="mt-8 w-full" onClick={() => void manageSubscription()} disabled={busy}><CreditCard className="mr-2 h-4 w-4"/>{busy ? "Opening Stripe…" : "Manage subscription"}</Button>

@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 // Workout tables are not in the generated types yet.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 
 type Plan = {
@@ -274,7 +273,7 @@ function WorkoutsPage() {
       <div className="mb-8">
         <p className="eyebrow">PLAN YOUR TRAINING</p>
         <h1 className="font-stat mt-2 text-6xl uppercase">SPLIT<span className="text-primary">.</span></h1>
-        <p className="mt-2 text-sm text-muted-foreground">Write your weekly SPLIT, choose training days and share it with friends.</p>
+        
       </div>
 
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -288,21 +287,21 @@ function WorkoutsPage() {
         <div className="mt-3"><label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Who can see this SPLIT?</label><select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:max-w-sm"><option value="private">Private — only me</option><option value="public">Public — everyone</option><option value="followers">Friends</option></select></div>
 
         <div className="mt-6 rounded-xl border border-border bg-background/60 p-4">
-          <div className="mb-3 flex items-center justify-between gap-3"><div><h3 className="font-semibold">Exercises</h3><p className="text-xs text-muted-foreground">Add exercises for this training day.</p></div><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{draftExercises.length} added</span></div>
+          <div className="mb-3 flex items-center justify-between gap-3"><div><h3 className="font-semibold">Exercises</h3></div><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{draftExercises.length} added</span></div>
           <div className="mb-3 grid grid-cols-3 gap-2">
             <div><label className="mb-1 block text-xs text-muted-foreground">Sets</label><Input value={sets} onChange={(e) => setSets(e.target.value)} inputMode="numeric" /></div>
             <div><label className="mb-1 block text-xs text-muted-foreground">Reps</label><Input value={reps} onChange={(e) => setReps(e.target.value)} maxLength={20} /></div>
             <div className="hidden" aria-hidden="true"><Input value={rest} onChange={(e) => setRest(e.target.value)} inputMode="numeric" /></div>
           </div>
           <Button type="button" variant="hero" className="w-full" onClick={() => setPickerOpen(true)}><Plus className="mr-2 h-4 w-4" />Add exercise</Button>
-          {draftExercises.length > 0 ? <ol className="mt-4 space-y-2">{draftExercises.map((item, i) => <li key={i} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 text-sm"><span className="min-w-0"><b>{i + 1}. {item.exercise_name}</b><span className="block text-xs text-muted-foreground">{item.sets} sets × {item.reps}</span></span><button onClick={() => setDraftExercises((all) => all.filter((_, index) => index !== i))} aria-label="Remove exercise" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></li>)}</ol> : <p className="mt-4 rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">Your exercise list is empty. Tap “Add exercise” to get started.</p>}
+          {draftExercises.length > 0 ? <ol className="mt-4 space-y-2">{draftExercises.map((item, i) => <li key={i} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 text-sm"><span className="min-w-0"><b>{i + 1}. {item.exercise_name}</b><span className="block text-xs text-muted-foreground">{item.sets} sets × {item.reps}</span></span><button onClick={() => setDraftExercises((all) => all.filter((_, index) => index !== i))} aria-label="Remove exercise" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></li>)}</ol> : <p className="mt-4 rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No exercises added yet.</p>}
         </div>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-muted-foreground">This SPLIT day uses the privacy setting selected above.</p><Button variant="hero" disabled={saving || plansQuery.isLoading || plansQuery.isError || subscriptionQuery.isLoading || subscriptionQuery.isError || (!isPro && plans.length >= 3)} onClick={createPlan}>{saving ? "Saving…" : !isPro && plans.length >= 3 ? "Workout limit reached" : "Save SPLIT day"}</Button></div>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Button variant="hero" disabled={saving || plansQuery.isLoading || plansQuery.isError || subscriptionQuery.isLoading || subscriptionQuery.isError || (!isPro && plans.length >= 3)} onClick={createPlan}>{saving ? "Saving…" : !isPro && plans.length >= 3 ? "Workout limit reached" : "Save SPLIT day"}</Button></div>
       </section>
 
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
         <DialogContent className="max-h-[88vh] max-w-2xl overflow-hidden p-0">
-          <DialogHeader className="border-b border-border p-5 pb-3"><DialogTitle className="text-left text-xl">Exercise library</DialogTitle><p className="text-left text-sm text-muted-foreground">{exerciseDbQuery.isLoading ? "Loading exercise library…" : `${filteredCatalog.length} exercises · featured exercises first`}. Choose one to add it to your workout.</p></DialogHeader>
+          <DialogHeader className="border-b border-border p-5 pb-3"><DialogTitle className="text-left text-xl">Exercise library</DialogTitle></DialogHeader>
           <div className="space-y-3 px-5 pt-3">
             <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={exerciseSearch} onChange={(e) => setExerciseSearch(e.target.value)} placeholder="Search exercises…" className="pl-9" /></div>
             <div className="flex gap-2 overflow-x-auto pb-1">{CATEGORIES.map((item) => <button key={item} onClick={() => setCategory(item)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${category === item ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{item}</button>)}</div>
@@ -313,14 +312,14 @@ function WorkoutsPage() {
               <span className="min-w-0 flex-1"><span className="block font-semibold">{item.name}</span><span className="mt-1 block text-xs text-muted-foreground">{item.category}</span></span>
               <Plus className="mr-2 h-5 w-5 shrink-0 text-primary" />
             </button>)}
-            {exerciseDbQuery.isError ? <div className="py-8 text-center"><p className="text-sm text-muted-foreground">The full exercise library could not be loaded. You can still use the built-in exercises below.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void exerciseDbQuery.refetch()}>Try again</Button></div> : filteredCatalog.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{exerciseDbQuery.isLoading ? "Loading exercises…" : "No exercises found. Try another search."}</p>}
+            {exerciseDbQuery.isError ? <div className="py-8 text-center"><p className="text-sm text-muted-foreground">The full exercise library could not be loaded. You can still use the built-in exercises below.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void exerciseDbQuery.refetch()}>Try again</Button></div> : filteredCatalog.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{exerciseDbQuery.isLoading ? "Loading exercises…" : "No exercises found."}</p>}
           </div>
         </DialogContent>
       </Dialog>
 
       <section className="mt-10">
         <h2 className="mb-4 text-xl font-bold">Your SPLIT</h2>
-        {plansQuery.isLoading && !plansQuery.data ? <p className="text-muted-foreground">Loading SPLIT…</p> : plansQuery.isError && !plansQuery.data ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4"><p className="font-semibold text-destructive">Your SPLIT could not be loaded.</p><p className="mt-1 text-sm text-muted-foreground">Check your connection and try again. Your saved SPLIT has not been changed.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void plansQuery.refetch()}>Try again</Button></div> : plans.length === 0 ? <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"><Dumbbell className="mx-auto mb-3 h-8 w-8" />No SPLIT yet. Create your first plan above.</div> : (
+        {plansQuery.isLoading && !plansQuery.data ? <p className="text-muted-foreground">Loading SPLIT…</p> : plansQuery.isError && !plansQuery.data ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4"><p className="font-semibold text-destructive">Your SPLIT could not be loaded.</p><p className="mt-1 text-sm text-muted-foreground">Check your connection and try again. Your saved SPLIT has not been changed.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void plansQuery.refetch()}>Try again</Button></div> : plans.length === 0 ? <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"><Dumbbell className="mx-auto mb-3 h-8 w-8" />No SPLIT yet.</div> : (
           <div className="grid gap-3 md:grid-cols-2">{plans.map((plan) => <article key={plan.id} className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-start justify-between gap-3"><div><h3 className="text-lg font-bold">{plan.title}</h3><p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{plan.workout_day || "Monday"}</p></div><button onClick={() => void deletePlan(plan)} aria-label="Remove day" className="rounded-md p-2 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div>
             <div className="mt-3 flex items-center gap-2 text-xs uppercase text-muted-foreground">{plan.visibility === "private" ? <Lock className="h-3.5 w-3.5" /> : plan.visibility === "public" ? <Globe className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}{plan.visibility === "followers" ? "Friends" : plan.visibility}</div>

@@ -148,7 +148,7 @@ function NewRecord() {
   }
   return (
     <PageShell>
-      <div className="mb-5"><p className="eyebrow text-primary">QUICK PR LOG</p><h1 className="font-stat mt-2 text-4xl uppercase sm:text-5xl">Log your PR<span className="text-primary">.</span></h1><p className="mt-2 text-sm text-muted-foreground">A few taps and your Crew sees the result.</p></div>
+      <div className="mb-5"><p className="eyebrow text-primary">QUICK PR LOG</p><h1 className="font-stat mt-2 text-4xl uppercase sm:text-5xl">Log your PR<span className="text-primary">.</span></h1></div>
       <form onSubmit={submit} className="mt-6 max-w-md space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <input type="hidden" name="date" value={(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })()} />
         <div className="space-y-1.5"><Label htmlFor="exercise">Exercise</Label>
@@ -167,7 +167,7 @@ function NewRecord() {
           </div>
         )}
         <Button variant="hero" className="h-13 w-full text-base font-black uppercase tracking-wide" disabled={busy}>{busy ? (uploadProgress === null ? "Saving PR…" : `Uploading ${uploadProgress}%`) : "Log PR"}</Button>
-        <p className="text-center text-[11px] text-muted-foreground">Video is optional. Unusual jumps, duplicates or suspicious entries are saved as Needs proof and stay out of rankings until you attach a video.</p>
+        
       </form>
     </PageShell>
   );

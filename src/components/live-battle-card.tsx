@@ -100,7 +100,7 @@ export function LiveBattleCard({compact=false}:{compact?:boolean}) {
       <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-gradient-red transition-all duration-700" style={{width:`${leftPercent}%`}}/><div className="h-full bg-primary/60 transition-all duration-700" style={{width:`${100-leftPercent}%`}}/></div>
       <p className="mt-2 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{battle.category==="volume"?"Total logged volume":`${battle.category} strength`} · {battle.status==="pending"?"Awaiting rival": "Live score"}</p>
     </div>
-    :<div className="relative mt-3 flex items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background"><Trophy className="h-5 w-5 text-primary"/></span><div><p className="text-sm font-bold">No weekly battle yet</p><p className="text-xs text-muted-foreground">Explore crews and upcoming matchups.</p></div></div></div>}
+    :<div className="relative mt-3 flex items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background"><Trophy className="h-5 w-5 text-primary"/></span><div><p className="text-sm font-bold">No weekly battle yet</p></div></div></div>}
     <div className="relative mt-3 flex items-center justify-between border-t border-border/80 pt-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground"><span>Verified lifts only</span><span className="inline-flex items-center gap-1 text-primary">Open battle <ArrowUpRight className="h-3 w-3"/></span></div>
   </button>;
 }

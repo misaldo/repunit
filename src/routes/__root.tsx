@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -17,6 +17,7 @@ import { AchievementUnlockBanner } from "@/components/achievement-unlock-banner"
 import { PrCelebration } from "@/components/pr-celebration";
 import { supabase } from "@/integrations/supabase/client";
 import { I18nProvider } from "@/i18n/i18n-provider";
+import { Mark } from "@/components/brand";
 
 function NotFoundComponent() {
   return (
@@ -71,7 +72,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#090909" },
+      { name: "theme-color", content: "#080f1c" },
       { title: "REPUNIT — Strength is social" },
       { name: "description", content: "Build your crew. Prove your strength. Own your rank." },
       { property: "og:title", content: "REPUNIT — Strength is social" },
@@ -115,6 +116,13 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const [showLaunchSplash, setShowLaunchSplash] = useState(true);
+
+  useEffect(() => {
+    const splashTimer = window.setTimeout(() => setShowLaunchSplash(false), 1250);
+    return () => window.clearTimeout(splashTimer);
+  }, []);
+
   useEffect(() => {
     if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("REPUNIT offline support unavailable", error)); }
     const { data } = supabase.auth.onAuthStateChange((event) => {
@@ -129,6 +137,15 @@ function RootComponent() {
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
         <Outlet />
+        {showLaunchSplash && (
+          <div className="repunit-launch-splash" role="status" aria-label="REPUNIT is loading">
+            <div className="repunit-launch-lockup">
+              <Mark className="repunit-launch-mark" />
+              <span className="repunit-launch-wordmark">REPUNIT</span>
+            </div>
+          </div>
+        )}
+        {/* eslint-disable-next-line no-constant-binary-expression */}
         {false && <AchievementUnlockBanner />}
         <PrCelebration />
         <Toaster theme="dark" position="top-center" />

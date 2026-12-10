@@ -96,7 +96,7 @@ function PeoplePage() {
           <Users className="h-7 w-7 text-primary" />
           <h1 className="font-stat text-5xl uppercase sm:text-6xl">Find lifters<span className="text-primary">.</span></h1>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">Find people, follow their progress and build your circle.</p>
+        
 
         {requestsQuery.data && requestsQuery.data.length > 0 && <section className="mt-6 rounded-2xl border border-primary/25 bg-primary/[0.04] p-4">
           <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-black uppercase tracking-wide">Friend requests</h2><span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">{requestsQuery.data.length} waiting</span></div>
@@ -116,7 +116,7 @@ function PeoplePage() {
 
         {isLoading && !data ? <p className="py-12 text-center text-sm text-muted-foreground">Loading lifters...</p>
           : isError && !data ? <div className="py-12 text-center"><p className="text-sm text-muted-foreground">Lifters could not be loaded right now.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetch()}>Retry</Button></div>
-          : filtered.length === 0 ? <div className="mt-6 rounded-2xl border border-dashed border-border p-10 text-center"><Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="font-semibold">No lifters found</p><p className="mt-1 text-sm text-muted-foreground">Try another username or come back when more people join.</p></div>
+          : filtered.length === 0 ? <div className="mt-6 rounded-2xl border border-dashed border-border p-10 text-center"><Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="font-semibold">No lifters found</p></div>
           : <div className="mt-6 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
             {filtered.map((person) => {
               const following = data!.following.has(person.id);

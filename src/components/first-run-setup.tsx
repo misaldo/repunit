@@ -31,6 +31,7 @@ export function FirstRunSetup() {
     if (!profile) return;
     setUsername(profile.username ?? "");
     setNickname(profile.display_name ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id, profile?.username, profile?.display_name]);
 
   const open = Boolean(user?.id && profile && user.user_metadata?.["repunit_onboarding_required"] === true && (profile as any).onboarding_completed !== true && !locallyCompleted);
@@ -112,7 +113,7 @@ export function FirstRunSetup() {
             <DialogHeader>
               <p className="eyebrow text-primary">WELCOME TO REPUNIT</p>
               <DialogTitle className="font-stat text-3xl uppercase">Make it yours<span className="text-primary">.</span></DialogTitle>
-              <p className="text-sm text-muted-foreground">Set up your profile so your crew and friends know it’s you.</p>
+              
             </DialogHeader>
             <form onSubmit={saveProfile} className="space-y-4 pt-2">
               <label className="flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-border bg-background p-4 transition hover:border-primary/50">
@@ -123,7 +124,7 @@ export function FirstRunSetup() {
                 <input type="file" accept="image/*" className="sr-only" onChange={(event) => setAvatar(event.target.files?.[0] ?? null)}/>
               </label>
               <div className="space-y-1.5"><label htmlFor="repunit-onboarding-nickname" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Nickname</label><Input id="repunit-onboarding-nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={40} placeholder="How should people call you?"/></div>
-              <div className="space-y-1.5"><label htmlFor="repunit-onboarding-username" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Username</label><Input id="repunit-onboarding-username" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={20} placeholder="your_username"/><p className="text-xs text-muted-foreground">Your unique REPUNIT handle.</p></div>
+              <div className="space-y-1.5"><label htmlFor="repunit-onboarding-username" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Username</label><Input id="repunit-onboarding-username" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={20} placeholder="your_username"/></div>
               <Button type="submit" variant="hero" className="w-full" disabled={saving}>{saving ? "Saving…" : "Continue"}<ArrowRight className="ml-2 h-4 w-4"/></Button>
             </form>
           </>
@@ -132,16 +133,16 @@ export function FirstRunSetup() {
             <DialogHeader>
               <p className="eyebrow text-primary">YOUR PEOPLE. YOUR PROGRESS.</p>
               <DialogTitle className="font-stat text-3xl uppercase">Build your circle<span className="text-primary">.</span></DialogTitle>
-              <p className="text-sm text-muted-foreground">REPUNIT is better with people. Start a crew or find lifters to follow.</p>
+              
             </DialogHeader>
             <div className="grid gap-3 pt-2">
               <button type="button" onClick={() => void finish("/crews/new")} disabled={saving} className="flex min-h-20 items-center gap-4 rounded-xl border border-border bg-background p-4 text-left transition hover:border-primary/60 hover:bg-primary/5">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="h-6 w-6"/></span>
-                <span className="min-w-0 flex-1"><b className="block">Create your CREW</b><span className="text-xs text-muted-foreground">Bring your friends together and compete.</span></span><ArrowRight className="h-5 w-5"/>
+                <span className="min-w-0 flex-1"><b className="block">Create your CREW</b></span><ArrowRight className="h-5 w-5"/>
               </button>
               <button type="button" onClick={() => void finish("/people")} disabled={saving} className="flex min-h-20 items-center gap-4 rounded-xl border border-border bg-background p-4 text-left transition hover:border-primary/60 hover:bg-primary/5">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserPlus className="h-6 w-6"/></span>
-                <span className="min-w-0 flex-1"><b className="block">Find friends</b><span className="text-xs text-muted-foreground">Discover lifters and follow their progress.</span></span><ArrowRight className="h-5 w-5"/>
+                <span className="min-w-0 flex-1"><b className="block">Find friends</b></span><ArrowRight className="h-5 w-5"/>
               </button>
               <Button type="button" variant="line" className="w-full" disabled={saving} onClick={() => void finish("/leaderboards")}><Dumbbell className="mr-2 h-4 w-4"/>Explore TOP first</Button>
             </div>

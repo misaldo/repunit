@@ -83,7 +83,7 @@ export function Landing() {
           <div className="grid-lines rounded-xl border border-dashed border-border p-10 text-center">
             <Trophy className="mx-auto h-8 w-8 text-primary" />
             <p className="mt-3 font-heading text-xl font-bold">The podium is empty.</p>
-            <p className="mt-1 text-sm text-muted-foreground">Be the first to put a lift on the board.</p>
+            
             <Button asChild variant="hero" className="mt-5"><Link to="/records/new">Submit a lift</Link></Button>
           </div>
         )}
@@ -99,18 +99,19 @@ export function Landing() {
             <div key={s.n} className="bg-surface p-8">
               <div className="flex items-center justify-between"><s.icon className="h-6 w-6 text-primary" /><span className="font-stat text-4xl text-muted-foreground/40">{s.n}</span></div>
               <h3 className="mt-6 text-xl font-bold">{s.t}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{s.d}</p>
+              
             </div>
           ))}
         </div>
       </section>
 
+      {/* eslint-disable-next-line no-constant-binary-expression */}
       {false && <section className="mx-auto max-w-6xl px-4 py-20">
         <div className="relative overflow-hidden rounded-2xl border border-primary/40 bg-card p-8 md:p-12">
           <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
           <p className="eyebrow">REPUNIT Pro</p>
           <h2 className="mt-2 max-w-lg text-3xl font-bold md:text-4xl">See the work behind the numbers.</h2>
-          <p className="mt-3 max-w-md text-muted-foreground">Track your progress over time and get more detail on your training.</p>
+          
           <Button asChild variant="line" className="mt-6"><Link to="/pricing">See plans</Link></Button>
         </div>
       </section>}
