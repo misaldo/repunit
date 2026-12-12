@@ -5,6 +5,10 @@
 
 begin;
 
+-- The live database has a second video gate that no migration in this repo
+-- creates. It must go too, or video stays mandatory.
+drop trigger if exists trg_lifts_require_video_before_insert on public.lifts;
+
 create or replace function public.require_pending_lift_submission()
 returns trigger
 language plpgsql

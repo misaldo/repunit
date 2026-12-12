@@ -147,6 +147,6 @@ The repository includes:
 
 The local test database must first have the complete migration sequence applied. A passing local pgTAP run does not by itself prove the remote production database has been migrated.
 
-## 0064 – restore self-reported PR logging (pending, not applied)
+## 0064 – restore self-reported PR logging (applied 2026-12-12)
 
-Run `drizzle/migrations/0064_restore_self_reported_pr_logging.sql` in the Supabase SQL Editor after review. It replaces the 0051 insert rule: video is optional and new lifts are `VERIFIED` at once. Lifts already stored as `PENDING` are not changed.
+Applied to the canonical project from `drizzle/migrations/0064_restore_self_reported_pr_logging.sql`. It drops the dashboard-only `trg_lifts_require_video_before_insert` trigger and replaces the 0051 insert rule: video is optional and new lifts are `VERIFIED` at once. Older unverified lifts are not changed.
