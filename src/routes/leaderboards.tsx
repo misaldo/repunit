@@ -52,19 +52,6 @@ type CrewRow = {
   member_count: number;
   score: number;
 };
-const DEMO_PROFILES = [
-  { username: "iron_marek", total: 742.5, bench: 220, squat: 275, deadlift: 320 },
-  { username: "alex_lifts", total: 710, bench: 205, squat: 265, deadlift: 305 },
-  { username: "viktor_strength", total: 687.5, bench: 200, squat: 257.5, deadlift: 295 },
-  { username: "tom_power", total: 665, bench: 190, squat: 250, deadlift: 285 },
-  { username: "david_barbell", total: 650, bench: 185, squat: 245, deadlift: 280 },
-  { username: "filip_gym", total: 632.5, bench: 180, squat: 237.5, deadlift: 275 },
-  { username: "max_strong", total: 615, bench: 175, squat: 230, deadlift: 267.5 },
-  { username: "adam_lifts", total: 600, bench: 170, squat: 225, deadlift: 260 },
-  { username: "lukas_power", total: 585, bench: 165, squat: 220, deadlift: 252.5 },
-  { username: "dan_strength", total: 570, bench: 160, squat: 215, deadlift: 245 },
-] as const;
-
 async function topRpc<T>(name: string, args: Record<string, unknown>) {
   const client = supabase as unknown as {
     rpc: (
@@ -118,24 +105,6 @@ function Boards() {
   });
 
   const rows = useMemo(() => lifters.data?.pages.flat() ?? [], [lifters.data]);
-  const demoRows = useMemo(
-    () =>
-      DEMO_PROFILES.map((profile, index) => ({
-        rank_position: index + 1,
-        user_id: `demo-${profile.username}`,
-        username: profile.username,
-        display_name: profile.username,
-        avatar_url: null,
-        weight_kg: profile[lift],
-        reps: 1,
-        lift_id: null,
-        lifted_on: "2026-11-30",
-        has_video: false,
-      })) as LifterRow[],
-    [lift],
-  );
-  const isDemo = rows.length === 0 && !lifters.isLoading && !lifters.isError;
-  const displayRows = isDemo ? demoRows : rows;
   const crewQuery = useQuery({
     queryKey: ["top-db-crews-v2", lift, period, user?.id],
     enabled: tab === "crews" && !!user,
@@ -342,24 +311,32 @@ function Boards() {
                 Retry
               </Button>
             </div>
+          ) : rows.length === 0 ? (
+            <div className="rounded-2xl border border-border bg-card p-6 text-center">
+              <Trophy className="mx-auto h-8 w-8 text-primary" />
+              <p className="mt-3 font-semibold">No lifts here yet.</p>
+              <Button asChild variant="hero" className="mt-4">
+                <Link to="/records/new">Submit a lift</Link>
+              </Button>
+            </div>
           ) : (
             <>
-              {displayRows.length >= 3 && (
+              {rows.length >= 3 && (
                 <Podium
-                  rows={displayRows.slice(0, 3) as unknown as ComponentProps<typeof Podium>["rows"]}
+                  rows={rows.slice(0, 3) as unknown as ComponentProps<typeof Podium>["rows"]}
                   {...(user ? { currentUserId: user.id } : {})}
                 />
               )}
-              {displayRows.length > 0 && displayRows.length < 3 && (
+              {rows.length > 0 && rows.length < 3 && (
                 <RankList
-                  rows={displayRows as unknown as ComponentProps<typeof RankList>["rows"]}
+                  rows={rows as unknown as ComponentProps<typeof RankList>["rows"]}
                   start={0}
                   {...(user ? { currentUserId: user.id } : {})}
                 />
               )}
-              {displayRows.length > 3 && (
+              {rows.length > 3 && (
                 <RankList
-                  rows={displayRows.slice(3) as unknown as ComponentProps<typeof RankList>["rows"]}
+                  rows={rows.slice(3) as unknown as ComponentProps<typeof RankList>["rows"]}
                   start={3}
                   {...(user ? { currentUserId: user.id } : {})}
                 />
