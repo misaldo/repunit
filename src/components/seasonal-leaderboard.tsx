@@ -169,6 +169,97 @@ function CrewLeaderboardRow({
   );
 }
 
+
+const podiumTone = {
+  1: { border: "border-gold/60", glow: "shadow-[0_0_38px_-18px_hsl(var(--gold))]", text: "text-gold", platform: "bg-gold/20 border-gold/45", label: "CHAMPION" },
+  2: { border: "border-silver/50", glow: "", text: "text-silver", platform: "bg-silver/15 border-silver/35", label: "2ND PLACE" },
+  3: { border: "border-bronze/50", glow: "", text: "text-bronze", platform: "bg-bronze/15 border-bronze/35", label: "3RD PLACE" },
+} as const;
+
+function PodiumHeading({ category }: { category: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 pt-5">
+      <div>
+        <p className="text-[9px] font-black uppercase tracking-[0.24em] text-primary">THE TOP THREE</p>
+        <h2 className="mt-1 font-stat text-xl font-black uppercase tracking-tight text-foreground">Season podium</h2>
+      </div>
+      <span className="border border-border bg-background/70 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground">{category}</span>
+    </div>
+  );
+}
+
+function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserId?: string }) {
+  const ordered = [2, 1, 3].map((rank) => rows.find((row) => row.rank_position === rank)).filter((row): row is LifterRow => Boolean(row));
+  if (!ordered.length) return null;
+  return (
+    <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]">
+      <PodiumHeading category="LIFTERS" />
+      <div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">
+        {ordered.map((row) => {
+          const rank = row.rank_position as 1 | 2 | 3;
+          const tone = podiumTone[rank];
+          const mine = currentUserId === row.user_id;
+          return (
+            <div key={row.user_id} className={cn("flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
+              <div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4", tone.border, tone.glow)}>
+                {rank === 1 && <Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold drop-shadow-[0_0_12px_hsl(var(--gold)/0.5)]" />}
+                <span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]", tone.text)}>{tone.label}</span>
+                <Link to="/u/$username" params={{ username: row.username }} className="flex min-w-0 flex-col items-center">
+                  <span className={cn("rounded-full p-0.5", rank === 1 ? "bg-gold/25 ring-2 ring-gold/50" : rank === 2 ? "bg-silver/20 ring-1 ring-silver/40" : "bg-bronze/20 ring-1 ring-bronze/40")}>
+                    <AvatarChip name={row.username} url={row.avatar_url} className={cn("rounded-full", rank === 1 ? "h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" : "h-11 w-11 sm:h-14 sm:w-14")} />
+                  </span>
+                  <span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">{row.display_name || row.username}</span>
+                  {mine && <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-primary">YOU</span>}
+                </Link>
+                <p className={cn("mt-2 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl", tone.text)}>{Number(row.weight_kg).toLocaleString()}</p>
+                <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG</span>
+                <span className="mt-2 text-[8px] font-semibold text-muted-foreground">{row.reps > 1 ? `× ${row.reps} REPS` : "BEST LIFT"}</span>
+              </div>
+              <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-12 text-gold" : rank === 2 ? "h-9 text-silver" : "h-7 text-bronze")}>{rank}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="h-3 bg-gradient-to-b from-primary/10 to-transparent" />
+    </div>
+  );
+}
+
+function CrewPodium({ rows }: { rows: CrewRow[] }) {
+  const ordered = [2, 1, 3].map((rank) => rows.find((row) => row.rank_position === rank)).filter((row): row is CrewRow => Boolean(row));
+  if (!ordered.length) return null;
+  return (
+    <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]">
+      <PodiumHeading category="CREWS" />
+      <div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">
+        {ordered.map((row) => {
+          const rank = row.rank_position as 1 | 2 | 3;
+          const tone = podiumTone[rank];
+          return (
+            <div key={row.crew_id} className={cn("flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
+              <div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4", tone.border, tone.glow)}>
+                {rank === 1 && <Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold drop-shadow-[0_0_12px_hsl(var(--gold)/0.5)]" />}
+                <span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]", tone.text)}>{tone.label}</span>
+                <Link to="/crews/$id" params={{ id: row.crew_id }} className="flex w-full min-w-0 flex-col items-center">
+                  <span className={cn("flex items-center justify-center overflow-hidden rounded-2xl border bg-elevated", tone.border, rank === 1 ? "h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" : "h-11 w-11 sm:h-14 sm:w-14")} style={{ borderColor: row.accent_color ?? undefined }}>
+                    {row.logo_url ? <img src={row.logo_url} alt="" className="h-full w-full object-cover" /> : <span className="font-stat text-2xl font-black">{row.emblem || row.name.trim().charAt(0) || "C"}</span>}
+                  </span>
+                  <span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">{row.name}</span>
+                </Link>
+                <p className={cn("mt-2 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl", tone.text)}>{Math.round(Number(row.score)).toLocaleString()}</p>
+                <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG TOTAL</span>
+                <span className="mt-2 text-[8px] font-semibold text-muted-foreground">{row.member_count} MEMBERS</span>
+              </div>
+              <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-12 text-gold" : rank === 2 ? "h-9 text-silver" : "h-7 text-bronze")}>{rank}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="h-3 bg-gradient-to-b from-primary/10 to-transparent" />
+    </div>
+  );
+}
+
 export function SeasonalLeaderboard() {
   const season = useMemo(() => getSeasonWindow(), []);
   const [tab, setTab] = useState<"lifters" | "crews">("lifters");
@@ -358,7 +449,12 @@ export function SeasonalLeaderboard() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <section className="min-w-0 border border-border bg-card">
+        <section className="min-w-0 overflow-hidden border border-border bg-card">
+          {!currentRowsLoading && !currentRowsError && !empty && !(tab === "crews" && !user) && (
+            tab === "lifters"
+              ? <LifterPodium rows={lifterRows.slice(0, 50)} currentUserId={user?.id} />
+              : <CrewPodium rows={crewRows} />
+          )}
           <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] gap-3 border-b border-border bg-surface px-3 py-2.5 text-[8px] font-black uppercase tracking-[0.18em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4">
             <span>Rank</span><span>{tab === "lifters" ? "Competitor" : "Crew"}</span><span className="hidden text-right sm:block">{tab === "lifters" ? "Best lift" : "Scoring"}</span><span className="text-right">{lift === "total" ? "Total" : lift}</span>
           </div>
@@ -381,7 +477,7 @@ export function SeasonalLeaderboard() {
             </div>
           ) : tab === "lifters" ? (
             <>
-              {lifterRows.map((row) => <LeaderboardRow key={row.user_id} row={row} currentUserId={user?.id} />)}
+              {lifterRows.filter((row) => row.rank_position > 3).map((row) => <LeaderboardRow key={row.user_id} row={row} currentUserId={user?.id} />)}
               {lifters.hasNextPage && (
                 <button type="button" disabled={lifters.isFetchingNextPage} onClick={() => void lifters.fetchNextPage()} className="min-h-11 w-full border-t border-border text-[10px] font-black uppercase tracking-[0.16em] text-primary hover:bg-elevated disabled:opacity-50">
                   {lifters.isFetchingNextPage ? "Loading…" : "Load more competitors"}
@@ -389,7 +485,7 @@ export function SeasonalLeaderboard() {
               )}
             </>
           ) : (
-            crewRows.map((row) => <CrewLeaderboardRow key={row.crew_id} row={row} currentUser={Boolean(row.is_mine)} />)
+            crewRows.filter((row) => row.rank_position > 3).map((row) => <CrewLeaderboardRow key={row.crew_id} row={row} currentUser={Boolean(row.is_mine)} />)
           )}
         </section>
 
