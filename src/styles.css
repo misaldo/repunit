@@ -282,7 +282,7 @@
 /* Optional PRO profile accents */
 .profile-theme-ember { background-image: radial-gradient(ellipse at 90% 0%, hsl(22 90% 50% / .13), transparent 48%); }
 .profile-theme-steel { background-image: radial-gradient(ellipse at 90% 0%, hsl(205 35% 55% / .15), transparent 48%); }
-.profile-theme-violet { background-image: radial-gradient(ellipse at 90% 0%, hsl(270 65% 58% / .15), transparent 48%); }
+.profile-theme-violet { background-image: radial-gradient(ellipse at 90% 0%, hsl(214 78% 58% / .12), transparent 48%); }
 
 
 @keyframes repunit-pr-confetti {
@@ -412,3 +412,13 @@
   body { min-width: 320px; }
   :where(.rounded-2xl.border.bg-card) { border-radius: 0.75rem; }
 }
+
+/* Keep motion functional, but remove decorative glow from the premium system. */
+.repunit-mark,
+.group:hover .repunit-mark { filter: none; }
+.repunit-mark .mark-orbit,
+.repunit-mark .mark-flare { animation: none; }
+.battle-vs,
+.battle-winner { animation: none; }
+.challenge-enter:hover { box-shadow: none; }
+.battle-hero::after { opacity: .06; animation: none; }
