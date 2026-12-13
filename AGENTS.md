@@ -14,7 +14,7 @@
 ## Product
 - REPUNIT is a social strength-training app: lifters compete in Crews, share PRs, participate in weekly Crew Battles, and compare verified strength on TOP.
 - Keep all user-facing product UI in English.
-- Preserve the existing REPUNIT visual identity: red and black, restrained gold for rank/wins, minimal and deliberate UI. Do not introduce generic AI styling, purple/blue gradients, emoji icons, or broad redesigns without a specific task.
+- REPUNIT's visual identity is deep black and charcoal with electric blue as the primary accent (#2878F0, #4A9BFF). Use gold only for first place and special victories. Keep layouts minimal, deliberate, mobile-first, and human-designed; avoid generic AI styling, excessive gradients/glows, nested cards, and decorative clutter.
 - Preserve existing working product behavior. Prefer the smallest complete change.
 
 ## Repository safety
