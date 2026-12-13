@@ -75,7 +75,7 @@ function LeaderboardRow({
   currentUserId,
 }: {
   row: LifterRow;
-  currentUserId?: string;
+  currentUserId: string | undefined;
 }) {
   const mine = currentUserId === row.user_id;
   return (
