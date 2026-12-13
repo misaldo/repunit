@@ -250,7 +250,7 @@ export function SeasonalLeaderboard() {
     enabled: !!user,
     staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("top_opt_out").eq("id", user!.id).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select("*").eq("id", user!.id).maybeSingle();
       if (error) throw error;
       return Boolean((data as { top_opt_out?: boolean } | null)?.top_opt_out);
     },
@@ -342,14 +342,14 @@ export function SeasonalLeaderboard() {
               <span className="inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.18em] text-primary">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Season in progress
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">01 / 04 annual seasons</span>
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{String(season.number).padStart(2, "0")} / 04 annual seasons</span>
             </div>
             <h2 className="font-stat mt-4 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
               {season.label}<span className="text-primary"> / {season.year}</span>
             </h2>
             <p className="mt-2 text-xs text-muted-foreground">Verified strength decides the champion. Every lift counts toward the season.</p>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              <span>{season.start} — {season.end}</span>
+              <span>{season.start} — {new Date(new Date(season.end).getTime() - 86_400_000).toISOString().slice(0, 10)}</span>
               <span className="text-primary">4 seasons every year</span>
             </div>
           </div>
@@ -408,6 +408,11 @@ export function SeasonalLeaderboard() {
             <div className="p-8 text-center">
               <p className="text-sm font-semibold">Season rankings are temporarily unavailable.</p>
               <Button variant="line" className="mt-4" onClick={() => void (tab === "lifters" ? lifters.refetch() : crews.refetch())}>Retry</Button>
+            </div>
+          ) : tab === "crews" && !user ? (
+            <div className="p-8 text-center">
+              <p className="text-sm font-semibold">Sign in to view Crew rankings.</p>
+              <Button asChild variant="hero" className="mt-4"><Link to="/auth">Sign in</Link></Button>
             </div>
           ) : empty ? (
             <div className="p-10 text-center">
