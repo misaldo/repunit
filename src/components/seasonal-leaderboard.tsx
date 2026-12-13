@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Award, ChevronRight, Crown, Medal, Shield, Trophy, Users } from "lucide-react";
+import { Award, ChevronRight, Crown, Dumbbell, Medal, Play, Shield, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarChip } from "@/components/avatar-chip";
 import { Button } from "@/components/ui/button";
@@ -89,16 +89,28 @@ function LeaderboardRow({
       <span className={cn("font-stat text-2xl tabular-nums sm:text-3xl", rankTone(row.rank_position))}>
         {String(row.rank_position).padStart(2, "0")}
       </span>
-      <Link to="/u/$username" params={{ username: row.username }} className="flex min-w-0 items-center gap-3">
-        <AvatarChip name={row.username} url={row.avatar_url} className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-bold text-foreground">
-            {row.display_name || row.username}
-            {mine && <span className="ml-2 text-[9px] font-black uppercase tracking-wider text-primary">You</span>}
+      <div className="flex min-w-0 items-center gap-2">
+        <Link to="/u/$username" params={{ username: row.username }} className="flex min-w-0 flex-1 items-center gap-3">
+          <AvatarChip name={row.username} url={row.avatar_url} className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold text-foreground">
+              {row.display_name || row.username}
+              {mine && <span className="ml-2 text-[9px] font-black uppercase tracking-wider text-primary">You</span>}
+            </span>
+            <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">@{row.username}</span>
           </span>
-          <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">@{row.username}</span>
+        </Link>
+        <span className="flex shrink-0 items-center gap-1">
+          <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="View SPLIT" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:text-primary">
+            <Dumbbell className="h-4 w-4" />
+          </Link>
+          {row.lift_id && (
+            <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="View PR video and lift results" title="View PR" className="inline-flex h-8 w-8 items-center justify-center border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90">
+              <Play className="h-3.5 w-3.5 fill-current" />
+            </Link>
+          )}
         </span>
-      </Link>
+      </div>
       <span className="hidden text-right text-xs text-muted-foreground sm:block">
         {row.reps > 1 ? `× ${row.reps} reps` : row.lifted_on}
       </span>
