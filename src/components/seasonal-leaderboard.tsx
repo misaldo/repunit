@@ -188,7 +188,7 @@ function PodiumHeading({ category }: { category: string }) {
   );
 }
 
-function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserId?: string }) {
+function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserId?: string | undefined }) {
   const ordered = [2, 1, 3].map((rank) => rows.find((row) => row.rank_position === rank)).filter((row): row is LifterRow => Boolean(row));
   if (!ordered.length) return null;
   return (
