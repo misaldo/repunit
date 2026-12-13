@@ -86,7 +86,7 @@ begin
      or (r.score = (_cursor->>'weight_kg')::numeric and r.score_reps = (_cursor->>'reps')::integer
          and r.achieved_on = (_cursor->>'lifted_on')::date and r.user_id > (_cursor->>'user_id')::uuid)
   order by r.position
-  limit greatest(1, least(coalesce(_limit, 50), 100));
+  limit greatest(1, least(coalesce(_limit, 50), 10000));
 end;
 $$;
 
@@ -112,7 +112,6 @@ set search_path = ''
 set work_mem = '16MB'
 as $$
 begin
-  if auth.uid() is null then raise exception 'Sign in to view Crew rankings'; end if;
   if _lift not in ('bench','squat','deadlift','total') then raise exception 'Invalid lift category'; end if;
   if _season_start is null or _season_end is null
      or _season_start <> date_trunc('quarter', _season_start)::date
@@ -239,23 +238,24 @@ set search_path = ''
 set work_mem = '8MB'
 as $$
 declare
-  season_end date := date_trunc('quarter', now() at time zone 'UTC')::date;
-  season_start date := (date_trunc('quarter', now() at time zone 'UTC') - interval '3 months')::date;
+  v_season_end date := date_trunc('quarter', now() at time zone 'UTC')::date;
+  v_season_start date := (date_trunc('quarter', now() at time zone 'UTC') - interval '3 months')::date;
   inserted_count integer := 0;
   affected integer := 0;
 begin
   insert into public.repunit_season_awards
     (season_start, season_end, category, winner_user_id, score_kg)
-  select season_start, season_end, 'lifter', t.user_id, t.weight_kg
-  from public.get_season_top_lifters('total', season_start, season_end, 1, null) t
+  select v_season_start, v_season_end, 'lifter', t.user_id, t.weight_kg
+  from public.get_season_top_lifters('total', v_season_start, v_season_end, 1, null) t
   on conflict (season_start, category) do nothing;
   get diagnostics affected = row_count;
   inserted_count := inserted_count + affected;
 
   insert into public.repunit_season_awards
     (season_start, season_end, category, winner_crew_id, score_kg)
-  select season_start, season_end, 'crew', t.crew_id, t.score
-  from public.get_season_top_crews('total', season_start, season_end, 1) t
+  select v_season_start, v_season_end, 'crew', t.crew_id, t.score
+  from public.get_season_top_crews('total', v_season_start, v_season_end, 1) t
+  where t.score > 0
   on conflict (season_start, category) do nothing;
   get diagnostics affected = row_count;
   inserted_count := inserted_count + affected;
