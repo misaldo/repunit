@@ -90,7 +90,7 @@ begin
     or (r.score = (_cursor->>'weight_kg')::numeric and r.score_reps = (_cursor->>'reps')::integer
         and r.achieved_on = (_cursor->>'lifted_on')::date and r.user_id > (_cursor->>'user_id')::uuid)
   order by r.position
-  limit greatest(1, least(coalesce(_limit, 50), 100));
+  limit greatest(1, least(coalesce(_limit, 50), 10000));
 end;
 $$;
 
@@ -114,7 +114,7 @@ begin
   end if;
 
   with ranking as materialized (
-    select * from public.get_season_top_lifters(_lift, _season_start, _season_end, 100, null)
+    select * from public.get_season_top_lifters(_lift, _season_start, _season_end, 10000, null)
   )
   select coalesce((
     select jsonb_build_object(
