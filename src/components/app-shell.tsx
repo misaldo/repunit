@@ -37,7 +37,7 @@ export function SiteHeader() {
     navigate({ to: "/auth", replace: true });
   }
   return (
-    <header className="sticky top-0 z-40 flex h-[68px] items-center justify-between border-b border-border/60 bg-background/90 px-4 backdrop-blur-2xl md:px-6">
+    <header className="sticky top-0 z-40 flex h-[68px] items-center justify-between border-b border-border/60 bg-background/95 px-4 backdrop-blur-xl md:px-6">
       <div className="flex items-center gap-3"><div className="md:hidden"><Wordmark /></div><div className="hidden md:block"><span className="eyebrow">STRENGTH IS SOCIAL</span></div></div>
       <div className="flex items-center gap-3">
 {ready && !user && <Button asChild size="sm" variant="hero"><Link to="/auth">{t("signIn")}</Link></Button>}
@@ -45,12 +45,12 @@ export function SiteHeader() {
           <summary className="flex cursor-pointer list-none items-center rounded-full border border-border bg-card p-1 transition hover:border-primary/50 [&::-webkit-details-marker]:hidden">
             <Avatar className="h-9 w-9"><AvatarImage src={profile?.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile?.username ?? "R").slice(0,2).toUpperCase()}</AvatarFallback></Avatar>
           </summary>
-          <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-border bg-card p-2 shadow-2xl shadow-black/40">
+          <div className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-border bg-card p-2 shadow-xl shadow-black/30">
             <div className="border-b border-border px-3 py-3"><p className="font-semibold">{profile?.display_name || profile?.username || "Lifter"}</p><p className="text-xs text-muted-foreground">@{profile?.username ?? "member"}</p></div>
-            {profile && <Link to="/u/$username" params={{ username: profile.username }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-elevated"><UserRound className="h-4 w-4" /> {t("myProfile")}</Link>}
+            {profile && <Link to="/u/$username" params={{ username: profile.username }} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-elevated"><UserRound className="h-4 w-4" /> {t("myProfile")}</Link>}
             <div className="px-3 py-2"><label htmlFor="repunit-language" className="mb-2 block text-xs font-semibold text-muted-foreground">{t("language")}</label><select id="repunit-language" value={language} onChange={(event) => setLanguage(event.target.value as (typeof LANGUAGES)[number])} className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground">{LANGUAGES.map((code) => <option key={code} value={code}>{t(LANGUAGE_LABELS[code])}</option>)}</select></div>
             <Link to="/settings" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-elevated"><Settings className="h-4 w-4" /> {t("settings")}</Link>
-            <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-muted-foreground transition hover:bg-elevated hover:text-foreground"><LogOut className="h-4 w-4" /> {t("logOut")}</button>
+            <button onClick={signOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"><LogOut className="h-4 w-4" /> {t("logOut")}</button>
           </div>
         </details>}
       </div>
@@ -66,22 +66,22 @@ export function DesktopSidebar() {
     <div className="px-3 pb-7"><Wordmark /></div>
     <p className="px-3 pb-3 text-[9px] font-black uppercase tracking-[.22em] text-muted-foreground">Workspace</p>
     <nav className="space-y-1">
-      {nav.map(({to,label,icon:Icon})=><Link key={to} to={to} className="group flex min-h-12 items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-muted-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-elevated hover:text-foreground" activeProps={{className:"!bg-primary/10 !text-primary shadow-[inset_2px_0_0_hsl(var(--primary))]"}}><Icon className="h-[18px] w-[18px] transition group-hover:scale-110"/>{label==="TOP"?t("top"):label==="BATTLES"?t("battles"):label==="CREW"?t("crews"):t("split")}</Link>)}
+      {nav.map(({to,label,icon:Icon})=><Link key={to} to={to} className="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-muted-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-elevated hover:text-foreground" activeProps={{className:"!bg-primary/10 !text-primary shadow-[inset_2px_0_0_var(--primary)]"}}><Icon className="h-[18px] w-[18px] transition group-hover:scale-110"/>{label==="TOP"?t("top"):label==="BATTLES"?t("battles"):label==="CREW"?t("crews"):t("split")}</Link>)}
     </nav>
     <div className="mt-auto space-y-2">
-      <Link to="/records/new" className="flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-3 text-xs font-black uppercase tracking-widest text-primary-foreground shadow-[0_8px_30px_-12px_hsl(var(--primary)/.7)] transition hover:-translate-y-0.5 hover:brightness-110"><Dumbbell className="h-4 w-4"/> {t("submitLift")}</Link>
+      <Link to="/records/new" className="flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-3 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90"><Dumbbell className="h-4 w-4"/> {t("submitLift")}</Link>
     </div>
   </aside>;
 }
 
 export function MobileNav() {
-  const item = "relative flex h-full min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-black uppercase tracking-[0.04em] text-muted-foreground transition active:scale-95";
-  const active = { className: "!text-primary" };
-  return <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-border/80 bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_35px_-24px_rgba(0,0,0,.9)] backdrop-blur-2xl lg:hidden">
+  const item = "relative flex h-full min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground transition-colors active:scale-[0.98]";
+  const active = { className: "!bg-primary/10 !text-primary" };
+  return <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
     <div className="mx-auto flex h-[76px] max-w-xl items-center justify-between gap-1 px-2">
       <Link to="/leaderboards" className={item} activeProps={active}><Trophy className="h-5 w-5"/><span>TOP</span></Link>
       <Link to="/battles" className={item} activeProps={active}><Swords className="h-5 w-5"/><span>BATTLES</span></Link>
-      <Link to="/records/new" aria-label="Add a lift" className="relative -mt-5 flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center rounded-2xl border-4 border-background bg-primary text-primary-foreground shadow-[0_8px_28px_-8px_hsl(var(--primary)/.8)] transition hover:brightness-110 active:scale-95">
+      <Link to="/records/new" aria-label="Add a lift" className="relative -mt-5 flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center rounded-xl border-4 border-background bg-primary text-primary-foreground shadow-none transition-colors hover:bg-primary/90 active:scale-[0.98]">
         <Plus className="h-7 w-7"/><span className="text-[9px] font-black uppercase tracking-wider">Add</span>
       </Link>
       <Link to="/crews" className={item} activeProps={active}><Users className="h-5 w-5"/><span>CREW</span></Link>
