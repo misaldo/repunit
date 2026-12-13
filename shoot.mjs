@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 const BASE = process.env.APP_URL || "http://localhost:8080";
 const user = { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", email: "demo@example.com", user_metadata: {}, app_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
-const profile = { id: user.id, username: "demo_lifter", display_name: "Demo Lifter", avatar_url: null, bio: "Sample profile", onboarding_completed: true, total_xp: 0 };
+const profile = { id: user.id, username: "demo_lifter", display_name: "Demo Lifter", avatar_url: null, bio: "Sample profile", created_at: "2026-01-01T00:00:00Z", onboarding_completed: true, total_xp: 0 };
 const SCREENS = [
   ["top", "TOP", "/leaderboards", true],
   ["battles", "BATTLES", "/battles", true],
