@@ -1,11 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Award, ChevronRight, Crown, Dumbbell, Medal, Play, Shield, Trophy, Users } from "lucide-react";
+import { Award, Crown, Dumbbell, Medal, Play, Shield, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarChip } from "@/components/avatar-chip";
 import { Button } from "@/components/ui/button";
-import { LiveBattleCard } from "@/components/live-battle-card";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
 import { cn } from "@/lib/utils";
@@ -330,62 +329,16 @@ export function SeasonalLeaderboard() {
 
   return (
     <div className="space-y-6 pb-8">
-      <header className="flex flex-col gap-5 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="eyebrow text-primary">REPUNIT / COMPETITIVE RANKINGS</p>
-          <h1 className="font-stat mt-2 text-6xl font-black uppercase leading-[0.82] tracking-[-0.055em] sm:text-7xl">TOP<span className="text-primary">.</span></h1>
-        </div>
-        <div className="flex items-center gap-3 sm:pb-1">
-          <div className="text-right">
-            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">Current ranking</p>
-            <p className="mt-1 text-sm font-bold uppercase tracking-wider">{season.label} · {season.year}</p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
-            <Trophy className="h-5 w-5" />
-          </div>
-        </div>
+      <header className="flex items-center justify-center border-b border-border pb-5 text-center">
+        <h1 className="font-stat text-5xl font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">LEADERBOARDS</h1>
       </header>
-
-      <section className="relative overflow-hidden border border-border bg-card">
-        <div className="absolute inset-y-0 right-0 hidden w-[34%] border-l border-border/70 bg-primary/[0.035] md:block" />
-        <div className="relative grid gap-5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_250px] md:items-center md:px-6">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.18em] text-primary">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Season in progress
-              </span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{String(season.number).padStart(2, "0")} / 04 annual seasons</span>
-            </div>
-            <h2 className="font-stat mt-4 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
-              {season.label}<span className="text-primary"> / {season.year}</span>
-            </h2>
-            <p className="mt-2 text-xs text-muted-foreground">Verified strength decides the champion. Every lift counts toward the season.</p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              <span>{season.start} — {new Date(new Date(season.end).getTime() - 86_400_000).toISOString().slice(0, 10)}</span>
-              <span className="text-primary">4 seasons every year</span>
-            </div>
-          </div>
-          <div className="relative border-t border-border pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
-            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">Season closes in</p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-stat text-5xl leading-none tabular-nums">{season.daysLeft}</span>
-              <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">days</span>
-            </div>
-            <p className="mt-2 text-[10px] text-muted-foreground">Final rankings lock when the season ends.</p>
-          </div>
-        </div>
-      </section>
 
       <div className="flex border-b border-border">
         {tabs("lifters", "Lifters", Trophy)}
         {tabs("crews", "Crews", Users)}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">Competition category</p>
-          <h2 className="mt-1 text-lg font-bold uppercase tracking-wide">{tab === "lifters" ? "Lifter standings" : "Crew standings"}</h2>
-        </div>
+      <div className="flex justify-end">
         <div className="flex flex-wrap gap-1 border border-border bg-surface p-1">
           {(["total", "bench", "squat", "deadlift"] as const).map((value) => (
             <button
@@ -406,13 +359,6 @@ export function SeasonalLeaderboard() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section className="min-w-0 border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-5">
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">Season leaderboard</p>
-              <h3 className="mt-1 text-base font-bold uppercase tracking-wide">{tab === "lifters" ? "Top lifters" : "Top crews"}</h3>
-            </div>
-            <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Verified only</span>
-          </div>
           <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] gap-3 border-b border-border bg-surface px-3 py-2.5 text-[8px] font-black uppercase tracking-[0.18em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4">
             <span>Rank</span><span>{tab === "lifters" ? "Competitor" : "Crew"}</span><span className="hidden text-right sm:block">{tab === "lifters" ? "Best lift" : "Scoring"}</span><span className="text-right">{lift === "total" ? "Total" : lift}</span>
           </div>
@@ -488,12 +434,12 @@ export function SeasonalLeaderboard() {
             </label>
           )}
 
-          <LiveBattleCard compact />
-          <Link to="/battles" className="flex min-h-11 items-center justify-between border border-border bg-card px-4 text-[10px] font-black uppercase tracking-[0.16em] transition hover:border-primary/50 hover:bg-elevated">
-            <span className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> Weekly Crew Battles</span><ChevronRight className="h-4 w-4 text-primary" />
-          </Link>
+
         </aside>
       </div>
+      <footer className="border-t border-border pt-5 text-center">
+        <p className="font-stat text-sm font-black uppercase tracking-[0.22em] text-muted-foreground">{season.label} / {season.year}</p>
+      </footer>
     </div>
   );
 }
