@@ -264,7 +264,7 @@ export function SeasonalLeaderboard() {
     queryFn: async () => {
       const { data, error } = await supabase.from("profiles").select("*").eq("id", user!.id).maybeSingle();
       if (error) throw error;
-      return Boolean((data as { top_opt_out?: boolean } | null)?.top_opt_out);
+      return Boolean((data as unknown as { top_opt_out?: boolean } | null)?.top_opt_out);
     },
   });
 
