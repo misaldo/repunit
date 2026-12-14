@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Wordmark } from "@/components/brand";
 import { USERNAME_RE } from "@/lib/lifts";
 import { safeAuthPath } from "@/lib/auth-redirect";
+import { COUNTRY_OPTIONS } from "@/lib/countries";
 
 const search = z.object({ redirect: z.string().optional() });
 
@@ -35,12 +36,19 @@ function AuthPage() {
   const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  const [signupCountry, setSignupCountry] = useState("");
   const redirected = useRef(false);
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data, error }) => {
+    supabase.auth.getSession().then(async ({ data, error }) => {
       if (!active || error || !data.session || redirected.current) return;
+      const pendingCountry = sessionStorage.getItem("pending_signup_country");
+      if (pendingCountry && /^[A-Z]{2}$/.test(pendingCountry)) {
+        const { error: countryError } = await supabase.from("profiles").update({ country_code: pendingCountry }).eq("id", data.session.user.id);
+        if (!countryError) sessionStorage.removeItem("pending_signup_country");
+      }
+      if (!active) return;
       redirected.current = true;
       const destination = safePath(sessionStorage.getItem("post_auth") ?? redirect);
       sessionStorage.removeItem("post_auth");
@@ -71,7 +79,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin + "/auth", data: { username, repunit_onboarding_required: true } },
+          options: { emailRedirectTo: window.location.origin + "/auth", data: { username, country_code: String(f.get("country_code") ?? "") || null, repunit_onboarding_required: true } },
         });
         if (error) throw error;
         setSent("Confirm your email to activate your account.");
@@ -91,6 +99,8 @@ function AuthPage() {
 
 async function google() {
   sessionStorage.setItem("post_auth", safeAuthPath(redirect, window.location.origin));
+  if (mode === "up" && signupCountry) sessionStorage.setItem("pending_signup_country", signupCountry);
+  else sessionStorage.removeItem("pending_signup_country");
 
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
@@ -115,11 +125,20 @@ async function google() {
             <>
               <form onSubmit={submit} className="mt-6 space-y-4">
                 {mode === "up" && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="username">Username</Label>
-                    <Input id="username" name="username" required autoComplete="username" placeholder="ironjoe" />
-                    <p className="text-xs text-muted-foreground">Public. Don't use your legal name.</p>
-                  </div>
+                  <>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="username">Username</Label>
+                      <Input id="username" name="username" required autoComplete="username" placeholder="ironjoe" />
+                      <p className="text-xs text-muted-foreground">Public. Don't use your legal name.</p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="country_code">Country</Label>
+                      <select id="country_code" name="country_code" value={signupCountry} onChange={(event) => setSignupCountry(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <option value="">Prefer not to say</option>
+                        {COUNTRY_OPTIONS.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
+                      </select>
+                    </div>
+                  </>
                 )}
                 <div className="space-y-1.5">
                   <Label htmlFor="email">Email</Label>
