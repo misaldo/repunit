@@ -270,7 +270,22 @@ export function SeasonalLeaderboard() {
         _cursor: pageParam,
       });
       if (error) throw error;
-      return (data ?? []) as LifterRow[];
+      const rows = (data ?? []) as LifterRow[];
+      if (!rows.length) return rows;
+      const { data: extras } = await topRpc<Array<{ user_id: string; country_code: string | null; video_lift_id: string | null }>>(
+        "get_season_top_lifter_extras",
+        { _lift: lift, _season_start: season.start, _season_end: season.end, _user_ids: rows.map((row) => row.user_id) },
+      );
+      const byUser = new Map((extras ?? []).map((item) => [item.user_id, item]));
+      return rows.map((row) => {
+        const extra = byUser.get(row.user_id);
+        return {
+          ...row,
+          country_code: extra?.country_code ?? null,
+          lift_id: extra?.video_lift_id ?? row.lift_id,
+          has_video: Boolean(extra?.video_lift_id),
+        };
+      });
     },
     getNextPageParam: (lastPage) => {
       if (lastPage.length < 50) return undefined;
