@@ -2,7 +2,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, LogOut, Users, ShieldCheck, RefreshCw, UserMinus, Crown, Trophy, Settings, ChevronDown, ChevronUp, ShieldPlus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
@@ -27,6 +27,13 @@ function Crew() {
   const [leaving, setLeaving] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [crewLogo, setCrewLogo] = useState<File | null>(null);
+  const [crewLogoPreview, setCrewLogoPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!crewLogo) { setCrewLogoPreview(null); return; }
+    const previewUrl = URL.createObjectURL(crewLogo);
+    setCrewLogoPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [crewLogo]);
   const [ex, setEx] = useState<Exercise | "total">("total");
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["crew", id],
@@ -115,12 +122,12 @@ function Crew() {
     const name = String(form.get("crew_name") ?? "").trim();
     const description = String(form.get("crew_description") ?? "").trim().slice(0, 240);
     if (name.length < 2 || name.length > 40) { toast.error("Crew name must be between 2 and 40 characters."); return; }
-    if (crewLogo && (!crewLogo.type.startsWith("image/") || crewLogo.size > 5 * 1024 * 1024)) { toast.error("Choose an image under 5 MB."); return; }
+    if (crewLogo && (!["image/jpeg", "image/png", "image/webp"].includes(crewLogo.type) || crewLogo.size > 5 * 1024 * 1024)) { toast.error("Choose a JPG, PNG or WebP image under 5 MB."); return; }
     setSaving(true);
     try {
       let logoUrl: string | null = data.c.logo_url ?? null;
       if (crewLogo) {
-        const extension = crewLogo.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const extension = crewLogo.type === "image/png" ? "png" : crewLogo.type === "image/webp" ? "webp" : "jpg";
         const path = `${user.id}/crews/${id}/${crypto.randomUUID()}.${extension}`;
         const { error: uploadError } = await supabase.storage.from("avatars").upload(path, crewLogo, { cacheControl: "3600", upsert: true, contentType: crewLogo.type });
         if (uploadError) throw uploadError;
@@ -133,7 +140,7 @@ function Crew() {
       await refreshCrew();
     } catch (error) {
       console.error("Crew identity update failed:", error);
-      toast.error(error instanceof Error ? error.message : "Could not save Crew settings. Please try again.");
+      toast.error("Could not save Crew settings. Your selected photo is still here — check your connection and try again.");
     } finally { setSaving(false); }
   }
   async function changeCapacity(value: number) { setSaving(true); try { const { error } = await supabase.rpc("update_crew_capacity" as any, { _crew: id, _max_members: value }); if (error) throw error; toast.success("Crew capacity updated"); await refreshCrew(); } catch { toast.error("Could not update crew capacity. Please try again."); } finally { setSaving(false); } }
@@ -210,7 +217,7 @@ function Crew() {
         <div className="relative"><div className="flex items-center justify-end">{isAdmin && <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase text-primary"><ShieldCheck className="h-3.5 w-3.5"/>Admin</span>}</div>
                 <div className="mt-3 flex items-center gap-4">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background text-primary">
-            {data.c.logo_url ? <img src={data.c.logo_url} alt={`${data.c.name} crew`} className="h-full w-full object-cover" /> : <Users className="h-7 w-7" />}
+            {crewLogoPreview || data.c.logo_url ? <img src={crewLogoPreview || data.c.logo_url} alt={`${data.c.name} crew`} className="h-full w-full object-cover" /> : <Users className="h-7 w-7" />}
           </div>
           <h1 className="font-stat break-words text-5xl uppercase md:text-7xl">{data.c.name}</h1>
         </div>
@@ -251,7 +258,7 @@ function Crew() {
               <div className="space-y-1.5"><label htmlFor="crew-description" className="text-xs font-bold uppercase tracking-wider">Description</label><textarea id="crew-description" name="crew_description" defaultValue={data.c.description ?? ""} maxLength={240} rows={3} placeholder="What is this Crew about?" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"/></div>
               <div className="flex items-center gap-3">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background text-primary">{data.c.logo_url ? <img src={data.c.logo_url} alt="Current Crew profile" className="h-full w-full object-cover"/> : <Users className="h-6 w-6"/>}</div>
-                <div className="min-w-0 flex-1"><label htmlFor="crew-logo" className="text-xs font-bold uppercase tracking-wider">Crew photo</label><input id="crew-logo" type="file" accept="image/*" onChange={(event) => setCrewLogo(event.target.files?.[0] ?? null)} className="mt-1 block w-full min-w-0 text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-elevated file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"/><p className="mt-1 text-[10px] text-muted-foreground">{crewLogo ? crewLogo.name : "JPG, PNG or WebP · max 5 MB"}</p></div>
+                <div className="min-w-0 flex-1"><label htmlFor="crew-logo" className="text-xs font-bold uppercase tracking-wider">Crew photo</label><input id="crew-logo" type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) { toast.error("Choose a JPG, PNG or WebP image under 5 MB."); event.target.value = ""; return; } setCrewLogo(file); }} className="mt-1 block w-full min-w-0 text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-elevated file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"/><p className="mt-1 text-[10px] text-muted-foreground">{crewLogo ? "Selected — ready to save" : "JPG, PNG or WebP · max 5 MB"}</p></div>
               </div>
               <div className="flex justify-end"><Button type="submit" variant="hero" size="sm" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button></div>
             </form>
