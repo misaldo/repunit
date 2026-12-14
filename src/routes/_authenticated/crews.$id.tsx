@@ -251,7 +251,7 @@ function Crew() {
           {settingsOpen ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}
         </Button>
         {settingsOpen && <div className="space-y-6 border-t border-border p-4">
-          <div>
+          {data.c.owner_id === user.id && <div>
             <h3 className="text-base font-extrabold uppercase tracking-wide">Crew profile</h3>
             <p className="mt-1 text-xs text-muted-foreground">Update the Crew name, description and photo.</p>
             <form onSubmit={saveCrewIdentity} className="mt-4 space-y-4">
@@ -263,7 +263,7 @@ function Crew() {
               </div>
               <div className="flex justify-end"><Button type="submit" variant="hero" size="sm" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button></div>
             </form>
-          </div>
+          </div>}
           <div className="border-t border-border pt-5">
             <h3 className="text-base font-extrabold uppercase tracking-wide">Invites</h3>
             {data.code ? <div className="mt-3 flex flex-wrap items-center gap-2"><span className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 font-mono text-sm font-bold tracking-widest">{data.code}</span><Button size="sm" variant="line" onClick={copyCode}><Copy className="mr-1 h-4 w-4"/>Copy code</Button><Button size="sm" variant="line" onClick={copyInvite}><Copy className="mr-1 h-4 w-4"/>Copy invite link</Button></div> : <p className="mt-2 text-xs text-muted-foreground">Invite code is not available right now.</p>}
