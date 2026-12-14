@@ -105,8 +105,9 @@ function LeaderboardRow({
             <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">@{row.username}</span>
           </span>
         </Link>
-        <span className="flex shrink-0 items-center gap-1">
-          {row.has_video && row.lift_id && (
+      </div>
+      <span className="flex shrink-0 items-center gap-1">
+        {row.has_video && row.lift_id && (
             <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="Watch PR video" title="Watch PR video" className="inline-flex h-8 items-center justify-center gap-1 border border-primary/50 bg-primary px-2 text-[8px] font-black uppercase tracking-wide text-primary-foreground transition hover:bg-primary/90">
               <Play className="h-3 w-3 fill-current" />
               <span>WATCH PR</span>
@@ -114,9 +115,8 @@ function LeaderboardRow({
           )}
           <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="View training" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:text-primary">
             <Dumbbell className="h-4 w-4" />
-          </Link>
-        </span>
-      </div>
+        </Link>
+      </span>
       <span className="flex items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>
         {countryFlag(row.country_code)}
       </span>
