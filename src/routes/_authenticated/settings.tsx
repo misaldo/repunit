@@ -106,7 +106,13 @@ function Settings() {
       await pushQuery.refetch();
       toast.success("Push notifications disabled.");
     } catch {
-      toast.error("Could not disable push notifications. Please try ag  async function save(e: FormEvent<HTMLFormElement>) {
+      toast.error("Could not disable push notifications. Please try again.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (savingProfile) return;
     const f = new FormData(e.currentTarget);
