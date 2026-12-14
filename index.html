@@ -1,0 +1,178 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jarvis"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" href="icon.png"><style>body{margin:0;padding-top:env(safe-area-inset-top,0px);min-height:100vh}button{font-family:inherit}</style></head><body><title>REPUNIT Jarvis</title>
+<meta name="claude:search" content="JARVIS dashboard for the REPUNIT gym app: owner plan, app preview screenshots, live database numbers, GitHub status, chat, marketing ideas and a finance simulator. English.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;500;700&display=swap">
+<style>
+/* layout: top section strip, one view, persistent command bar at the bottom; home = core, briefing, alerts */
+:root{color-scheme:dark;--bg:#04070b;--s:rgba(20,32,44,.62);--s2:#132231;--line:#1d3547;--fg:#eaf6fb;--mut:#86a2b3;--cy:#38e1ff;--red:#ff303c;--gold:#e9be5a;--ok:#4fdc9a;--d:'Big Shoulders Display',Impact,sans-serif;--b:Inter,system-ui,sans-serif}
+body{background:radial-gradient(1200px 600px at 50% -100px,#0a2233,var(--bg) 70%) fixed,var(--bg);color:var(--fg);font:15px/1.55 var(--b)}
+.wrap{max-width:860px;margin:0 auto;padding-block:8px 160px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,.num{font-family:var(--d);text-transform:uppercase;margin:0;line-height:1;letter-spacing:.03em}h2{font-size:25px;margin:26px 0 12px}h3{margin:0;font-size:15px}p{margin:6px 0}
+.brand{font-size:24px;padding:8px 0}.brand b{color:var(--red)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+button,.btn{font:700 13px var(--b);background:var(--s2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;min-height:40px;white-space:nowrap;text-decoration:none;display:inline-block}
+button.pri,.btn.pri{background:var(--red);border-color:var(--red);color:#fff}button:disabled{opacity:.45}
+.tabs button{background:none;letter-spacing:.08em;font-size:11.5px}.tabs button[aria-current=page],button[aria-pressed=true]{border-color:var(--cy);color:var(--cy)}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.card{background:var(--s);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;min-width:0;overflow-wrap:anywhere}
+.hero{border-color:var(--red)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.grid .card{margin:0}
+.num{font-size:38px;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;font-weight:700;border:1px solid currentColor;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.bad{color:var(--red)}.warn{color:var(--gold)}.good,.ok{color:var(--ok)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row>*:first-child{min-width:0}
+input,textarea{font:16px var(--b);width:100%;box-sizing:border-box;background:#06101a;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px}label{font-size:12px;color:var(--mut);display:block}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}dt{font-size:11px;color:var(--mut);margin-top:8px}dd{margin:0;white-space:pre-wrap}
+#core{display:block;width:min(210px,56vw);height:min(210px,56vw);margin:0 auto}
+.state{text-align:center;color:var(--cy);font:700 11px var(--b);letter-spacing:.35em;text-transform:uppercase}
+.say{text-align:center;max-width:520px;margin:8px auto 0;text-wrap:balance}
+.dot{display:inline-block;width:8px;height:8px;border-radius:9px;background:var(--red);box-shadow:0 0 8px var(--red);margin-right:7px}
+.act{border-left:2px solid var(--line)}.act.new{border-left-color:var(--cy)}
+.msg{white-space:pre-wrap;padding:10px 14px;border-radius:14px;background:var(--s);border:1px solid var(--line);margin:8px 0;overflow-wrap:anywhere}.msg.u{margin-left:15%;background:#2a1118;border-color:#59202a}
+pre{white-space:pre-wrap;font:13px/1.5 var(--b);margin:0}svg text{fill:var(--mut);font:11px var(--b)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(4,9,14,.95);border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));z-index:5}
+.bar>*{max-width:860px;margin-inline:auto}.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:7px;scrollbar-width:none}.chips button{min-height:32px;padding:4px 10px;font-weight:500;font-size:12px}
+.bar form{display:flex;gap:6px}.bar input{min-width:0;border-radius:99px;padding-inline:16px}
+.box{display:block;width:100%;text-align:left;white-space:normal;font:400 15px/1.4 var(--b);padding:14px}.box small{display:block;color:var(--cy);font-weight:700;letter-spacing:.18em;font-size:10.5px}.box b{display:block;margin-top:4px}.grid .box{margin:0;height:100%}.box.hero b{font-size:18px}.box img{display:block;width:100%;height:220px;object-fit:cover;object-position:top;border-radius:10px;margin-top:8px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.phone{display:block;width:100%;max-width:390px;margin:0 auto;border:1px solid var(--line);border-radius:22px}h2.say{font-size:24px;margin:10px 0 14px}
+[hidden]{display:none!important}.goal{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.goal h3{line-height:1.35}.card>button[data-done]{margin-top:8px}
+</style>
+<div class="wrap">
+<h1 class="brand">REPUNIT <b>JARVIS</b></h1>
+<nav class="tabs" id="nav" aria-label="Sections"></nav>
+<section id="stage"><canvas id="core" role="img" aria-label="Jarvis core"></canvas><div class="state" id="state" aria-live="polite">Ready</div></section>
+<main id="view"></main>
+</div>
+<div class="bar" id="bar" hidden><div class="chips" id="chips"></div><form id="f"><button type="button" id="mic" hidden aria-label="Voice input">Talk</button><input id="q" placeholder="Ask Jarvis" aria-label="Message to Jarvis" autocomplete="off"><button class="pri" id="send">Send</button></form></div>
+<script>
+const SNAP={repo:"misaldo/repunit",project:"",pushed:"2026-12-14T07:49:05Z",
+prs:[["#28","Seasonal TOP","Tests passed. Do not merge yet: the database update is missing."],["#27","New blue design","Open."],["#26","Remove fake TOP profiles","Tests passed. Its red icons clash with the blue design."],["#25","Log a PR without video","Tests passed. Database already updated."]]};
+// things that really happened: [id,time,title,result,needsOwner]
+const PAST=[
+["e5","2026-12-14T09:30:00Z","Added your plan","8 goals are in the Plan tab.",0],
+["e4","2026-12-14T07:50:00Z","Captured the new design","Switch between New design and Main in Preview.",0],
+["e3","2026-12-12T23:03:00Z","Tests passed","PR #25 and PR #26.",0],
+["e2","2026-12-12T22:58:00Z","Fixed PR logging in the database","A lift saves without video. Not tried in the app yet.",0],
+["e1","2026-12-12T22:42:00Z","Found a serious bug","A lift without video could not be saved.",0]];
+// [id,title,status,class,note]
+const GOALS=[
+["season","Seasons: 4 per year, winner gets a profile badge, ranked by bench, squat and deadlift","in progress","warn","PR #28 has the seasons and lift tabs. The profile badge is missing."],
+["gyms","Rankings: between gyms, inside one gym, and per lift","partly","warn","Per lift works. Gym rankings are missing."],
+["weight","Bodyweight classes","partly","warn","The database has classes. No screen uses them."],
+["video","Privacy: you decide if your verified video is public","missing","bad",""],
+["badges","Achievements with profile badges","partly","warn","XP and achievements are in the code, but no screen shows them. Badge ideas: Season Champion, Gym No. 1, 100 kg bench, 500 kg total, 4-week streak."],
+["level","Level 1 to 50 like Faceit, raised by achievements","missing","bad","Today levels have names and come from XP."],
+["bugs","No bugs","always","warn",""],
+["text","No useless text","always","warn",""]];
+// [id,severity,area,title,detail,fix]
+const ISSUES=[["demo","bad","TOP","Main version shows 10 made-up lifters","People will stop trusting the rankings.","Merge PR #26 or PR #28."],["battle","bad","BATTLES","Weekly battles are not visible","The Crew page shows only manual challenges.","Decide: automatic or manual."],["onb","warn","START","New users do not learn what REPUNIT is","They land straight on the ranking.","Show an intro first."],["ios","warn","IPHONE","Home screen icon is missing","iPhone cannot use the current icon file.","Add a PNG icon."],["i18n","warn","LANGUAGE","Language switch translates only the menu","It looks unfinished.","Hide the switch."],["perf","warn","SPEED","Battles reload every 15 seconds","It drains the battery.","Reload less often."],["offline","warn","OFFLINE","The app can break without internet","It caches the wrong page.","Cache a simple offline page."],["qa","warn","QUALITY","Only 2 tests","Bugs can slip through.","Test PR logging first."]];
+const IDEAS=[
+["Crew vs. crew, one bar","“Your gym has a strongest person. You're probably wrong about who.”","Friends guess who benches the most, then everyone lifts and the ranking is revealed.","1. Each friend points at their guess.\n2. One heavy set each.\n3. Weights on a whiteboard, worst to best.\n4. Reaction of whoever guessed wrong.","Who's the strongest in your crew? Prove it.","#gymtok #benchpress #strength","Tag your crew.","People tag friends to argue."],
+["The dethroning","“I've been #1 for 3 weeks. He showed up today.”","A king-of-the-bench story with a clear winner.","1. Champion shows current best.\n2. Challenger loads 2.5 kg more.\n3. Slow walk-up, no music.\n4. The lift. Finish in part 2.","The throne is never safe.","#powerlifting #gymchallenge #pr","Comment who wins.","A cliffhanger brings comments."],
+["Guess the total","“Guess my big three total.”","One person, three lifts, total hidden until the end.","1. Squat rep.\n2. Bench rep.\n3. Deadlift rep.\n4. Card: TOTAL = ?","Your guess?","#squat #deadlift #bench","Guess below.","Cheap to comment, easy weekly series."]];
+const BASE={cons:{u:20,s:30,g:5,ch:10,cv:1,pm:4.99,py:39.99,ys:40,ad:0,sp:0,spm:12,fx:50,vc:.02,mk:0},real:{u:50,s:120,g:10,ch:7,cv:3,pm:4.99,py:39.99,ys:40,ad:.03,sp:200,spm:12,fx:75,vc:.03,mk:100},opt:{u:100,s:300,g:15,ch:5,cv:5,pm:4.99,py:39.99,ys:40,ad:.08,sp:1000,spm:9,fx:150,vc:.04,mk:500}};
+const NAMES={cons:"Low",real:"Realistic",opt:"High"},COL={cons:"#96939b",real:"#ff303c",opt:"#e9be5a"};
+const LABEL={u:"Users at start",s:"New in month 1",g:"Signup growth % / month",ch:"Churn % / month",cv:"PRO payers %",pm:"PRO monthly $",py:"PRO yearly $",ys:"Yearly plans %",ad:"Ad $ per free user / month",sp:"Sponsor $ / month",spm:"Sponsor from month",fx:"Fixed costs $ / month",vc:"Cost per user $",mk:"Marketing $ / month"};
+function sim(a){let u=a.u,o=[];for(let m=1;m<=24;m++){const nw=a.s*Math.pow(1+a.g/100,m-1);u=u*(1-a.ch/100)+nw;const pro=u*a.cv/100,y=a.ys/100,subs=pro*((1-y)*a.pm+y*a.py/12),fee=subs*.029+pro*((1-y)*.3+y*.3/12),ads=(u-pro)*a.ad,sp=m>=a.spm?a.sp:0,rev=subs+ads+sp,cost=a.fx+u*a.vc+a.mk+fee;o.push({m,u,pro,subs,ads,sp,rev,cost,profit:rev-cost})}return o}
+const sum=(r,a,b,k)=>r.slice(a,b).reduce((t,x)=>t+x[k],0);
+
+let shots=null,fresh=null,ver="new",pick="top",S={fin:JSON.parse(JSON.stringify(BASE)),done:{},ideas:[],chat2:[],notes:"",read:{},log2:[]},scen="real",tab="home",db=null,uid=null,sample=null,mcp=null,owner=false,busy=false,mode="idle",speak=false,dict=null,live=null,liveNote="Checking…",repoNote="Checking…";
+const $=s=>document.querySelector(s),V=$("#view");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>(n<0?"−$":"$")+Math.round(Math.abs(n)).toLocaleString("en-US");
+const when=t=>new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const day=(d=new Date())=>d.toLocaleDateString("sv-SE");
+async function save(k){if(!db)return;try{await db.doc("data/users/"+uid+"/"+k).set({v:S[k]})}catch(e){}}
+/* ---------- activity ---------- */
+const events=()=>PAST.map(a=>({id:a[0],t:a[1],title:a[2],desc:a[3],imp:!!a[4]})).concat(S.log2).sort((a,b)=>b.t.localeCompare(a.t));
+function add(id,title,desc,imp){if(S.log2.some(e=>e.id===id))return;S.log2.push({id,t:new Date().toISOString(),title,desc,imp:!!imp});S.log2=S.log2.slice(-100);save("log2")}
+const unread=()=>events().filter(e=>e.imp&&!S.read[e.id]);
+const actCard=e=>`<div class="card"><b>${e.imp&&!S.read[e.id]?'<span class="dot"></span>':""}${esc(e.title)}</b><div>${esc(e.desc)}</div><div class="mut small">${when(e.t)}</div></div>`;
+/* ---------- live data ---------- */
+function setMode(m){mode=m;$("#state").textContent={idle:"Ready",listening:"Listening",thinking:"Thinking",github:"Checking GitHub",working:"Working",responding:"Answering",error:"Error"}[m]}
+const Q="select jsonb_build_object('profiles',(select count(*) from public.profiles),'crews',(select count(*) from public.crews),'lifts',(select count(*) from public.lifts),'verified',(select count(*) from public.lifts where status='VERIFIED')) as r";
+async function checkDb(){try{if(!mcp)throw 0;const r=await mcp.callTool("Supabase","execute_sql",{project_id:SNAP.project,query:Q});let p=r.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){}}const txt=typeof p==="string"?p:p.result;const m=txt.match(/<untrusted-data-[\w-]+>\s*(\[[\s\S]*\])\s*<\/untrusted-data/);const n=JSON.parse(m?m[1]:txt)[0].r;for(const k of ["profiles","crews","lifts","verified"])n[k]=Number(n[k])||0;live=n}catch(e){live=null;liveNote="Allow Supabase"}}
+async function checkRepo(){try{if(!mcp)throw 0;const r=await mcp.callTool("Claude Code Remote","list_repos",{query:"repunit"});let p=r.payload;if(typeof p==="string")p=JSON.parse(p);const me=p.repos.find(x=>x.full_name===SNAP.repo);
+if(new Date(me.pushed_at)>new Date(SNAP.pushed)){repoNote="New changes";add("push-"+me.pushed_at,"New changes on GitHub","Ask Claude to refresh Jarvis.",1)}else repoNote="No new changes"}catch(e){repoNote="Not connected"}}
+async function scan(){if(busy||!owner)return;busy=true;setMode("github");render();await checkRepo();setMode("working");await checkDb();busy=false;setMode("idle");render()}
+async function gen(){if(!sample||busy)return;busy=true;setMode("working");render();try{const x=await sample.json(`Create one new short-video marketing concept (TikTok/Reels/Shorts) for REPUNIT, a social strength app where friends compete in Crews. English. No invented users, results or health claims; no paid plans. Must differ from: ${S.ideas.map(x=>x.i[0]).concat(IDEAS.map(i=>i[0])).join("; ")}. Return JSON {"items":[title,hook,script,scene by scene instructions,caption,hashtags,cta,why it could attract users]} with 8 strings.`,{cache:false});if(!Array.isArray(x.items)||x.items.length<8)throw 0;S.ideas.push({d:day(),i:x.items.map(String)});S.ideas=S.ideas.slice(-40);save("ideas");setMode("idle")}catch(e){setMode("error")}busy=false;render()}
+function context(){const f=Object.keys(S.fin).map(k=>{const r=sim(S.fin[k]);return `${NAMES[k]}: users m24 ${Math.round(r[23].u)}, MRR m12 $${Math.round(r[11].rev)}, revenue y1 $${Math.round(sum(r,0,12,"rev"))}, profit 24m $${Math.round(sum(r,0,24,"profit"))}`}).join("\n");
+return `Repo ${SNAP.repo}. ${repoNote}.\nLive database: ${live?JSON.stringify(live):"not available"}\nOwner's plan: ${JSON.stringify(GOALS.map(g=>({goal:g[1],status:S.done[g[0]]?"done":g[2],note:g[4]})))}\nPull requests: ${JSON.stringify(SNAP.prs)}\nActivity: ${JSON.stringify(events().slice(0,10).map(e=>[e.t,e.title,e.desc]))}\nProblems: ${JSON.stringify(ISSUES.filter(i=>!S.done[i[0]]).map(i=>[i[3],i[5]]))}\nHypothetical finance (real revenue unknown):\n${f}\nOwner notes: ${S.notes||"none"}`}
+async function ask(q){q=q.trim();if(!q||busy||!sample)return;tab="chat";
+busy=true;setMode("thinking");const a={role:"assistant",content:"…"};S.chat2.push({role:"user",content:q},a);render();
+const hist=S.chat2.slice(0,-1).slice(-7).map(m=>({...m}));hist[0]={role:"user",content:`You are JARVIS, the assistant for the REPUNIT app. Always answer in English, in plain text, with short simple sentences and no filler. Never invent features, users, revenue or work you did. You cannot change code, push or use GitHub from this page, and no permission can enable that. If asked to, say: I can't do that from here. Tell Claude in the main chat. Say when data is missing.\n\n${context()}\n\n${hist[0].role==="user"?"Question: ":"Earlier answer: "}${hist[0].content}`};
+try{const r=await sample(hist,{cache:false,onText:({text})=>{setMode("responding");a.content=text;const l=$("#log");if(l&&l.lastElementChild)l.lastElementChild.textContent=text}});a.content=r.text;setMode("idle");if(speak&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(a.content.slice(0,900));u.lang="en-US";speechSynthesis.speak(u)}}catch(e){a.content="No answer ("+(e.code||"error")+"). Try again.";setMode("error")}busy=false;S.chat2=S.chat2.slice(-20);save("chat2");render()}
+/* ---------- views ---------- */
+const box=(k,t,go)=>`<button class="card box" data-go="${go}"><small>${k}</small><b>${esc(t)}</b></button>`;
+const goalCard=g=>{const done=!!S.done[g[0]];return `<div class="card"><div class="goal"><h3>${esc(g[1])}</h3><span class="tag ${done?"good":g[3]}">${done?"done":esc(g[2])}</span></div>${g[4]?`<p class="mut small">${esc(g[4])}</p>`:""}${owner&&g[2]!=="always"?`<button data-done="${g[0]}">${done?"Undo":"Mark done"}</button>`:""}</div>`};
+const issue=i=>{const done=!!S.done[i[0]];return `<details class="card"><summary><div class="row" style="border:0;padding:0"><div><small class="mut">${esc(i[2])}</small><h3>${esc(i[3])}</h3></div><span class="tag ${done?"good":i[1]}">${done?"done":i[1]==="bad"?"important":"fix"}</span></div></summary><p>${esc(i[4])}</p><p><b>Do:</b> ${esc(i[5])}</p>${owner?`<button data-done="${i[0]}">${done?"Undo":"Mark done"}</button>`:""}</details>`};
+const idea=(i,h)=>`<details class="card"><summary><h3>${esc(i[0])}</h3><div class="mut small">${esc(h)}</div></summary><dl>${["Hook","Script","Scenes","Caption","Hashtags","Call to action","Why it works"].map((n,k)=>`<dt>${n}</dt><dd>${esc(i[k+1])}</dd>`).join("")}</dl></details>`;
+const views={
+home(){const u=unread(),open=GOALS.filter(g=>g[2]!=="always"&&!S.done[g[0]]).length;
+return `${shots?`<button class="card box hero" data-go="live"><small>REPUNIT</small><img src="${fresh?"shots/new/top.jpg":"shots/top.jpg"}" alt="REPUNIT TOP screen"><b>Open preview</b></button>`:""}
+<div class="grid">${box("MY PLAN",open+" goals open","plan")}${box("WAITING",SNAP.prs.length+" changes to merge","github")}${owner?box("GITHUB",repoNote,"github")+box("DATABASE",live?`${live.lifts} lifts, ${live.verified} ranked`:liveNote,"activity"):""}</div>
+${u.length?`<h2>Important</h2>${u.slice(0,3).map(actCard).join("")}<button data-read>Mark as read</button>`:""}
+${owner?`<p><button data-scan ${busy?"disabled":""}>Check again</button> <button data-perm>Permissions</button></p>`:""}`},
+plan(){return `<h2>My plan</h2>${GOALS.map(goalCard).join("")}${db?`<div class="card"><label for="notes">Notes</label><textarea id="notes" rows="3">${esc(S.notes)}</textarea></div>`:""}`},
+live(){if(!shots)return `<h2>Preview</h2><div class="card">The preview did not load. Reload the page.</div>`;
+const isNew=ver==="new"&&!!fresh,set=isNew?fresh:shots,c=set.screens.find(x=>x.id===pick)||set.screens[0],nm=x=>({profile:"Profile",auth:"Sign in"}[x.id]||x.label);
+return `<h2>Preview</h2>${fresh?`<div class="pick"><button data-ver="new" aria-pressed="${isNew}">New design</button><button data-ver="main" aria-pressed="${!isNew}">Main</button></div>`:""}<div class="pick">${set.screens.map(x=>`<button data-pick="${esc(x.id)}" aria-pressed="${x.id===c.id}">${esc(nm(x))}</button>`).join("")}</div>${c.ok?"":'<p class="bad">This screen has a problem.</p>'}<img class="phone" src="shots/${isNew?"new/":""}${encodeURIComponent(c.file)}" alt="${esc(nm(c))} screen"><p class="mut small">Real app, sample data. ${when(set.taken)}.</p>`},
+github(){return `<h2>Waiting to merge</h2>${SNAP.prs.map(p=>`<div class="card"><b>${esc(p[1])}</b><div class="mut small">${esc(p[2])}</div><a style="color:var(--cy)" href="https://github.com/${SNAP.repo}/pull/${p[0].slice(1)}" target="_blank" rel="noopener">Open ${p[0]}</a></div>`).join("")}<h2>Problems</h2>${ISSUES.map(issue).join("")}`},
+activity(){return `<h2>Activity</h2>${events().map(actCard).join("")}`},
+market(){return `<h2>Video ideas</h2>${sample?`<p><button class="pri" data-gen ${busy?"disabled":""}>${busy&&mode==="working"?"Thinking…":"New idea"}</button></p>`:""}${S.ideas.slice().reverse().map(x=>idea(x.i,x.d)).join("")}${IDEAS.map(i=>idea(i,"Ready to film")).join("")}`},
+money(){const res=Object.fromEntries(Object.keys(S.fin).map(k=>[k,sim(S.fin[k])])),r=res[scen],l=r[23];
+const max=Math.max(1,...Object.values(res).flat().map(x=>x.rev));
+const line=k=>`<polyline fill="none" stroke="${COL[k]}" stroke-width="2.5" points="${res[k].map((x,i)=>`${50+i*(540/23)},${190-x.rev/max*170}`).join(" ")}"/>`;
+const big=(v,t,c)=>`<div class="card"><div class="num ${c||""}">${v}</div>${t}</div>`;
+return `<h2>Money</h2><p class="mut">Estimates only. There is no real revenue yet.</p>
+<p>${Object.keys(NAMES).map(k=>`<button data-scen="${k}" class="${k===scen?"pri":""}" aria-pressed="${k===scen}">${NAMES[k]}</button>`).join(" ")}</p>
+<div class="grid">${big(money(r[11].rev),"per month in month 12")}${big(money(sum(r,0,12,"rev")),"revenue year 1")}${big(money(sum(r,12,24,"rev")),"revenue year 2")}${big(money(sum(r,0,24,"profit")),"profit in 24 months",sum(r,0,24,"profit")<0?"bad":"good")}</div>
+<div class="card" style="margin-top:10px"><h3>Monthly revenue</h3><svg viewBox="0 0 600 215" width="100%" role="img" aria-label="Monthly revenue by scenario"><line x1="50" y1="190" x2="590" y2="190" stroke="#2d2d33"/><line x1="50" y1="20" x2="590" y2="20" stroke="#2d2d33"/><text x="0" y="24">${money(max)}</text><text x="30" y="194">$0</text><text x="50" y="209">Month 1</text><text x="535" y="209">Month 24</text>${Object.keys(res).map(line).join("")}</svg><div class="small">${Object.keys(NAMES).map(k=>`<span style="color:${COL[k]}">● ${NAMES[k]}</span>`).join(" &nbsp; ")}</div></div>
+<div class="card"><h3>Month 24</h3>${[["Users",Math.round(l.u).toLocaleString("en-US")],["PRO payers",Math.round(l.pro).toLocaleString("en-US")],["Revenue",money(l.rev)],["Costs",money(l.cost)],["Profit",money(l.profit)]].map(x=>`<div class="row"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>
+<details class="card" data-id="assume"><summary><h3>Change the numbers</h3></summary><div class="grid">${Object.keys(LABEL).map(k=>`<div><label for="f-${k}">${LABEL[k]}</label><input id="f-${k}" data-f="${k}" type="number" step="any" min="0" value="${S.fin[scen][k]}"></div>`).join("")}</div><p class="mut small">Payment fee 2.9 % + $0.30. Taxes not included.</p><button data-reset>Reset</button></details>`},
+chat(){return `<h2>Chat</h2><p><button data-speak aria-pressed="${speak}">Read aloud</button> ${S.chat2.length?"<button data-clear>Clear</button>":""}</p><div id="log">${S.chat2.map(m=>`<div class="msg ${m.role==="user"?"u":""}">${esc(m.content)}</div>`).join("")}</div>`}};
+const TABS=[["home","HOME"],["plan","PLAN"],["live","PREVIEW"],["github","GITHUB"],["activity","ACTIVITY"],["market","VIDEOS"],["money","MONEY"]];
+const CMDS=["What's new?","What next?","Video ideas","Money"];
+function render(){const open=new Set([...V.querySelectorAll("details[open][data-id]")].map(d=>d.dataset.id));V.innerHTML=views[tab]();V.querySelectorAll("details[data-id]").forEach(d=>{if(open.has(d.dataset.id))d.open=true});
+$("#stage").hidden=!(tab==="home"||tab==="chat");const n=unread().length;$("#nav").innerHTML=TABS.map(t=>`<button data-go="${t[0]}" ${t[0]===tab?'aria-current="page"':""}>${t[1]}${t[0]==="home"&&n?" ("+n+")":""}</button>`).join("");$("#bar").hidden=!sample;$("#send").disabled=busy;if(tab==="chat"&&S.chat2.length)V.querySelector("#log").lastElementChild.scrollIntoView({block:"nearest"})}
+$("#chips").innerHTML=CMDS.map(c=>`<button type="button" data-q="${c}">${c}</button>`).join("");
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.go){tab=d.go;render();scrollTo(0,0)}else if(d.q){if(d.q==="Video ideas"){tab="market";render();gen()}else if(d.q==="Money"){tab="money";render()}else ask(d.q)}else if(d.scen){scen=d.scen;render()}else if(d.done){S.done[d.done]=!S.done[d.done];save("done");render()}else if("reset"in d){S.fin[scen]={...BASE[scen]};save("fin");render()}else if("scan"in d)scan();else if("perm"in d)window.claude?.use("permissions").then(x=>x?.manage()).catch(()=>{});else if("gen"in d)gen();else if(d.pick){pick=d.pick;render()}else if(d.ver){ver=d.ver;render()}else if("read"in d){unread().forEach(x=>S.read[x.id]=1);save("read");render()}else if("speak"in d){speak=!speak;if(!speak)window.speechSynthesis?.cancel();render()}else if("clear"in d){S.chat2=[];save("chat2");render()}else if(b.id==="mic")mic()});
+$("#f").addEventListener("submit",e=>{e.preventDefault();if(busy)return;const i=$("#q");ask(i.value);i.value=""});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.f){const n=Number(t.value);S.fin[scen][t.dataset.f]=Number.isFinite(n)&&n>=0?n:0;save("fin");render()}else if(t.id==="notes"){S.notes=t.value.slice(0,3000);save("notes")}});
+/* ---------- voice ---------- */
+let listening=false;
+async function mic(){if(!dict)return;if(listening){await dict.stop();return}try{await dict.start()}catch(e){if(e.code==="not_granted")$("#mic").hidden=true;setMode("error")}}
+/* ---------- core animation ---------- */
+const C=$("#core"),X=C.getContext("2d"),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const P=Array.from({length:70},(_,i)=>({a:i*2.399,r:.25+(i*37%71)/100,s:.3+(i%7)/9,z:1+i%3*.6}));
+const LOOK={idle:[190,1,.15],listening:[165,1.6,1],thinking:[205,3,.35],github:[215,2.6,.3],working:[195,2.4,.45],responding:[188,1.5,.8],error:[355,.5,.1]};
+let hue=190,spd=1,amp=.15,T=0,last=0;
+function draw(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const L=LOOK[mode],k=still?1:.06;hue+=(L[0]-hue)*k;spd+=(L[1]-spd)*k;amp+=(L[2]-amp)*k;T+=dt*spd*(still?0:1);
+const w=C.clientWidth;if(w){const q=Math.min(2,devicePixelRatio||1);if(C.width!==Math.round(w*q))C.width=C.height=Math.round(w*q);X.setTransform(C.width/400,0,0,C.width/400,C.width/2,C.width/2);X.clearRect(-200,-200,400,400);
+const col=(a,l=62)=>`hsla(${hue},100%,${l}%,${a})`,arc=(r,a,b,wid,al,c)=>{X.beginPath();X.arc(0,0,r,a,b);X.lineWidth=wid;X.strokeStyle=c||col(al);X.stroke()};
+let g=X.createRadialGradient(0,0,0,0,0,190);g.addColorStop(0,col(.35));g.addColorStop(.5,col(.07));g.addColorStop(1,col(0));X.fillStyle=g;X.fillRect(-200,-200,400,400);
+X.shadowColor=col(1);X.shadowBlur=12;
+for(let i=0;i<3;i++)arc(178,T*.25+i*2.094,T*.25+i*2.094+1.5,1.5,.8);
+for(let i=0;i<72;i++){const a=i*Math.PI/36-T*.12;arc(164,a,a+.025,i%6?5:11,i%6?.3:.8)}
+arc(146,-T*.7,-T*.7+4.2,3,.7);arc(146,-T*.7+4.5,-T*.7+5.6,3,0,"rgba(255,48,60,.95)");
+for(let i=0;i<8;i++){const a=i*.785+T*.5;arc(122,a,a+.55,9,.28)}
+arc(104,T*1.1,T*1.1+2.2,1.5,.9);arc(104,T*1.1+3.14,T*1.1+5.3,1.5,.9);
+X.shadowBlur=0;X.beginPath();for(let i=0;i<=160;i++){const a=i/160*6.283,v=Math.sin(a*9+T*5)*Math.sin(a*4-T*3),r=82+v*16*amp;X[i?"lineTo":"moveTo"](Math.cos(a)*r,Math.sin(a)*r)}X.lineWidth=1.6;X.strokeStyle=col(.9,72);X.stroke();
+const sw=T*1.4;for(let i=0;i<24;i++){X.beginPath();X.moveTo(0,0);X.arc(0,0,160,sw-i*.03,sw-i*.03+.032);X.fillStyle=col(.09*(1-i/24));X.fill()}
+for(const p of P){const a=p.a+T*p.s*.5,r=p.r*170+Math.sin(T+p.a)*6;X.fillStyle=col(.35+.4*Math.sin(T*2+p.a)**2,75);X.beginPath();X.arc(Math.cos(a)*r,Math.sin(a)*r,p.z,0,7);X.fill()}
+const pulse=1+Math.sin(T*3)*.07*(1+amp);g=X.createRadialGradient(0,0,0,0,0,58*pulse);g.addColorStop(0,"#fff");g.addColorStop(.3,col(.95,70));g.addColorStop(1,col(0));X.fillStyle=g;X.beginPath();X.arc(0,0,58*pulse,0,7);X.fill();
+X.shadowColor="#ff303c";X.shadowBlur=14;X.strokeStyle="#ff303c";X.lineWidth=2.5;X.beginPath();for(let i=0;i<=6;i++){const a=i*1.047-1.571;X[i?"lineTo":"moveTo"](Math.cos(a)*42,Math.sin(a)*42)}X.stroke();X.shadowBlur=0}
+requestAnimationFrame(draw)}
+requestAnimationFrame(draw);render();
+/* ---------- boot ---------- */
+fetch("shots/manifest.json").then(r=>r.ok?r.json():null).then(m=>{if(m&&m.screens){shots=m;render()}}).catch(()=>{});
+fetch("shots/new/manifest.json").then(r=>r.ok?r.json():null).then(m=>{if(m&&m.screens){fresh=m;render()}}).catch(()=>{});
+(async()=>{if(!window.claude)return;
+const [d,u,s,m,v]=await Promise.all(["db","user","sample","mcp","dictation"].map(n=>claude.use(n).catch(()=>null)));sample=s;mcp=m;dict=v;
+try{owner=!!(u&&await u.isOwner())}catch(e){}
+if(dict&&sample){$("#mic").hidden=false;dict.onState(({state})=>{listening=state==="listening";$("#mic").textContent=listening?"Stop":"Talk";if(listening)setMode("listening");else if(mode==="listening")setMode("idle")});dict.onFinal(({text})=>{const i=$("#q");i.value=(i.value+" "+text).trim()})}
+if(d&&u)try{uid=await u.id();const keys=["fin","done","ideas","chat2","notes","read","log2"];const got=await Promise.all(keys.map(k=>d.doc("data/users/"+uid+"/"+k).get()));got.forEach((x,i)=>{if(x.exists)S[keys[i]]=JSON.parse(JSON.stringify(x.data().v))});db=d}catch(e){}
+render();await scan()})();
+</script>
+</body></html>
