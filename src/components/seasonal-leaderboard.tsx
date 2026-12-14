@@ -21,6 +21,7 @@ type LifterRow = {
   lift_id: string | null;
   lifted_on: string;
   has_video: boolean;
+  country_code?: string | null;
 };
 type CrewRow = {
   rank_position: number;
@@ -62,6 +63,11 @@ function getSeasonWindow(now = new Date()) {
   };
 }
 
+function countryFlag(countryCode: string | null | undefined) {
+  if (!countryCode || !/^[a-z]{2}$/i.test(countryCode)) return null;
+  return String.fromCodePoint(...Array.from(countryCode.toUpperCase(), (letter) => 127397 + letter.charCodeAt(0)));
+}
+
 function rankTone(rank: number) {
   if (rank === 1) return "text-gold";
   if (rank === 2) return "text-silver";
@@ -80,7 +86,7 @@ function LeaderboardRow({
   return (
     <div
       className={cn(
-        "grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-3.5 transition-colors last:border-0 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4",
+        "grid grid-cols-[2.1rem_minmax(0,1fr)_auto_1.25rem_auto] items-center gap-2 border-b border-border/80 px-2.5 py-3.5 transition-colors last:border-0 sm:grid-cols-[3rem_minmax(0,1fr)_auto_2rem_6.5rem] sm:gap-3 sm:px-4",
         mine && "bg-primary/[0.09]",
         row.rank_position === 1 && "bg-gold/[0.055]",
       )}
@@ -100,18 +106,19 @@ function LeaderboardRow({
           </span>
         </Link>
         <span className="flex shrink-0 items-center gap-1">
-          <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="View SPLIT" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:text-primary">
-            <Dumbbell className="h-4 w-4" />
-          </Link>
-          {row.lift_id && (
-            <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="View PR video and lift results" title="View PR" className="inline-flex h-8 w-8 items-center justify-center border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90">
-              <Play className="h-3.5 w-3.5 fill-current" />
+          {row.has_video && row.lift_id && (
+            <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="Watch PR video" title="Watch PR video" className="inline-flex h-8 items-center justify-center gap-1 border border-primary/50 bg-primary px-2 text-[8px] font-black uppercase tracking-wide text-primary-foreground transition hover:bg-primary/90">
+              <Play className="h-3 w-3 fill-current" />
+              <span>WATCH PR</span>
             </Link>
           )}
+          <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="View training" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:text-primary">
+            <Dumbbell className="h-4 w-4" />
+          </Link>
         </span>
       </div>
-      <span className="hidden text-right text-xs text-muted-foreground sm:block">
-        {row.reps > 1 ? `× ${row.reps} reps` : row.lifted_on}
+      <span className="flex items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>
+        {countryFlag(row.country_code)}
       </span>
       <span className="text-right">
         <span className="font-stat text-2xl leading-none tabular-nums sm:text-3xl">{Number(row.weight_kg).toLocaleString()}</span>
@@ -201,7 +208,6 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
                 </Link>
                 <p className={cn("mt-2 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl", tone.text)}>{Number(row.weight_kg).toLocaleString()}</p>
                 <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG</span>
-                <span className="mt-2 text-[8px] font-semibold text-muted-foreground">{row.reps > 1 ? `× ${row.reps} REPS` : "BEST LIFT"}</span>
               </div>
               <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-12 text-gold" : rank === 2 ? "h-9 text-silver" : "h-7 text-bronze")}>{rank}</div>
             </div>
@@ -457,8 +463,12 @@ export function SeasonalLeaderboard() {
               ? <LifterPodium rows={lifterRows.slice(0, 50)} currentUserId={user?.id} />
               : <CrewPodium rows={crewRows} />
           )}
-          <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] gap-3 border-b border-border bg-surface px-3 py-2.5 text-[8px] font-black uppercase tracking-[0.18em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4">
-            <span>Rank</span><span>{tab === "lifters" ? "Competitor" : "Crew"}</span><span className="hidden text-right sm:block">{tab === "lifters" ? "Best lift" : "Scoring"}</span><span className="text-right">{lift === "total" ? "Total" : lift}</span>
+          <div className={cn(
+            "grid grid-cols-[2.1rem_minmax(0,1fr)_auto_1.25rem_auto] items-center gap-2 border-b border-border bg-surface px-2.5 py-2.5 text-[8px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_auto_2rem_6.5rem] sm:gap-3 sm:px-4",
+            tab === "crews" && "grid-cols-[2.4rem_minmax(0,1fr)_auto] sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem]",
+          )}>
+            <span>Rank</span><span>{tab === "lifters" ? "Lifter" : "Crew"}</span>
+            {tab === "lifters" ? <><span /><span /><span className="text-right">KG</span></> : <><span className="hidden text-right sm:block">Scoring</span><span className="text-right">KG</span></>}
           </div>
           {currentRowsLoading ? loadingRows : currentRowsError ? (
             <div className="p-8 text-center">
