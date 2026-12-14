@@ -1,4 +1,4 @@
-# Builds the real REPUNIT from main and screenshots it for JARVIS.
+# Builds the real REPUNIT (main and the new blue design) and screenshots it for JARVIS.
 # Uses a fake backend address, so production data is never touched.
 name: JARVIS preview
 on:
@@ -15,23 +15,28 @@ jobs:
         with: { ref: jarvis-preview, path: tool }
       - uses: actions/checkout@v4
         with: { ref: main, path: app }
+      - uses: actions/checkout@v4
+        with: { ref: design/seasonal-top-dribbble, path: app-new }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - name: Start REPUNIT
-        working-directory: app
+      - name: Start both versions of REPUNIT
         env:
           VITE_SUPABASE_URL: https://mock.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: mock-key
         run: |
-          npm ci
-          nohup npm run dev -- --port 8080 --strictPort > ../dev.log 2>&1 &
-          timeout 90 sh -c 'until curl -sf http://localhost:8080/auth >/dev/null; do sleep 2; done'
+          start() {
+            (cd "$1" && npm ci && nohup npm run dev -- --port "$2" --strictPort > "../$1.log" 2>&1 &)
+            timeout 120 sh -c "until curl -sf http://localhost:$2/auth >/dev/null; do sleep 2; done"
+          }
+          start app 8080
+          start app-new 8081
       - name: Screenshots
         working-directory: tool
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
-          APP_COMMIT=$(git -C ../app rev-parse --short HEAD) node shoot.mjs
+          APP_URL=http://localhost:8080 OUT=shots APP_COMMIT=$(git -C ../app rev-parse --short HEAD) node shoot.mjs
+          APP_URL=http://localhost:8081 OUT=shots/new APP_COMMIT=$(git -C ../app-new rev-parse --short HEAD) node shoot.mjs
       - name: Save screenshots on this branch only
         working-directory: tool
         run: |
