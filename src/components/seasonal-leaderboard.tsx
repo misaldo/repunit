@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Crown, Dumbbell, Medal, Play, Shield, Trophy, Users, Video } from "lucide-react";
+import { Crown, Dumbbell, Medal, Shield, Trophy, Users, Video } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarChip } from "@/components/avatar-chip";
 import { Button } from "@/components/ui/button";
@@ -204,13 +204,13 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
                     <AvatarChip name={row.username} url={row.avatar_url} className={cn("rounded-full", rank === 1 ? "h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" : "h-11 w-11 sm:h-14 sm:w-14")} />
                   </span>
                   <span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">{row.display_name || row.username}</span>
-                  {mine && <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-primary">YOU</span>
-                  <span className="mt-2 flex items-center justify-center gap-1.5">
-                    <span className="flex h-8 min-w-8 items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>{countryFlag(row.country_code)}</span>
-                    <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="View training" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:text-primary"><Dumbbell className="h-4 w-4" /></Link>
-                    {row.has_video && row.lift_id && <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="PR video" title="PR video" className="inline-flex h-8 w-8 flex-col items-center justify-center gap-0.5 border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90"><span className="text-[8px] font-black leading-none tracking-wider">PR</span><Video className="h-3.5 w-3.5" /></Link>}
-                  </span>}
+                  {mine && <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-primary">YOU</span>}
                 </Link>
+                <div className="mt-2 flex items-center justify-center gap-1.5">
+                  <span className="flex h-8 min-w-8 items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>{countryFlag(row.country_code)}</span>
+                  <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="View training" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:text-primary"><Dumbbell className="h-4 w-4" /></Link>
+                  {row.has_video && row.lift_id && <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="PR video" title="PR video" className="inline-flex h-8 w-8 flex-col items-center justify-center gap-0.5 border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90"><span className="text-[8px] font-black leading-none tracking-wider">PR</span><Video className="h-3.5 w-3.5" /></Link>}
+                </div>
                 <p className={cn("mt-2 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl", tone.text)}>{Number(row.weight_kg).toLocaleString()}</p>
                 <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG</span>
               </div>
