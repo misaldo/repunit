@@ -1,0 +1,70 @@
+{
+ "commit": "8ceea40",
+ "taken": "2026-12-14T07:49:04.904Z",
+ "screens": [
+  {
+   "id": "top",
+   "label": "TOP",
+   "path": "/leaderboards",
+   "ok": true,
+   "errors": [],
+   "file": "top.jpg"
+  },
+  {
+   "id": "battles",
+   "label": "BATTLES",
+   "path": "/battles",
+   "ok": true,
+   "errors": [],
+   "file": "battles.jpg"
+  },
+  {
+   "id": "add",
+   "label": "ADD",
+   "path": "/records/new",
+   "ok": true,
+   "errors": [],
+   "file": "add.jpg"
+  },
+  {
+   "id": "crew",
+   "label": "CREW",
+   "path": "/crews",
+   "ok": true,
+   "errors": [],
+   "file": "crew.jpg"
+  },
+  {
+   "id": "split",
+   "label": "SPLIT",
+   "path": "/workouts",
+   "ok": true,
+   "errors": [],
+   "file": "split.jpg"
+  },
+  {
+   "id": "profile",
+   "label": "Profil",
+   "path": "/u/demo_lifter",
+   "ok": true,
+   "errors": [],
+   "file": "profile.jpg"
+  },
+  {
+   "id": "onboarding",
+   "label": "Onboarding",
+   "path": "/leaderboards",
+   "ok": true,
+   "errors": [],
+   "file": "onboarding.jpg"
+  },
+  {
+   "id": "auth",
+   "label": "Přihlášení",
+   "path": "/auth",
+   "ok": true,
+   "errors": [],
+   "file": "auth.jpg"
+  }
+ ]
+}
