@@ -140,7 +140,8 @@ function Crew() {
       await refreshCrew();
     } catch (error) {
       console.error("Crew identity update failed:", error);
-      toast.error("Could not save Crew settings. Your selected photo is still here — check your connection and try again.");
+      const message = error instanceof Error ? error.message : String((error as any)?.message ?? "Unknown error");
+      toast.error(`Could not save Crew settings: ${message}`);
     } finally { setSaving(false); }
   }
   async function changeCapacity(value: number) { setSaving(true); try { const { error } = await supabase.rpc("update_crew_capacity" as any, { _crew: id, _max_members: value }); if (error) throw error; toast.success("Crew capacity updated"); await refreshCrew(); } catch { toast.error("Could not update crew capacity. Please try again."); } finally { setSaving(false); } }
@@ -257,7 +258,7 @@ function Crew() {
               <div className="space-y-1.5"><label htmlFor="crew-name" className="text-xs font-bold uppercase tracking-wider">Crew name</label><input id="crew-name" name="crew_name" defaultValue={data.c.name} minLength={2} maxLength={40} required className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"/></div>
               <div className="space-y-1.5"><label htmlFor="crew-description" className="text-xs font-bold uppercase tracking-wider">Description</label><textarea id="crew-description" name="crew_description" defaultValue={data.c.description ?? ""} maxLength={240} rows={3} placeholder="What is this Crew about?" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"/></div>
               <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background text-primary">{data.c.logo_url ? <img src={data.c.logo_url} alt="Current Crew profile" className="h-full w-full object-cover"/> : <Users className="h-6 w-6"/>}</div>
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background text-primary">{crewLogoPreview || data.c.logo_url ? <img src={crewLogoPreview || data.c.logo_url} alt="Selected Crew profile" className="h-full w-full object-cover"/> : <Users className="h-6 w-6"/>}</div>
                 <div className="min-w-0 flex-1"><label htmlFor="crew-logo" className="text-xs font-bold uppercase tracking-wider">Crew photo</label><input id="crew-logo" type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) { toast.error("Choose a JPG, PNG or WebP image under 5 MB."); event.target.value = ""; return; } setCrewLogo(file); }} className="mt-1 block w-full min-w-0 text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-elevated file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"/><p className="mt-1 text-[10px] text-muted-foreground">{crewLogo ? "Selected — ready to save" : "JPG, PNG or WebP · max 5 MB"}</p></div>
               </div>
               <div className="flex justify-end"><Button type="submit" variant="hero" size="sm" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button></div>
