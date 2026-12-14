@@ -152,9 +152,6 @@ function Settings() {
       setSavingProfile(false);
     }
   }
-");
-    qc.invalidateQueries({ queryKey: ["profile"] });
-  }
   if (profileLoading) return <PageShell><p className="text-muted-foreground">Loading your settings…</p></PageShell>;
   if (!p) return <PageShell><div className="py-10 text-center"><p className="font-semibold">Your settings could not be loaded.</p><p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p><Button className="mt-4" variant="line" onClick={() => void refetchProfile()}>Try again</Button></div></PageShell>;
   return (
