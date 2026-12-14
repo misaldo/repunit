@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Award, Crown, Dumbbell, Medal, Play, Shield, Trophy, Users } from "lucide-react";
+import { Crown, Dumbbell, Medal, Play, Shield, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarChip } from "@/components/avatar-chip";
 import { Button } from "@/components/ui/button";
@@ -176,24 +176,12 @@ const podiumTone = {
   3: { border: "border-bronze/50", glow: "", text: "text-bronze", platform: "bg-bronze/15 border-bronze/35", label: "3RD PLACE" },
 } as const;
 
-function PodiumHeading({ category }: { category: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 px-4 pt-5">
-      <div>
-        <p className="text-[9px] font-black uppercase tracking-[0.24em] text-primary">THE TOP THREE</p>
-        <h2 className="mt-1 font-stat text-xl font-black uppercase tracking-tight text-foreground">Season podium</h2>
-      </div>
-      <span className="border border-border bg-background/70 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground">{category}</span>
-    </div>
-  );
-}
 
 function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserId?: string | undefined }) {
   const ordered = [2, 1, 3].map((rank) => rows.find((row) => row.rank_position === rank)).filter((row): row is LifterRow => Boolean(row));
   if (!ordered.length) return null;
   return (
     <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]">
-      <PodiumHeading category="LIFTERS" />
       <div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">
         {ordered.map((row) => {
           const rank = row.rank_position as 1 | 2 | 3;
@@ -230,7 +218,6 @@ function CrewPodium({ rows }: { rows: CrewRow[] }) {
   if (!ordered.length) return null;
   return (
     <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]">
-      <PodiumHeading category="CREWS" />
       <div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">
         {ordered.map((row) => {
           const rank = row.rank_position as 1 | 2 | 3;
@@ -490,16 +477,6 @@ export function SeasonalLeaderboard() {
         </section>
 
         <aside className="space-y-4">
-          <section className="relative overflow-hidden border border-gold/35 bg-card p-5">
-            <div className="absolute right-0 top-0 h-24 w-24 translate-x-7 -translate-y-7 border border-gold/20" />
-            <p className="relative flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-gold"><Award className="h-4 w-4" /> Season reward</p>
-            <h3 className="font-stat relative mt-5 text-3xl font-black uppercase leading-none">The champion</h3>
-            <p className="relative mt-2 text-xs leading-relaxed text-muted-foreground">Finish the season at #1 and claim the exclusive REPUNIT Season Champion title.</p>
-            <div className="relative mt-5 flex items-center gap-3 border-t border-border pt-4">
-              <div className="flex h-11 w-11 items-center justify-center border border-gold/40 bg-gold/10 text-gold"><Crown className="h-5 w-5" /></div>
-              <div><p className="text-xs font-bold uppercase">Champion award</p><p className="mt-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">Lifters + Crews</p></div>
-            </div>
-          </section>
 
           {tab === "lifters" && user && (
             <section className="border border-border bg-card p-5">
