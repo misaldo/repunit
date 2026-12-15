@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { UserRound, BellRing, BellOff } from "lucide-react";
+import { UserRound, BellRing, BellOff, LogOut, Languages } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMyProfile } from "@/hooks/use-session";
 import { USERNAME_RE } from "@/lib/lifts";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
+import { useI18n, LANGUAGES, LANGUAGE_LABELS } from "@/i18n/i18n-provider";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ property: "og:title", content: "Settings — REPUNIT" }, { property: "og:description", content: "Edit your REPUNIT profile and profile settings." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "Settings — REPUNIT" }, { name: "description", content: "Edit your REPUNIT profile and profile settings." }] }),
@@ -31,6 +32,15 @@ function Settings() {
   const { user } = Route.useRouteContext();
   const { data: p, isLoading: profileLoading, isError: profileError, refetch: refetchProfile } = useMyProfile(user.id);
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { language, setLanguage, t } = useI18n();
+  async function signOut() {
+    await qc.cancelQueries();
+    const { error } = await supabase.auth.signOut();
+    if (error) { toast.error("Could not sign out. Please try again."); return; }
+    qc.clear();
+    navigate({ to: "/auth", replace: true });
+  }
   const [avatar, setAvatar] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   useEffect(() => {
@@ -160,6 +170,12 @@ function Settings() {
     <PageShell>
       <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserRound className="h-5 w-5"/></div><div><p className="eyebrow text-primary">YOUR ACCOUNT</p><h1 className="font-stat text-4xl uppercase">Settings</h1></div></div>
       {profileError && <div className="mt-4 rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Showing your last saved settings. <button type="button" onClick={() => void refetchProfile()} className="font-semibold text-primary underline">Refresh</button></div>}
+      <section className="mt-6 max-w-xl rounded-2xl border border-border bg-card p-5">
+        <div className="mb-3 flex items-center gap-2"><Languages className="h-5 w-5 text-primary" /><h2 className="font-bold">{t("language")}</h2></div>
+        <select aria-label={t("language")} value={language} onChange={(event) => setLanguage(event.target.value as (typeof LANGUAGES)[number])} className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground">
+          {LANGUAGES.map((code) => <option key={code} value={code}>{t(LANGUAGE_LABELS[code])}</option>)}
+        </select>
+      </section>
       <form onSubmit={save} className="mt-6 max-w-xl space-y-4 rounded-2xl border border-border bg-card p-5">
         <h2 className="font-stat text-2xl uppercase">Edit profile</h2>
         <div className="flex items-center gap-4 rounded-xl border border-border bg-background p-3">
@@ -177,6 +193,9 @@ function Settings() {
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{pushEnabled ? <BellRing className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}</div>
         <div className="min-w-0 flex-1"><h2 className="font-bold">Push notifications</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">{!pushSupported ? "This browser does not support web push. On iPhone, install REPUNIT to your Home Screen first." : !pushConfigured ? "Push is not configured on this deployment yet." : pushQuery.isError ? "Push status could not be loaded." : pushEnabled ? "You'll receive REPUNIT updates even when the app is closed." : "Get notified about friend PRs, challenges and Crew Battles."}</p></div>
         <Button type="button" size="sm" variant={pushEnabled ? "line" : "hero"} disabled={pushBusy || pushQuery.isLoading || !pushSupported || !pushConfigured || pushQuery.isError} onClick={() => void (pushEnabled ? disablePush() : enablePush())}>{pushBusy ? "Saving…" : pushEnabled ? "Disable" : "Enable"}</Button>
+      </section>
+      <section className="mt-5 max-w-xl rounded-2xl border border-border bg-card p-4">
+        <Button type="button" variant="line" className="w-full justify-start text-destructive hover:text-destructive" onClick={() => void signOut()}><LogOut className="mr-2 h-4 w-4" />{t("logOut")}</Button>
       </section>
     </PageShell>
   );
