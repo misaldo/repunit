@@ -1,17 +1,14 @@
 // @ts-nocheck -- references backend features not yet set up; typed once their tables exist
 import type { ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Trophy, Swords, Users, UserPlus, Dumbbell, Plus } from "lucide-react";
 import { Wordmark } from "./brand";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { supabase } from "@/integrations/supabase/client";
 import { useMyProfile, useUser } from "@/hooks/use-session";
 import { InstallPrompt } from "./install-prompt";
 import { FirstRunSetup } from "./first-run-setup";
-import { useI18n, LANGUAGES, LANGUAGE_LABELS } from "@/i18n/i18n-provider";
+import { useI18n } from "@/i18n/i18n-provider";
 
 const nav = [
   { to: "/leaderboards" as const, label: "TOP", icon: Trophy },
@@ -22,20 +19,8 @@ const nav = [
 
 export function SiteHeader() {
   const { user, ready } = useUser();
-  const { language, setLanguage, t } = useI18n();
+  const { t } = useI18n();
   const { data: profile } = useMyProfile(user?.id);
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  async function signOut() {
-    await qc.cancelQueries();
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      toast.error("Could not sign out. Please try again.");
-      return;
-    }
-    qc.clear();
-    navigate({ to: "/auth", replace: true });
-  }
   return (
     <header className="sticky top-0 z-40 flex h-[68px] items-center justify-between border-b border-border/60 bg-background/95 px-4 backdrop-blur-xl md:px-6">
       <div className="flex items-center">
