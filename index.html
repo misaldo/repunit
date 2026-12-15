@@ -47,9 +47,10 @@ pre{white-space:pre-wrap;font:13px/1.5 var(--b);margin:0}svg text{fill:var(--mut
 <div class="bar" id="bar" hidden><div class="chips" id="chips"></div><form id="f"><button type="button" id="mic" hidden aria-label="Voice input">Talk</button><input id="q" placeholder="Ask Jarvis" aria-label="Message to Jarvis" autocomplete="off"><button class="pri" id="send">Send</button></form></div>
 <script>
 const SNAP={repo:"misaldo/repunit",project:"",pushed:"2026-12-14T07:49:05Z",
-prs:[["#28","Seasonal TOP","Tests passed. Do not merge yet: the database update is missing."],["#27","New blue design","Open."],["#26","Remove fake TOP profiles","Tests passed. Its red icons clash with the blue design."],["#25","Log a PR without video","Tests passed. Database already updated."]]};
+prs:[["#29","TOP and Battles redesign","New, black and orange, not blue. Tests failed, not merged."],["#28","Seasonal TOP","Tests passed. Do not merge yet: the database update is missing."],["#27","New blue design","Open."],["#26","Remove fake TOP profiles","Tests passed. Its red icons clash with the blue design."],["#25","Log a PR without video","Tests passed. Database already updated."]]};
 // things that really happened: [id,time,title,result,needsOwner]
 const PAST=[
+["e6","2026-12-15T07:00:00Z","New PR #29 in REPUNIT","Black and orange TOP and Battles with friend challenges. Its tests failed. Preview shows it under New design.",1],
 ["e5","2026-12-14T09:30:00Z","Added your plan","8 goals are in the Plan tab.",0],
 ["e4","2026-12-14T07:50:00Z","Captured the new design","Switch between New design and Main in Preview.",0],
 ["e3","2026-12-12T23:03:00Z","Tests passed","PR #25 and PR #26.",0],
@@ -117,7 +118,7 @@ ${owner?`<p><button data-scan ${busy?"disabled":""}>Check again</button> <button
 plan(){return `<h2>My plan</h2>${GOALS.map(goalCard).join("")}${db?`<div class="card"><label for="notes">Notes</label><textarea id="notes" rows="3">${esc(S.notes)}</textarea></div>`:""}`},
 live(){if(!shots)return `<h2>Preview</h2><div class="card">The preview did not load. Reload the page.</div>`;
 const isNew=ver==="new"&&!!fresh,set=isNew?fresh:shots,c=set.screens.find(x=>x.id===pick)||set.screens[0],nm=x=>({profile:"Profile",auth:"Sign in"}[x.id]||x.label);
-return `<h2>Preview</h2>${fresh?`<div class="pick"><button data-ver="new" aria-pressed="${isNew}">New design</button><button data-ver="main" aria-pressed="${!isNew}">Main</button></div>`:""}<div class="pick">${set.screens.map(x=>`<button data-pick="${esc(x.id)}" aria-pressed="${x.id===c.id}">${esc(nm(x))}</button>`).join("")}</div>${c.ok?"":'<p class="bad">This screen has a problem.</p>'}<img class="phone" src="shots/${isNew?"new/":""}${encodeURIComponent(c.file)}" alt="${esc(nm(c))} screen"><p class="mut small">Real app, sample data. ${when(set.taken)}.</p>`},
+return `<h2>Preview</h2>${fresh?`<div class="pick"><button data-ver="new" aria-pressed="${isNew}">New design</button><button data-ver="main" aria-pressed="${!isNew}">Main</button></div>`:""}<div class="pick">${set.screens.map(x=>`<button data-pick="${esc(x.id)}" aria-pressed="${x.id===c.id}">${esc(nm(x))}</button>`).join("")}</div>${c.ok?"":'<p class="bad">This screen has a problem.</p>'}<img class="phone" src="shots/${isNew?"new/":""}${encodeURIComponent(c.file)}" alt="${esc(nm(c))} screen"><p class="mut small">Real app, sample data. New design = latest open PR (#29). ${when(set.taken)}.</p>`},
 github(){return `<h2>Waiting to merge</h2>${SNAP.prs.map(p=>`<div class="card"><b>${esc(p[1])}</b><div class="mut small">${esc(p[2])}</div><a style="color:var(--cy)" href="https://github.com/${SNAP.repo}/pull/${p[0].slice(1)}" target="_blank" rel="noopener">Open ${p[0]}</a></div>`).join("")}<h2>Problems</h2>${ISSUES.map(issue).join("")}`},
 activity(){return `<h2>Activity</h2>${events().map(actCard).join("")}`},
 market(){return `<h2>Video ideas</h2>${sample?`<p><button class="pri" data-gen ${busy?"disabled":""}>${busy&&mode==="working"?"Thinking…":"New idea"}</button></p>`:""}${S.ideas.slice().reverse().map(x=>idea(x.i,x.d)).join("")}${IDEAS.map(i=>idea(i,"Ready to film")).join("")}`},
