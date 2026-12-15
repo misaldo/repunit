@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Crown, Dumbbell, Medal, Shield, Trophy, Users, Video } from "lucide-react";
+import { Crown, Dumbbell, Medal, Play, Shield, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarChip } from "@/components/avatar-chip";
 import { Button } from "@/components/ui/button";
@@ -86,44 +86,34 @@ function LeaderboardRow({
   return (
     <div
       className={cn(
-        "grid grid-cols-[2.1rem_minmax(0,1fr)_auto_1.25rem_auto] items-center gap-2 border-b border-border/80 px-2.5 py-3.5 transition-colors last:border-0 sm:grid-cols-[3rem_minmax(0,1fr)_auto_2rem_6.5rem] sm:gap-3 sm:px-4",
-        mine && "bg-primary/[0.09]",
-        row.rank_position === 1 && "bg-gold/[0.055]",
+        "grid grid-cols-[1.8rem_minmax(0,1fr)_2rem_2rem_auto] items-center gap-2 border-b border-border/70 px-2.5 py-3.5 transition-colors last:border-0 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_2.5rem_auto] sm:gap-3 sm:px-4",
+        mine && "bg-primary/[0.07]",
+        row.rank_position === 1 && "bg-gold/[0.045]",
       )}
     >
       <span className={cn("font-stat text-2xl tabular-nums sm:text-3xl", rankTone(row.rank_position))}>
         {String(row.rank_position).padStart(2, "0")}
       </span>
-      <div className="flex min-w-0 items-center gap-2">
-        <Link to="/u/$username" params={{ username: row.username }} className="flex min-w-0 flex-1 items-center gap-3">
-          <AvatarChip name={row.username} url={row.avatar_url} className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-foreground">
-              {row.display_name || row.username}
-              {mine && <span className="ml-2 text-[9px] font-black uppercase tracking-wider text-primary">You</span>}
-            </span>
-            <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">@{row.username}</span>
-          </span>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Link to="/u/$username" params={{ username: row.username }} className="shrink-0">
+          <AvatarChip name={row.username} url={row.avatar_url} className="h-9 w-9 sm:h-11 sm:w-11" />
+        </Link>
+        <Link to="/u/$username" params={{ username: row.username }} className="min-w-0 truncate text-sm font-bold text-foreground hover:text-primary sm:text-base">
+          {row.username}
         </Link>
       </div>
-      <span className="flex shrink-0 items-center gap-1">
-        <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="View training" className="inline-flex h-7 w-7 items-center justify-center border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:text-primary">
-          <Dumbbell className="h-4 w-4" />
+      <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="Training" className="inline-flex h-8 w-8 items-center justify-center border border-border/80 text-muted-foreground transition hover:border-primary/50 hover:text-primary">
+        <Dumbbell className="h-4 w-4" />
+      </Link>
+      {row.has_video && row.lift_id ? (
+        <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="Watch PR video" title="PR video" className="inline-flex h-8 w-8 items-center justify-center border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90">
+          <Play className="h-4 w-4 fill-current" />
         </Link>
-        {row.has_video && row.lift_id && (
-          <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="PR video" title="PR video" className="inline-flex h-9 w-9 flex-col items-center justify-center gap-0.5 border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90">
-            <span className="text-[8px] font-black leading-none tracking-wider">PR</span>
-            <Video className="h-3.5 w-3.5" />
-          </Link>
-        )}
-      </span>
-      <span className="flex items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>
-        {countryFlag(row.country_code)}
-      </span>
-      <span className="text-right">
-        <span className="font-stat text-2xl leading-none tabular-nums sm:text-3xl">{Number(row.weight_kg).toLocaleString()}</span>
-        <span className="ml-1 text-[10px] font-bold uppercase text-muted-foreground">kg</span>
-      </span>
+      ) : <span className="h-8 w-8" />}
+      <div className="flex min-w-[3.4rem] items-baseline justify-end gap-1 text-right">
+        <span className="font-stat text-xl leading-none tabular-nums sm:text-2xl">{Number(row.weight_kg).toLocaleString()}</span>
+        <span className="text-[9px] font-bold uppercase text-muted-foreground">kg</span>
+      </div>
     </div>
   );
 }
@@ -203,16 +193,16 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
                   <span className={cn("rounded-full p-0.5", rank === 1 ? "bg-gold/25 ring-2 ring-gold/50" : rank === 2 ? "bg-silver/20 ring-1 ring-silver/40" : "bg-bronze/20 ring-1 ring-bronze/40")}>
                     <AvatarChip name={row.username} url={row.avatar_url} className={cn("rounded-full", rank === 1 ? "h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" : "h-11 w-11 sm:h-14 sm:w-14")} />
                   </span>
-                  <span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">{row.display_name || row.username}</span>
+                  <span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">@{row.username}</span>
                   {mine && <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-primary">YOU</span>}
                 </Link>
-                <div className="mt-2 flex items-center justify-center gap-1">
-                  <span className="flex h-7 min-w-7 items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>{countryFlag(row.country_code)}</span>
-                  <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="View training" className="inline-flex h-8 w-8 items-center justify-center border border-border bg-elevated/70 text-muted-foreground transition hover:border-primary/50 hover:text-primary"><Dumbbell className="h-4 w-4" /></Link>
-                  {row.has_video && row.lift_id && <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="PR video" title="PR video" className="inline-flex h-7 w-7 flex-col items-center justify-center gap-0.5 border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90"><span className="text-[8px] font-black leading-none tracking-wider">PR</span><Video className="h-3 w-3" /></Link>}
-                </div>
-                <p className={cn("mt-2 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl", tone.text)}>{Number(row.weight_kg).toLocaleString()}</p>
+                <p className={cn("mt-1 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl", tone.text)}>{Number(row.weight_kg).toLocaleString()}</p>
                 <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG</span>
+                <div className="mt-3 flex w-full items-center justify-between">
+                  <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="Training" className="inline-flex h-8 w-8 items-center justify-center border border-border/80 text-muted-foreground transition hover:border-primary/50 hover:text-primary"><Dumbbell className="h-4 w-4" /></Link>
+                  <span className="flex h-7 min-w-7 items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>{countryFlag(row.country_code)}</span>
+                  {row.has_video && row.lift_id ? <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="PR video" title="PR video" className="inline-flex h-8 w-8 items-center justify-center border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90"><Play className="h-4 w-4 fill-current" /></Link> : <span className="h-8 w-8" />}
+                </div>
               </div>
               <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-12 text-gold" : rank === 2 ? "h-9 text-silver" : "h-7 text-bronze")}>{rank}</div>
             </div>
@@ -462,19 +452,17 @@ export function SeasonalLeaderboard() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <section className="min-w-0 overflow-hidden border border-border bg-card">
+        <section className="min-w-0 overflow-hidden">
           {!currentRowsLoading && !currentRowsError && !empty && !(tab === "crews" && !user) && (
             tab === "lifters"
               ? <LifterPodium rows={lifterRows.slice(0, 50)} currentUserId={user?.id} />
               : <CrewPodium rows={crewRows} />
           )}
-          <div className={cn(
-            "grid grid-cols-[2.1rem_minmax(0,1fr)_auto_1.25rem_auto] items-center gap-2 border-b border-border bg-surface px-2.5 py-2.5 text-[8px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_auto_2rem_6.5rem] sm:gap-3 sm:px-4",
-            tab === "crews" && "grid-cols-[2.4rem_minmax(0,1fr)_auto] sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem]",
-          )}>
-            <span>Rank</span><span>{tab === "lifters" ? "Lifter" : "Crew"}</span>
-            {tab === "lifters" ? <><span /><span /><span className="text-right">KG</span></> : <><span className="hidden text-right sm:block">Scoring</span><span className="text-right">KG</span></>}
-          </div>
+          {tab === "lifters" ? null : (
+            <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface px-3 py-2.5 text-[8px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4">
+              <span>Rank</span><span>Crew</span><span className="hidden text-right sm:block">Scoring</span><span className="text-right">KG</span>
+            </div>
+          )}
           {currentRowsLoading ? loadingRows : currentRowsError ? (
             <div className="p-8 text-center">
               <p className="text-sm font-semibold">Season rankings are temporarily unavailable.</p>

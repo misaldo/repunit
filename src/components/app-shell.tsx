@@ -1,17 +1,14 @@
 // @ts-nocheck -- references backend features not yet set up; typed once their tables exist
 import type { ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
-import { Trophy, Swords, Users, LogOut, Settings, UserRound, Dumbbell, Plus } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Trophy, Swords, Users, UserPlus, Dumbbell, Plus } from "lucide-react";
 import { Wordmark } from "./brand";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { supabase } from "@/integrations/supabase/client";
 import { useMyProfile, useUser } from "@/hooks/use-session";
 import { InstallPrompt } from "./install-prompt";
 import { FirstRunSetup } from "./first-run-setup";
-import { useI18n, LANGUAGES, LANGUAGE_LABELS } from "@/i18n/i18n-provider";
+import { useI18n } from "@/i18n/i18n-provider";
 
 const nav = [
   { to: "/leaderboards" as const, label: "TOP", icon: Trophy },
@@ -22,37 +19,19 @@ const nav = [
 
 export function SiteHeader() {
   const { user, ready } = useUser();
-  const { language, setLanguage, t } = useI18n();
+  const { t } = useI18n();
   const { data: profile } = useMyProfile(user?.id);
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  async function signOut() {
-    await qc.cancelQueries();
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      toast.error("Could not sign out. Please try again.");
-      return;
-    }
-    qc.clear();
-    navigate({ to: "/auth", replace: true });
-  }
   return (
     <header className="sticky top-0 z-40 flex h-[68px] items-center justify-between border-b border-border/60 bg-background/95 px-4 backdrop-blur-xl md:px-6">
-      <div className="flex items-center gap-3"><div className="md:hidden"><Wordmark /></div><div className="hidden md:block"><span className="eyebrow">STRENGTH IS SOCIAL</span></div></div>
+      <div className="flex items-center">
+        {user && profile && <Link to="/u/$username" params={{ username: profile.username }} aria-label="My profile" title="My profile" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card p-0.5 transition hover:border-primary/50">
+          <Avatar className="h-9 w-9"><AvatarImage src={profile.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile.username ?? "R").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+        </Link>}
+        {user && !profile && <Link to="/settings" aria-label="My profile" title="My profile" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"><Avatar className="h-9 w-9"><AvatarFallback>R</AvatarFallback></Avatar></Link>}
+        {ready && !user && <Button asChild size="sm" variant="hero"><Link to="/auth">{t("signIn")}</Link></Button>}
+      </div>
       <div className="flex items-center gap-3">
-{ready && !user && <Button asChild size="sm" variant="hero"><Link to="/auth">{t("signIn")}</Link></Button>}
-        {user && <details className="group relative">
-          <summary className="flex cursor-pointer list-none items-center rounded-full border border-border bg-card p-1 transition hover:border-primary/50 [&::-webkit-details-marker]:hidden">
-            <Avatar className="h-9 w-9"><AvatarImage src={profile?.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile?.username ?? "R").slice(0,2).toUpperCase()}</AvatarFallback></Avatar>
-          </summary>
-          <div className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-border bg-card p-2 shadow-xl shadow-black/30">
-            <div className="border-b border-border px-3 py-3"><p className="font-semibold">{profile?.display_name || profile?.username || "Lifter"}</p><p className="text-xs text-muted-foreground">@{profile?.username ?? "member"}</p></div>
-            {profile && <Link to="/u/$username" params={{ username: profile.username }} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-elevated"><UserRound className="h-4 w-4" /> {t("myProfile")}</Link>}
-            <div className="px-3 py-2"><label htmlFor="repunit-language" className="mb-2 block text-xs font-semibold text-muted-foreground">{t("language")}</label><select id="repunit-language" value={language} onChange={(event) => setLanguage(event.target.value as (typeof LANGUAGES)[number])} className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground">{LANGUAGES.map((code) => <option key={code} value={code}>{t(LANGUAGE_LABELS[code])}</option>)}</select></div>
-            <Link to="/settings" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-elevated"><Settings className="h-4 w-4" /> {t("settings")}</Link>
-            <button onClick={signOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"><LogOut className="h-4 w-4" /> {t("logOut")}</button>
-          </div>
-        </details>}
+        {user && <Link to="/people" aria-label="Find friends" title="Find friends" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-primary/50 hover:bg-elevated hover:text-foreground"><UserPlus className="h-5 w-5" /></Link>}
       </div>
     </header>
   );
@@ -63,7 +42,6 @@ export function DesktopSidebar() {
   const { t } = useI18n();
   if (!user) return null;
   return <aside className="sticky top-[68px] hidden h-[calc(100vh-68px)] w-[220px] shrink-0 flex-col border-r border-border/70 bg-background/70 px-3 py-6 lg:flex">
-    <div className="px-3 pb-7"><Wordmark /></div>
     <p className="px-3 pb-3 text-[9px] font-black uppercase tracking-[.22em] text-muted-foreground">Workspace</p>
     <nav className="space-y-1">
       {nav.map(({to,label,icon:Icon})=><Link key={to} to={to} className="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-muted-foreground transition-all duration-200 hover:translate-x-0.5 hover:bg-elevated hover:text-foreground" activeProps={{className:"!bg-primary/10 !text-primary shadow-[inset_2px_0_0_var(--primary)]"}}><Icon className="h-[18px] w-[18px] transition group-hover:scale-110"/>{label==="TOP"?t("top"):label==="BATTLES"?t("battles"):label==="CREW"?t("crews"):t("split")}</Link>)}

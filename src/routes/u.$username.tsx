@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Users, UserPlus, UserCheck, Rss, Dumbbell, CalendarDays, Swords } from "lucide-react";
+import { Users, UserPlus, UserCheck, Rss, Dumbbell, CalendarDays, Swords, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -228,6 +228,7 @@ function Profile() {
 
   return (
     <PageShell>
+      {isOwnProfile && <div className="mb-3 flex justify-end"><Button asChild variant="line" size="icon" aria-label="Settings" title="Settings"><Link to="/settings"><Settings className="h-5 w-5" /></Link></Button></div>}
       <section className="profile-theme profile-theme-default rounded-2xl border border-border bg-card p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-4">
           <AvatarChip name={p.username} url={p.avatar_url} className="h-20 w-20 text-xl" />
@@ -238,7 +239,6 @@ function Profile() {
           <div className="flex flex-wrap gap-2">
           {isOwnProfile ? (
             <>
-              <Button asChild variant="line"><Link to="/settings">Edit profile</Link></Button>
             </>
           ) : user ? (
             <>
