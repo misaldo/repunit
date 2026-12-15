@@ -43,6 +43,18 @@ function PeoplePage() {
     },
   });
 
+  const relationshipsQuery = useQuery({
+    queryKey: ["friend-relationships", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data: rows, error } = await (supabase as any).from("friend_requests")
+        .select("id,requester_id,recipient_id,status,created_at")
+        .or(`requester_id.eq.${user!.id},recipient_id.eq.${user!.id}`);
+      if (error) throw error;
+      return rows ?? [];
+    },
+  });
+
   const friendsQuery = useQuery({
     queryKey: ["friends-list", user?.id],
     enabled: !!user?.id,
@@ -82,6 +94,10 @@ function PeoplePage() {
     },
   });
 
+  const relationshipByPerson = new Map((relationshipsQuery.data ?? []).map((row: any) => [
+    row.requester_id === user?.id ? row.recipient_id : row.requester_id,
+    { ...row, direction: row.requester_id === user?.id ? "outgoing" : "incoming" },
+  ]));
   const filtered = (data?.people ?? []).filter((person) =>
     person.id !== user?.id &&
     [person.username, person.display_name ?? ""].some((value) => value.toLowerCase().includes(search.trim().toLowerCase()))
@@ -122,19 +138,20 @@ function PeoplePage() {
     setChallengeBusyId(null);
   }
 
-  async function toggleFollow(person: Person) {
-    if (!user || !data || busyId) return;
+  async function sendFriendRequest(person: Person) {
+    if (!user || busyId) return;
     setBusyId(person.id);
-    const isFollowing = data.following.has(person.id);
-    const result = isFollowing
-      ? await supabase.from("follows").delete().eq("follower_id", user.id).eq("following_id", person.id)
-      : await supabase.from("follows").insert({ follower_id: user.id, following_id: person.id });
-    if (result.error) toast.error("Could not update this follow. Check your connection and try again.");
-    else {
-      await qc.invalidateQueries({ queryKey: ["people-discovery", user.id] });
-      await qc.invalidateQueries({ queryKey: ["profile-social"] });
-      toast.success(isFollowing ? "Unfollowed" : "Following");
+    const { error } = await (supabase as any).rpc("send_friend_request", { _recipient: person.id });
+    if (error) {
+      toast.error(error.message?.includes("already sent") ? "They already sent you a request. Accept it above." : "Could not send friend request. Please try again.");
+    } else {
+      toast.success(`Friend request sent to @${person.username}.`);
     }
+    await Promise.all([
+      relationshipsQuery.refetch(),
+      requestsQuery.refetch(),
+      friendsQuery.refetch(),
+    ]);
     setBusyId(null);
   }
 
@@ -145,6 +162,9 @@ function PeoplePage() {
         <div className="mt-2 flex items-center gap-3">
           <Users className="h-7 w-7 text-primary" />
           <h1 className="font-stat text-5xl uppercase sm:text-6xl">Friends<span className="text-primary">.</span></h1>
+          <div className="ml-auto flex items-center gap-2">
+            <Button asChild variant="hero" size="sm"><a href="#find-friends"><UserPlus className="mr-1.5 h-4 w-4"/>Find friends</a></Button>
+          </div>
         </div>
         
 
@@ -189,8 +209,9 @@ function PeoplePage() {
             </div>}
         </section>
 
-        <div className="mt-10 mb-3 flex items-center gap-2"><Search className="h-5 w-5 text-primary"/><h2 className="font-stat text-2xl uppercase">Find lifters</h2></div>
-        <label className="mt-7 flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 focus-within:border-primary">
+        <div id="find-friends" className="mt-10 mb-3 flex items-center gap-2 scroll-mt-24"><Search className="h-5 w-5 text-primary"/><h2 className="font-stat text-2xl uppercase">Find friends</h2></div>
+        <p className="mb-3 text-sm text-muted-foreground">Search by username or name, then send a friend request.</p>
+        <label className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 focus-within:border-primary">
           <Search className="h-5 w-5 text-muted-foreground" />
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search username or name..." className="w-full bg-transparent text-sm outline-none" />
         </label>
@@ -200,7 +221,10 @@ function PeoplePage() {
           : filtered.length === 0 ? <div className="mt-6 rounded-2xl border border-dashed border-border p-10 text-center"><Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="font-semibold">No lifters found</p></div>
           : <div className="mt-6 divide-y divide-border">
             {filtered.map((person) => {
-              const following = data!.following.has(person.id);
+              const relationship: any = relationshipByPerson.get(person.id);
+              const isFriend = relationship?.status === "accepted";
+              const outgoing = relationship?.status === "pending" && relationship?.direction === "outgoing";
+              const incoming = relationship?.status === "pending" && relationship?.direction === "incoming";
               return <div key={person.id} className="flex items-center gap-3 py-3">
                 <Link to="/u/$username" params={{ username: person.username }} className="shrink-0"><AvatarChip name={person.username} url={person.avatar_url} className="h-12 w-12" /></Link>
                 <div className="min-w-0 flex-1">
@@ -208,9 +232,10 @@ function PeoplePage() {
                   <p className="text-xs text-muted-foreground">@{person.username}</p>
                   {person.bio && <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{person.bio}</p>}
                 </div>
-                <Button size="sm" variant={following ? "line" : "hero"} disabled={busyId !== null} onClick={() => void toggleFollow(person)}>
-                  {following ? <><UserCheck className="mr-1.5 h-4 w-4" />Following</> : <><UserPlus className="mr-1.5 h-4 w-4" />Follow</>}
-                </Button>
+                {isFriend ? <Button size="sm" variant="line" disabled><UserCheck className="mr-1.5 h-4 w-4"/>Friends</Button>
+                  : incoming ? <Button size="sm" variant="hero" disabled={requestBusyId !== null} onClick={() => void respondToRequest(relationship.id, true)}>Accept</Button>
+                  : outgoing ? <Button size="sm" variant="line" disabled>Requested</Button>
+                  : <Button size="sm" variant="hero" disabled={busyId !== null} onClick={() => void sendFriendRequest(person)}><UserPlus className="mr-1.5 h-4 w-4"/>{busyId === person.id ? "Sending…" : "Add friend"}</Button>}
               </div>;
             })}
           </div>}
