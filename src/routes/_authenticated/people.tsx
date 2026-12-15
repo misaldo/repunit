@@ -30,11 +30,19 @@ function PeoplePage() {
   const qc = useQueryClient();
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["people-discovery", user?.id],
+    queryKey: ["people-discovery", user?.id, search.trim()],
     enabled: !!user,
     queryFn: async () => {
+      const term = search.trim();
+      let peopleQuery = supabase.from("profiles").select("id, username, display_name, bio, avatar_url");
+      if (term.length >= 2) {
+        const safeTerm = term.replace(/[,%()]/g, " ").trim();
+        peopleQuery = peopleQuery.or(`username.ilike.%${safeTerm}%,display_name.ilike.%${safeTerm}%`);
+      } else {
+        peopleQuery = peopleQuery.order("created_at", { ascending: false });
+      }
       const [{ data: people, error: peopleError }, { data: follows, error: followsError }] = await Promise.all([
-        supabase.from("profiles").select("id, username, display_name, bio, avatar_url").order("created_at", { ascending: false }).limit(100),
+        peopleQuery.limit(term.length >= 2 ? 50 : 20),
         supabase.from("follows").select("following_id").eq("follower_id", user!.id),
       ]);
       if (peopleError) throw peopleError;
@@ -98,10 +106,7 @@ function PeoplePage() {
     row.requester_id === user?.id ? row.recipient_id : row.requester_id,
     { ...row, direction: row.requester_id === user?.id ? "outgoing" : "incoming" },
   ]));
-  const filtered = (data?.people ?? []).filter((person) =>
-    person.id !== user?.id &&
-    [person.username, person.display_name ?? ""].some((value) => value.toLowerCase().includes(search.trim().toLowerCase()))
-  );
+  const filtered = (data?.people ?? []).filter((person) => person.id !== user?.id);
 
   async function respondToRequest(requestId: string, accept: boolean) {
     if (!user || requestBusyId) return;
@@ -109,7 +114,11 @@ function PeoplePage() {
     const { error } = await (supabase as any).rpc("respond_friend_request", { _request: requestId, _accept: accept });
     if (error) toast.error("Could not update this friend request. Please try again.");
     else toast.success(accept ? "Friend request accepted." : "Friend request ignored.");
-    await requestsQuery.refetch();
+    await Promise.all([
+      requestsQuery.refetch(),
+      relationshipsQuery.refetch(),
+      friendsQuery.refetch(),
+    ]);
     setRequestBusyId(null);
   }
 
