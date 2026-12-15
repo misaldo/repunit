@@ -255,7 +255,7 @@ function Boards() {
 
   const chip = (active: boolean) =>
     cn(
-      "min-h-11 shrink-0 rounded-xl border px-3 py-2 text-xs font-black uppercase tracking-wide transition-colors",
+      "min-h-10 shrink-0 rounded-lg border px-1.5 py-2 text-[10px] font-black uppercase tracking-wide transition-all duration-200 active:scale-[0.97]",
       active
         ? "border-primary bg-primary text-primary-foreground"
         : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground",
@@ -267,7 +267,7 @@ function Boards() {
       onClick={() => setTab(value)}
       aria-pressed={tab === value}
       className={cn(
-        "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-xs font-black uppercase tracking-wide transition",
+        "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-xs font-black uppercase tracking-wide transition-all duration-200 active:scale-[0.98]",
         tab === value
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:bg-elevated hover:text-foreground",
@@ -297,13 +297,13 @@ function Boards() {
 
   return (
     <PageShell>
-      <header className="mb-7 flex justify-center py-5 sm:py-7">
-        <h1 className="font-stat text-6xl font-black uppercase leading-none tracking-[-0.06em] sm:text-7xl">
+      <header className="mb-4 flex justify-center py-2 sm:mb-6 sm:py-4">
+        <h1 className="font-stat text-5xl font-black uppercase leading-none tracking-[-0.06em] sm:text-6xl">
           TOP
         </h1>
       </header>
 
-      <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-1">
+      <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1">
         {tabs("lifters", "Lifters", Trophy)}
         {tabs("crews", "Crews", Users)}
       </div>
@@ -325,7 +325,7 @@ function Boards() {
 
 
       {tab === "lifters" ? (
-        <div className="mt-6 space-y-5">
+        <div className="mt-4 space-y-4">
           {!user && scope !== "global" ? (
             <div className="rounded-2xl border border-border bg-card p-6 text-center">
               <p className="font-semibold">Sign in to use this ranking scope.</p>

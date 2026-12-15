@@ -78,10 +78,10 @@ export function MobileNav() {
   const item = "relative flex h-full min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-black uppercase tracking-[0.04em] text-muted-foreground transition active:scale-95";
   const active = { className: "!text-primary" };
   return <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-border/80 bg-background/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_35px_-24px_rgba(0,0,0,.9)] backdrop-blur-2xl lg:hidden">
-    <div className="mx-auto flex h-[76px] max-w-xl items-center justify-between gap-1 px-2">
+    <div className="mx-auto flex h-[72px] max-w-xl items-center justify-between gap-1 px-2">
       <Link to="/leaderboards" className={item} activeProps={active}><Trophy className="h-5 w-5"/><span>TOP</span></Link>
       <Link to="/battles" className={item} activeProps={active}><Swords className="h-5 w-5"/><span>BATTLES</span></Link>
-      <Link to="/records/new" aria-label="Add a lift" className="relative -mt-5 flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center rounded-2xl border-4 border-background bg-primary text-primary-foreground shadow-[0_8px_28px_-8px_hsl(var(--primary)/.8)] transition hover:brightness-110 active:scale-95">
+      <Link to="/records/new" aria-label="Add a lift" className="relative -mt-5 flex h-[58px] w-[58px] shrink-0 flex-col items-center justify-center rounded-2xl border-4 border-background bg-primary text-primary-foreground shadow-[0_8px_28px_-8px_hsl(var(--primary)/.8)] transition hover:brightness-110 active:scale-95">
         <Plus className="h-7 w-7"/><span className="text-[9px] font-black uppercase tracking-wider">Add</span>
       </Link>
       <Link to="/crews" className={item} activeProps={active}><Users className="h-5 w-5"/><span>CREW</span></Link>
@@ -91,6 +91,6 @@ export function MobileNav() {
 }
 
 export function PageShell({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0"><SiteHeader/><div className="mx-auto flex max-w-[1600px]"><DesktopSidebar/><main className="min-w-0 flex-1 px-4 py-7 md:px-6 md:py-10 lg:px-9"><div className="mx-auto w-full max-w-7xl">{children}</div></main></div><MobileNav/><InstallPrompt/><FirstRunSetup/></div>;
+  return <div className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0"><SiteHeader/><div className="mx-auto flex max-w-[1600px]"><DesktopSidebar/><main className="min-w-0 flex-1 px-3 py-4 md:px-6 md:py-8 lg:px-9"><div className="mx-auto w-full max-w-7xl">{children}</div></main></div><MobileNav/><InstallPrompt/><FirstRunSetup/></div>;
 }
 export function SiteFooter() { const { t } = useI18n(); return <footer className="border-t border-border py-10 pb-28 md:pb-10"><div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 md:flex-row md:items-center md:justify-between md:px-6"><Wordmark/><nav className="flex flex-wrap gap-5 text-sm text-muted-foreground"><Link to="/leaderboards" className="hover:text-foreground">{t("top")}</Link><Link to="/terms" className="hover:text-foreground">Terms</Link><Link to="/privacy" className="hover:text-foreground">Privacy</Link></nav><p className="eyebrow">Strength is social.</p></div></footer>; }
