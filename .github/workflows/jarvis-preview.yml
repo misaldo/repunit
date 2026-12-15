@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: main, path: app }
       - uses: actions/checkout@v4
-        with: { ref: design/seasonal-top-dribbble, path: app-new }
+        with: { ref: design/top-battles-friends-v2, path: app-new }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: Start both versions of REPUNIT
