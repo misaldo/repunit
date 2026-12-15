@@ -415,3 +415,59 @@
   .repunit-launch-splash::after,
   .repunit-launch-lockup { animation: none; }
 }
+
+
+/* Minimal mobile finish: keep the existing REPUNIT palette, remove the busy backdrop. */
+body::before {
+  inset: 0;
+  background: #0a0a0a;
+  background-size: auto;
+  animation: none;
+  will-change: auto;
+}
+body::after {
+  display: none;
+}
+
+/* Fast, restrained feedback that makes the interface feel responsive. */
+@keyframes repunit-screen-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 767px) {
+  html { scroll-padding-top: 76px; }
+  body { -webkit-tap-highlight-color: transparent; }
+  main > div > :first-child {
+    animation: repunit-screen-enter 240ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  button:not(:disabled),
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled):active,
+  a:active,
+  [role="button"]:active {
+    transform: scale(.975);
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    min-height: 44px;
+  }
+  nav[aria-label="Main navigation"] a {
+    transition: color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  }
+  nav[aria-label="Main navigation"] a[aria-current="page"] svg {
+    transform: translateY(-1px);
+    transition: transform 180ms ease;
+  }
+}
+:where(button, a, input, select, textarea, [role="button"]):focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--primary) 78%, white);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  main > div > :first-child { animation: none !important; }
+}
