@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trophy, Swords, Users, LogOut, Settings, UserRound, Dumbbell, Plus } from "lucide-react";
+import { Trophy, Swords, Users, UserPlus, LogOut, Settings, UserRound, Dumbbell, Plus } from "lucide-react";
 import { Wordmark } from "./brand";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -48,6 +48,7 @@ export function SiteHeader() {
           <div className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-border bg-card p-2 shadow-xl shadow-black/30">
             <div className="border-b border-border px-3 py-3"><p className="font-semibold">{profile?.display_name || profile?.username || "Lifter"}</p><p className="text-xs text-muted-foreground">@{profile?.username ?? "member"}</p></div>
             {profile && <Link to="/u/$username" params={{ username: profile.username }} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-elevated"><UserRound className="h-4 w-4" /> {t("myProfile")}</Link>}
+            <Link to="/people" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-elevated"><UserPlus className="h-4 w-4" /> Find friends</Link>
             <div className="px-3 py-2"><label htmlFor="repunit-language" className="mb-2 block text-xs font-semibold text-muted-foreground">{t("language")}</label><select id="repunit-language" value={language} onChange={(event) => setLanguage(event.target.value as (typeof LANGUAGES)[number])} className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground">{LANGUAGES.map((code) => <option key={code} value={code}>{t(LANGUAGE_LABELS[code])}</option>)}</select></div>
             <Link to="/settings" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-elevated"><Settings className="h-4 w-4" /> {t("settings")}</Link>
             <button onClick={signOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"><LogOut className="h-4 w-4" /> {t("logOut")}</button>
