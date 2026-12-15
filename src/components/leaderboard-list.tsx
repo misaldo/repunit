@@ -111,11 +111,11 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
             <div
               key={r.user_id}
               className={cn(
-                "battle-enter group relative flex min-w-0 flex-col items-center overflow-hidden rounded-2xl border border-border/80 bg-card px-2 py-4 text-center shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-foreground/30 sm:px-4 sm:py-5",
+                "battle-enter group relative flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-border/80 bg-card px-2 py-3 text-center shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-foreground/30 sm:px-4 sm:py-5",
                 rank === 1 &&
-                  "min-h-[270px] border-gold/45 bg-gold/5 shadow-[0_18px_50px_-24px_color-mix(in_oklab,var(--gold)_25%,transparent)] sm:min-h-[300px]",
-                rank === 2 && "min-h-[235px] bg-card/90 sm:min-h-[260px]",
-                rank === 3 && "min-h-[220px] bg-card/90 sm:min-h-[245px]",
+                  "min-h-[210px] border-gold/45 bg-gold/5 shadow-[0_10px_28px_-20px_color-mix(in_oklab,var(--gold)_20%,transparent)] sm:min-h-[260px]",
+                rank === 2 && "min-h-[185px] bg-card/90 sm:min-h-[225px]",
+                rank === 3 && "min-h-[175px] bg-card/90 sm:min-h-[215px]",
                 currentUserId === r.user_id &&
                   "ring-2 ring-primary ring-offset-2 ring-offset-background",
               )}
@@ -131,8 +131,8 @@ export function Podium({ rows, currentUserId }: { rows: Row[]; currentUserId?: s
                   url={r.avatar_url}
                   className={
                     rank === 1
-                      ? "h-16 w-16 ring-2 ring-gold/50 ring-offset-4 ring-offset-card sm:h-20 sm:w-20"
-                      : "h-12 w-12 sm:h-14 sm:w-14"
+                      ? "h-14 w-14 ring-2 ring-gold/50 ring-offset-2 ring-offset-card sm:h-18 sm:w-18"
+                      : "h-11 w-11 sm:h-14 sm:w-14"
                   }
                 />
               </Link>
@@ -226,7 +226,7 @@ export function RankList({
                 }
               }}
               className={cn(
-                "battle-enter group flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-4 py-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-elevated hover:shadow-md active:bg-primary/10 sm:gap-4 sm:px-5",
+                "battle-enter group flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-elevated hover:shadow-md active:scale-[0.99] active:bg-primary/10 sm:gap-4 sm:px-5 sm:py-4",
                 rank === 1 && "relative z-10 -translate-y-0.5 border-gold/60 bg-gold/[0.07] shadow-[0_8px_24px_-10px_color-mix(in_oklab,var(--gold)_55%,transparent)] hover:-translate-y-1",
                 rank === 2 && "relative z-[9] border-silver/50 bg-silver/[0.045] shadow-[0_6px_20px_-12px_color-mix(in_oklab,var(--silver)_45%,transparent)]",
                 rank === 3 && "relative z-[8] border-bronze/50 bg-bronze/[0.045] shadow-[0_6px_20px_-12px_color-mix(in_oklab,var(--bronze)_45%,transparent)]",
@@ -235,7 +235,7 @@ export function RankList({
               )}
             >
               <span className={cn(
-                "font-stat w-7 shrink-0 text-2xl sm:w-8 sm:text-3xl",
+                "font-stat w-6 shrink-0 text-xl sm:w-8 sm:text-3xl",
                 rank === 1 ? "text-gold" : rank === 2 ? "text-silver" : rank === 3 ? "text-bronze" : "text-muted-foreground",
               )}>{rank}</span>
               <Link
@@ -245,7 +245,7 @@ export function RankList({
                 aria-label={`Open @${r.username} profile`}
                 className="rounded-full transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <AvatarChip name={r.username} url={r.avatar_url} className="h-11 w-11 sm:h-12 sm:w-12" />
+                <AvatarChip name={r.username} url={r.avatar_url} className="h-10 w-10 sm:h-12 sm:w-12" />
               </Link>
               <div className="flex min-w-0 flex-1 items-center gap-1.5">
                 <Link
