@@ -68,12 +68,15 @@ async function scoreBattleLegacy(battle: Battle) {
 export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnly = false }: { crewId: string; userId: string; isAdmin: boolean; focusBattleId?: string; historyOnly?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [now, setNow] = useState(Date.now());
-  const [opponent, setOpponent] = useState(() => new URLSearchParams(window.location.search).get("selectedCrew") ?? "");
+  const [now, setNow] = useState(0);
+  const [opponent, setOpponent] = useState("");
   const [category, setCategory] = useState<Category>("bench");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    setNow(Date.now());
+    const selectedCrew = new URLSearchParams(window.location.search).get("selectedCrew");
+    if (selectedCrew) setOpponent(selectedCrew);
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
