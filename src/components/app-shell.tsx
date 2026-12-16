@@ -25,7 +25,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 flex h-[68px] items-center justify-between border-b border-border/60 bg-background/95 px-4 backdrop-blur-xl md:px-6">
       <div className="flex items-center">
-        {user && profile && <Link to="/u/$username" params={{ username: profile.username }} aria-label="My profile" title="My profile" className="flex h-13 w-13 items-center justify-center rounded-full border border-border bg-card p-0.5 transition hover:border-primary/50">
+        {user && profile && <Link to="/u/$username" params={{ username: profile.username }} aria-label="My profile" title="My profile" className="flex h-[52px] w-[52px] items-center justify-center rounded-full border border-border bg-card p-0.5 transition hover:border-primary/50">
           <Avatar className="h-12 w-12"><AvatarImage src={profile.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile.username ?? "R").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
         </Link>}
         {user && !profile && <Link to="/settings" aria-label="My profile" title="My profile" className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"><Avatar className="h-11 w-11"><AvatarFallback>R</AvatarFallback></Avatar></Link>}
