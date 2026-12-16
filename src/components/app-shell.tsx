@@ -55,13 +55,13 @@ export function DesktopSidebar() {
 }
 
 export function MobileNav() {
-  const item = "relative flex h-[48px] min-w-0 flex-1 items-center justify-center rounded-full text-foreground/90 transition-all duration-200 active:scale-95 [&_svg]:h-[23px] [&_svg]:w-[23px] [&_svg]:stroke-[2.6]";
+  const item = "relative flex h-[48px] min-w-0 flex-1 items-center justify-center rounded-full text-foreground/90 transition-all duration-200 active:scale-95 [&_svg]:h-[26px] [&_svg]:w-[26px] [&_svg]:stroke-[2.6]";
   const active = { className: "!bg-[#080808] !text-primary shadow-[inset_0_1px_5px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,255,255,0.05)]" };
   return <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 translate-y-3 px-4 pb-[calc(env(safe-area-inset-bottom)+4px)] pt-0 lg:hidden">
     <div className="mx-auto flex h-[60px] max-w-xl items-center gap-1 rounded-full border border-white/15 bg-[#201d1e] p-[5px] shadow-[0_8px_28px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] ring-1 ring-black/70 backdrop-blur-2xl">
       <Link to="/leaderboards" aria-label="TOP" title="TOP" className={item} activeProps={active}><Trophy fill="currentColor" /></Link>
       <Link to="/battles" aria-label="BATTLES" title="BATTLES" className={item} activeProps={active}><Swords fill="currentColor" /></Link>
-      <Link to="/records/new" aria-label="Add a lift" title="Add" className={item}><span className="flex h-[36px] w-[36px] items-center justify-center rounded-full border border-[#ffb17a]/70 bg-[radial-gradient(circle_at_35%_28%,#ffb36b,#ff6a32_62%,#d94420)] text-white shadow-[0_0_12px_rgba(255,112,54,0.55),inset_0_1px_2px_rgba(255,255,255,0.38)]"><Plus className="!h-5 !w-5 !stroke-[3]" /></span></Link>
+      <Link to="/records/new" aria-label="Add a lift" title="Add" className={item}><span className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#ffb17a]/70 bg-[radial-gradient(circle_at_35%_28%,#ffb36b,#ff6a32_62%,#d94420)] text-white shadow-[0_0_12px_rgba(255,112,54,0.55),inset_0_1px_2px_rgba(255,255,255,0.38)]"><Plus className="!h-[22px] !w-[22px] !stroke-[3]" /></span></Link>
       <Link to="/crews" aria-label="CREW" title="CREW" className={item} activeProps={active}><Users fill="currentColor" /></Link>
       <Link to="/workouts" aria-label="SPLIT" title="SPLIT" className={item} activeProps={active}><Dumbbell /></Link>
     </div>
