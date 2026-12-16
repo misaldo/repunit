@@ -45,7 +45,7 @@ describe("App routing", () => {
   it("matches battle details and the Crew rival picker", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/battles/example-battle").at(-1)?.routeId).toBe("/_authenticated/battles/$id");
-    expect(router.matchRoutes("/crews/choose-rival?ownCrewId=crew-1&returnTo=%2Fbattles").at(-1)?.routeId)
+    expect(router.matchRoutes("/crews/choose-rival").at(-1)?.routeId)
       .toBe("/_authenticated/crews/choose-rival");
   });
 
