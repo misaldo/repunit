@@ -8,15 +8,17 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/crews/choose-rival")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    ownCrewId: typeof search.ownCrewId === "string" ? search.ownCrewId : "",
+    returnTo: typeof search.returnTo === "string" ? search.returnTo : "/battles",
+  }),
   head: () => ({ meta: [{ title: "Choose a Crew — REPUNIT" }] }),
   component: ChooseRivalCrew,
 });
 
 function ChooseRivalCrew() {
   const { user } = Route.useRouteContext();
-  const params = new URLSearchParams(window.location.search);
-  const ownCrewId = params.get("ownCrewId") ?? "";
-  const requestedReturnTo = params.get("returnTo") ?? "/battles";
+  const { ownCrewId, returnTo: requestedReturnTo } = Route.useSearch();
   const returnTo = requestedReturnTo.startsWith("/") && !requestedReturnTo.startsWith("//")
     ? requestedReturnTo
     : "/battles";
