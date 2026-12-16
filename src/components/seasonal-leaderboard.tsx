@@ -398,7 +398,7 @@ export function SeasonalLeaderboard() {
       onClick={() => setTab(value)}
       aria-pressed={tab === value}
       className={cn(
-        "flex min-h-12 flex-1 items-center justify-center gap-2 border-b-2 px-4 text-xs font-black uppercase tracking-[0.16em] transition",
+        "flex min-h-14 flex-1 items-center justify-center gap-2 border-b-2 px-4 text-base font-black uppercase tracking-[0.12em] transition sm:min-h-16 sm:text-lg",
         tab === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
       )}
     >
@@ -426,7 +426,7 @@ export function SeasonalLeaderboard() {
   return (
     <div className="space-y-6 pb-8">
       <header className="flex items-center justify-center border-b border-border pb-5 text-center">
-        <h1 className="font-stat text-5xl font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">LEADERBOARDS</h1>
+        <h1 className="font-stat text-[clamp(2.5rem,9vw,3.75rem)] font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">LEADERBOARDS</h1>
       </header>
 
       <div className="flex border-b border-border">
@@ -450,7 +450,6 @@ export function SeasonalLeaderboard() {
               {value}
             </button>
           ))}
-        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
