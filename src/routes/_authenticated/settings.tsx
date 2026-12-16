@@ -35,11 +35,15 @@ function Settings() {
   const navigate = useNavigate();
   const { language, setLanguage, t } = useI18n();
   async function signOut() {
-    await qc.cancelQueries();
-    const { error } = await supabase.auth.signOut();
-    if (error) { toast.error("Could not sign out. Please try again."); return; }
-    qc.clear();
-    navigate({ to: "/auth", replace: true });
+    try {
+      await qc.cancelQueries();
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      qc.clear();
+      await navigate({ to: "/auth", replace: true });
+    } catch {
+      toast.error("Could not sign out. Please try again.");
+    }
   }
   const [avatar, setAvatar] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -179,7 +183,7 @@ function Settings() {
       <form onSubmit={save} className="mt-6 max-w-xl space-y-4 rounded-2xl border border-border bg-card p-5">
         <h2 className="font-stat text-2xl uppercase">Edit profile</h2>
         <div className="flex items-center gap-4 rounded-xl border border-border bg-background p-3">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">{avatarPreview || p.avatar_url ? <img src={avatarPreview || p.avatar_url} alt="Current profile" className="h-full w-full object-cover" /> : <UserRound className="h-7 w-7" />}</div>
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">{avatarPreview || p.avatar_url ? <img src={avatarPreview || p.avatar_url || undefined} alt="Current profile" className="h-full w-full object-cover" /> : <UserRound className="h-7 w-7" />}</div>
           <div className="min-w-0 flex-1"><Label htmlFor="avatar" className="cursor-pointer">Profile photo</Label><Input id="avatar" type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) { toast.error("Choose a JPG, PNG or WebP image under 5 MB."); event.target.value = ""; return; } setAvatar(file); }} className="mt-1 min-h-10 text-xs" /><p className="mt-1 truncate text-[10px] text-muted-foreground">{avatar ? "Selected — ready to save" : "JPG, PNG or WebP · max 5 MB"}</p></div>
         </div>
         <div className="space-y-1.5"><Label htmlFor="username">Username</Label><Input id="username" name="username" defaultValue={p.username} required /></div>
@@ -192,7 +196,9 @@ function Settings() {
       <section className="mt-5 flex max-w-xl items-center gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{pushEnabled ? <BellRing className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}</div>
         <div className="min-w-0 flex-1"><h2 className="font-bold">Push notifications</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">{!pushSupported ? "This browser does not support web push. On iPhone, install REPUNIT to your Home Screen first." : !pushConfigured ? "Push is not configured on this deployment yet." : pushQuery.isError ? "Push status could not be loaded." : pushEnabled ? "You'll receive REPUNIT updates even when the app is closed." : "Get notified about friend PRs, challenges and Crew Battles."}</p></div>
-        <Button type="button" size="sm" variant={pushEnabled ? "line" : "hero"} disabled={pushBusy || pushQuery.isLoading || !pushSupported || !pushConfigured || pushQuery.isError} onClick={() => void (pushEnabled ? disablePush() : enablePush())}>{pushBusy ? "Saving…" : pushEnabled ? "Disable" : "Enable"}</Button>
+        {pushQuery.isError
+          ? <Button type="button" size="sm" variant="line" onClick={() => void pushQuery.refetch()}>Retry</Button>
+          : <Button type="button" size="sm" variant={pushEnabled ? "line" : "hero"} disabled={pushBusy || pushQuery.isLoading || !pushSupported || !pushConfigured} onClick={() => void (pushEnabled ? disablePush() : enablePush())}>{pushBusy ? "Saving…" : pushEnabled ? "Disable" : "Enable"}</Button>}
       </section>
       <section className="mt-5 max-w-xl rounded-2xl border border-border bg-card p-4">
         <Button type="button" variant="line" className="w-full justify-start text-destructive hover:text-destructive" onClick={() => void signOut()}><LogOut className="mr-2 h-4 w-4" />{t("logOut")}</Button>

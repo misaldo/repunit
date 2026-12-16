@@ -57,7 +57,7 @@ The onboarding/avatar migration was assigned a duplicate `0019` in an earlier ve
 
 The proof-transition hardening migration previously shared the `0038` number with the PR-celebration migration. The PR-celebration and Weekly Winners migrations are now numbered `0039` and `0040` so the sequence is unique. Their SQL behavior is unchanged.
 
-## Current canonical project migration state (2026-11-30)
+## Current canonical project migration state (verified 2026-12-16)
 
 The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
 
@@ -75,6 +75,26 @@ The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
 - `20261130173903` — `repunit_push_settings_tables_0049`
 - `20261130174042` — `repunit_restore_missing_app_rpcs_0050`
 - `20261130174207` — `repunit_pause_ai_verifier_and_fix_lift_upload_0051`
+- `20261201173219` — `repunit_safe_crew_departure_0052`
+- `20261201174501` — `repunit_crew_admin_management_0053`
+- `20261201175928` — `repunit_crew_gym_catalog_0054`
+- `20261201180119` — `repunit_osm_gym_search_cache_0055`
+- `20261201181420` — `repunit_gym_city_only_0056`
+- `20261206165316` — `repunit_crew_member_identity_settings_0057`
+- `20261206165334` — `repunit_crew_member_identity_rls_0058`
+- `20261206165359` — `repunit_crew_member_identity_column_grants_0059`
+- `20261206181503` — `repunit_manual_crew_battle_invitations_0060`
+- `20261206181504` — `repunit_crew_battle_forfeit_0061`
+- `20261206181523` — `repunit_restrict_crew_battle_forfeit_0062`
+- `20261206183311` — `repunit_crew_battle_total_volume_0063`
+- `20261212225620` — `repunit_restore_self_reported_pr_logging_0064`
+- `20261213191354` — `seasonal_leaderboard_rpcs_0065`
+- `20261214171235` — `partial_season_total_0066`
+- `20261214174151` — `season_top_country_flags_0067`
+- `20261214175012` — `profile_country_selection_0068`
+- `20261216124050` — `friend_shared_tasks_0069`
+- `20261216185202` — `repunit_friend_contacts_and_qr_invites_0070`
+- `20261216193218` — `repunit_seasonal_gym_leaderboard_0071`
 
 The 0041–0043 files below are tracked in `drizzle/migrations/` and are already applied to the canonical project:
 
@@ -89,6 +109,18 @@ The 0041–0043 files below are tracked in `drizzle/migrations/` and are already
 - `drizzle/migrations/0049_push_settings_tables.sql`
 - `drizzle/migrations/0050_restore_missing_app_rpcs.sql`
 - `drizzle/migrations/0051_pause_ai_verifier_and_fix_lift_upload.sql`
+
+### Migration 0071 — applied and verified on 2026-12-16
+
+- `drizzle/migrations/0071_seasonal_gym_leaderboard.sql`
+
+This additive migration creates `get_season_top_gyms`. It ranks gyms by the sum of all eligible members' best verified seasonal Bench + Squat + Deadlift total (or the selected individual lift). Contributions are deduplicated per user per gym and come only from public Crews linked to that gym. Profiles opted out of public TOP are excluded from public gym scores. Each gym also returns its strongest eligible lifter's username, avatar and score for the BEST label. The function requires authentication; execution is revoked from PUBLIC and anon and granted only to authenticated. Applied to the canonical project as version `20261216193218`. Verified the RPC returns gym rows, and checked that anon cannot execute it while authenticated can.
+
+### Migration 0070 — applied and verified on 2026-12-16
+
+- `drizzle/migrations/0070_friend_contacts_and_qr_invites.sql`
+
+This additive migration creates one-time, 24-hour QR friend invites (only SHA-256 token hashes are stored) and a private contact-matching RPC. Contact matching compares only user-selected phone numbers against confirmed Supabase Auth phone numbers inside a SECURITY DEFINER function; raw contact numbers are not stored or returned; the RPC is limited to five lookups per account per day and 500 selected numbers per lookup. The live schema and required `pgcrypto` extension and `auth.users.phone` / `phone_confirmed_at` columns were checked before applying this migration. It was applied to the canonical project as version `20261216185202`. The QR create/accept flow and contact RPC were exercised inside a transaction and rolled back, so no test friendship, invite or usage row was retained.
 
 Migration `0044` repairs the live `friend_requests` table, challenge timestamps/source-lift reference, authenticated friend RPCs and challenge triggers. It deliberately leaves SPLIT visibility unchanged and does not modify the postponed AI verifier.
 

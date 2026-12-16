@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Crown, Dumbbell, Medal, Play, Shield, Trophy, Users } from "lucide-react";
+import { Crown, Dumbbell, Medal, Play, Shield, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarChip } from "@/components/avatar-chip";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ type CrewRow = {
   logo_url?: string | null;
   is_mine?: boolean;
 };
+type GymRow = { rank_position:number; gym_id:string; name:string; city:string; country:string; member_count:number; score:number; best_user_id:string|null; best_username:string|null; best_avatar_url:string|null; best_user_score:number|null };
 type Cursor = Record<string, string | number> | null;
 
 function topRpc<T>(name: string, args: Record<string, unknown>) {
@@ -85,8 +86,9 @@ function LeaderboardRow({
   const mine = currentUserId === row.user_id;
   return (
     <div
+      style={{ animationDelay: `${Math.min(Math.max(row.rank_position - 4, 0) * 24, 240)}ms` }}
       className={cn(
-        "grid grid-cols-[1.8rem_minmax(0,1fr)_2rem_2rem_auto] items-center gap-2 border-b border-border/70 px-2.5 py-3.5 transition-colors last:border-0 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_2.5rem_auto] sm:gap-3 sm:px-4",
+        "repunit-rank-enter grid grid-cols-[1.8rem_minmax(0,1fr)_2rem_2rem_auto] items-center gap-2 border-b border-border/70 px-2.5 py-3.5 transition-colors last:border-0 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_2.5rem_auto] sm:gap-3 sm:px-4",
         mine && "bg-primary/[0.07]",
         row.rank_position === 1 && "bg-gold/[0.045]",
       )}
@@ -112,7 +114,7 @@ function LeaderboardRow({
       ) : <span className="h-8 w-8" />}
       <div className="flex min-w-[3.4rem] items-baseline justify-end gap-1 text-right">
         <span className="font-stat text-xl leading-none tabular-nums sm:text-2xl">{Number(row.weight_kg).toLocaleString()}</span>
-        <span className="text-[9px] font-bold uppercase text-muted-foreground">kg</span>
+        <span className="text-[11px] font-bold uppercase text-muted-foreground">kg</span>
       </div>
     </div>
   );
@@ -129,8 +131,9 @@ function CrewLeaderboardRow({
     <Link
       to="/crews/$id"
       params={{ id: row.crew_id }}
+      style={{ animationDelay: `${Math.min(Math.max(row.rank_position - 4, 0) * 24, 240)}ms` }}
       className={cn(
-        "grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-3.5 transition-colors last:border-0 hover:bg-elevated/70 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4",
+        "repunit-rank-enter grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-3.5 transition-colors last:border-0 hover:bg-elevated/70 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4",
         currentUser && "bg-primary/[0.09]",
         row.rank_position === 1 && "bg-gold/[0.055]",
       )}
@@ -150,17 +153,17 @@ function CrewLeaderboardRow({
           )}
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-bold text-foreground">
+          <span className="block truncate text-base font-extrabold text-foreground sm:text-lg">
             {row.name}
-            {currentUser && <span className="ml-2 text-[9px] font-black uppercase tracking-wider text-primary">Your crew</span>}
+            {currentUser && <span className="ml-2 text-[11px] font-black uppercase tracking-wider text-primary">Your crew</span>}
           </span>
-          <span className="mt-0.5 block text-[10px] text-muted-foreground">{row.member_count} members</span>
+          <span className="mt-1 block text-xs font-semibold text-muted-foreground sm:text-sm">{row.member_count} members</span>
         </span>
       </span>
       <span className="hidden text-right text-xs text-muted-foreground sm:block">TOP 5 LIFTERS</span>
       <span className="text-right">
         <span className="font-stat text-2xl leading-none tabular-nums sm:text-3xl">{Math.round(Number(row.score)).toLocaleString()}</span>
-        <span className="ml-1 text-[10px] font-bold uppercase text-muted-foreground">kg</span>
+        <span className="ml-1 text-[11px] font-bold uppercase text-muted-foreground">kg</span>
       </span>
     </Link>
   );
@@ -179,32 +182,163 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
   if (!ordered.length) return null;
   return (
     <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]">
-      <div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">
+      <div className="grid grid-cols-3 items-end gap-3 px-3 pb-0 pt-7 sm:gap-5 sm:px-8">
         {ordered.map((row) => {
           const rank = row.rank_position as 1 | 2 | 3;
           const tone = podiumTone[rank];
           const mine = currentUserId === row.user_id;
           return (
-            <div key={row.user_id} className={cn("flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
-              <div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4", tone.border, tone.glow)}>
+            <div key={row.user_id} style={{ animationDelay: `${(4 - rank) * 100}ms` }} className={cn("repunit-podium-rise flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
+              <div className={cn("relative flex w-full min-h-[15rem] flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-2 pb-4 pt-5 sm:min-h-[17rem] sm:px-3 sm:pt-6", rank === 1 && "repunit-podium-champion", tone.border, tone.glow)}>
                 {rank === 1 && <Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold drop-shadow-[0_0_12px_hsl(var(--gold)/0.5)]" />}
-                <span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]", tone.text)}>{tone.label}</span>
+                <span className={cn("mb-3 text-[11px] font-extrabold uppercase tracking-[0.12em] sm:text-xs", tone.text)}>{tone.label}</span>
                 <Link to="/u/$username" params={{ username: row.username }} className="flex min-w-0 flex-col items-center">
                   <span className={cn("rounded-full p-0.5", rank === 1 ? "bg-gold/25 ring-2 ring-gold/50" : rank === 2 ? "bg-silver/20 ring-1 ring-silver/40" : "bg-bronze/20 ring-1 ring-bronze/40")}>
-                    <AvatarChip name={row.username} url={row.avatar_url} className={cn("rounded-full", rank === 1 ? "h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" : "h-11 w-11 sm:h-14 sm:w-14")} />
+                    <AvatarChip name={row.username} url={row.avatar_url} className={cn("rounded-full", rank === 1 ? "h-[4.5rem] w-[4.5rem] sm:h-20 sm:w-20" : "h-14 w-14 sm:h-16 sm:w-16")} />
                   </span>
-                  <span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">@{row.username}</span>
-                  {mine && <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-primary">YOU</span>}
+                  <span className="mt-2 w-full truncate text-xs font-extrabold text-foreground sm:text-sm">@{row.username}</span>
+                  {mine && <span className="mt-0.5 text-[11px] font-black uppercase tracking-wider text-primary">YOU</span>}
                 </Link>
-                <p className={cn("mt-1 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl", tone.text)}>{Number(row.weight_kg).toLocaleString()}</p>
-                <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG</span>
-                <div className="mt-3 flex w-full items-center justify-between">
-                  <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="Training" className="inline-flex h-8 w-8 items-center justify-center border border-border/80 text-muted-foreground transition hover:border-primary/50 hover:text-primary"><Dumbbell className="h-4 w-4" /></Link>
-                  <span className="flex h-7 min-w-7 items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>{countryFlag(row.country_code)}</span>
-                  {row.has_video && row.lift_id ? <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="PR video" title="PR video" className="inline-flex h-8 w-8 items-center justify-center border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90"><Play className="h-4 w-4 fill-current" /></Link> : <span className="h-8 w-8" />}
+                <p className={cn("mt-1 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl", tone.text)}>{Number(row.weight_kg).toLocaleString()}</p>
+                <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:text-xs">KG</span>
+                <div className="mt-3 flex w-full flex-col items-center gap-1 sm:flex-row sm:justify-center sm:gap-2">
+                  <span className="order-1 flex h-5 min-w-5 items-center justify-center text-sm sm:order-2 sm:h-7 sm:min-w-7 sm:text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>{countryFlag(row.country_code)}</span>
+                  <div className="order-2 flex items-center justify-center gap-1.5 sm:contents">
+                    <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="Training" className="order-1 inline-flex h-9 w-9 items-center justify-center border border-border/80 text-muted-foreground transition hover:border-primary/50 hover:text-primary sm:h-11 sm:w-11"><Dumbbell className="h-4 w-4 sm:h-5 sm:w-5" /></Link>
+                    {row.has_video && row.lift_id ? <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="Watch PR video" title="Watch video" className="order-3 inline-flex h-9 w-9 items-center justify-center border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90 sm:h-11 sm:w-11"><Play className="h-4 w-4 sm:h-5 sm:w-5 fill-current" /></Link> : <span className="order-3 h-9 w-9 sm:h-11 sm:w-11" />}
+                  </div>
                 </div>
               </div>
-              <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-12 text-gold" : rank === 2 ? "h-9 text-silver" : "h-7 text-bronze")}>{rank}</div>
+              <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-14 text-gold" : rank === 2 ? "h-11 text-silver" : "h-9 text-bronze")}>{rank}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="h-3 bg-gradient-to-b from-primary/10 to-transparent" />
+    </div>
+  );
+}
+
+function GymLeaderboardRow({ row }: { row: GymRow }) {
+  return (
+    <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_8rem_8rem] sm:px-4">
+      <span className={cn("font-stat text-2xl tabular-nums sm:text-3xl", rankTone(row.rank_position))}>
+        {String(row.rank_position).padStart(2, "0")}
+      </span>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-12 sm:w-12">
+          GYM
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-black text-foreground sm:text-base">{row.name}</span>
+          <span className="block truncate text-xs font-semibold text-muted-foreground sm:text-sm">
+            {row.city}, {row.country} · {row.member_count} members
+          </span>
+          {row.best_username ? (
+            <Link
+              to="/u/$username"
+              params={{ username: row.best_username }}
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-xs font-extrabold uppercase tracking-wider text-gold hover:underline sm:text-sm"
+            >
+              <AvatarChip name={row.best_username} url={row.best_avatar_url} className="h-5 w-5" />
+              <Crown className="h-3 w-3 shrink-0" />
+              BEST · @{row.best_username}
+            </Link>
+          ) : (
+            <span className="mt-1 block text-[11px] font-bold uppercase text-muted-foreground">
+              No ranked lifter yet
+            </span>
+          )}
+        </span>
+      </div>
+      <span className="hidden text-right text-xs text-muted-foreground sm:block">
+        {row.best_user_score != null
+          ? `${Math.round(Number(row.best_user_score)).toLocaleString()} KG BEST`
+          : "—"}
+      </span>
+      <span className="text-right">
+        <span className="font-stat text-2xl leading-none tabular-nums sm:text-3xl">
+          {Math.round(Number(row.score)).toLocaleString()}
+        </span>
+        <span className="ml-1 text-[11px] font-bold uppercase text-muted-foreground">kg</span>
+      </span>
+    </div>
+  );
+}
+
+function GymPodium({ rows }: { rows: GymRow[] }) {
+  const ordered = [2, 1, 3]
+    .map((rank) => rows.find((row) => row.rank_position === rank))
+    .filter((row): row is GymRow => Boolean(row));
+
+  if (!ordered.length) return null;
+
+  return (
+    <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]">
+      <div className="grid grid-cols-3 items-end gap-3 px-3 pb-0 pt-7 sm:gap-5 sm:px-8">
+        {ordered.map((row) => {
+          const rank = row.rank_position as 1 | 2 | 3;
+          const tone = podiumTone[rank];
+
+          return (
+            <div
+              key={row.gym_id}
+              className={cn(
+                "repunit-podium-rise flex min-w-0 flex-col items-center text-center",
+                rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11",
+              )}
+            >
+              <div
+                className={cn(
+                  "relative flex w-full min-h-[15rem] flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-2 pb-4 pt-5 sm:min-h-[17rem] sm:px-3 sm:pt-6",
+                  tone.border,
+                  tone.glow,
+                )}
+              >
+                {rank === 1 && (
+                  <Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold" />
+                )}
+                <span className={cn("mb-3 text-[11px] font-extrabold uppercase tracking-[0.12em] sm:text-xs", tone.text)}>
+                  {tone.label}
+                </span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-16 sm:w-16">
+                  GYM
+                </span>
+                <span className="mt-2 w-full truncate text-xs font-extrabold text-foreground sm:text-sm">
+                  {row.name}
+                </span>
+                <span className="mt-0.5 text-[11px] text-muted-foreground">
+                  {row.member_count} MEMBERS
+                </span>
+                <p className={cn(
+                  "mt-2 font-stat font-black leading-none tabular-nums",
+                  rank === 1 ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl",
+                  tone.text,
+                )}>
+                  {Math.round(Number(row.score)).toLocaleString()}
+                </p>
+                <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:text-xs">
+                  KG TOTAL
+                </span>
+                {row.best_username && (
+                  <Link
+                    to="/u/$username"
+                    params={{ username: row.best_username }}
+                    className="mt-2 max-w-full truncate text-[11px] font-black uppercase tracking-wider text-gold"
+                  >
+                    BEST · @{row.best_username}
+                  </Link>
+                )}
+              </div>
+              <div
+                className={cn(
+                  "flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none",
+                  tone.platform,
+                  rank === 1 ? "h-14 text-gold" : rank === 2 ? "h-11 text-silver" : "h-9 text-bronze",
+                )}
+              >
+                {rank}
+              </div>
             </div>
           );
         })}
@@ -219,26 +353,26 @@ function CrewPodium({ rows }: { rows: CrewRow[] }) {
   if (!ordered.length) return null;
   return (
     <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]">
-      <div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">
+      <div className="grid grid-cols-3 items-end gap-3 px-3 pb-0 pt-7 sm:gap-5 sm:px-8">
         {ordered.map((row) => {
           const rank = row.rank_position as 1 | 2 | 3;
           const tone = podiumTone[rank];
           return (
-            <div key={row.crew_id} className={cn("flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
-              <div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4", tone.border, tone.glow)}>
+            <div key={row.crew_id} style={{ animationDelay: `${(4 - rank) * 100}ms` }} className={cn("repunit-podium-rise flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
+              <div className={cn("relative flex w-full min-h-[15rem] flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-2 pb-4 pt-5 sm:min-h-[17rem] sm:px-3 sm:pt-6", tone.border, tone.glow)}>
                 {rank === 1 && <Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold drop-shadow-[0_0_12px_hsl(var(--gold)/0.5)]" />}
-                <span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]", tone.text)}>{tone.label}</span>
+                <span className={cn("mb-3 text-[11px] font-extrabold uppercase tracking-[0.12em] sm:text-xs", tone.text)}>{tone.label}</span>
                 <Link to="/crews/$id" params={{ id: row.crew_id }} className="flex w-full min-w-0 flex-col items-center">
-                  <span className={cn("flex items-center justify-center overflow-hidden rounded-2xl border bg-elevated", tone.border, rank === 1 ? "h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" : "h-11 w-11 sm:h-14 sm:w-14")} style={{ borderColor: row.accent_color ?? undefined }}>
+                  <span className={cn("flex items-center justify-center overflow-hidden rounded-2xl border bg-elevated", tone.border, rank === 1 ? "h-[4.5rem] w-[4.5rem] sm:h-20 sm:w-20" : "h-14 w-14 sm:h-16 sm:w-16")} style={{ borderColor: row.accent_color ?? undefined }}>
                     {row.logo_url ? <img src={row.logo_url} alt="" className="h-full w-full object-cover" /> : <span className="font-stat text-2xl font-black">{row.emblem || row.name.trim().charAt(0) || "C"}</span>}
                   </span>
-                  <span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">{row.name}</span>
+                  <span className="mt-2 w-full truncate text-xs font-extrabold text-foreground sm:text-sm">{row.name}</span>
                 </Link>
-                <p className={cn("mt-2 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl", tone.text)}>{Math.round(Number(row.score)).toLocaleString()}</p>
-                <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG TOTAL</span>
-                <span className="mt-2 text-[8px] font-semibold text-muted-foreground">{row.member_count} MEMBERS</span>
+                <p className={cn("mt-2 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl", tone.text)}>{Math.round(Number(row.score)).toLocaleString()}</p>
+                <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:text-xs">KG TOTAL</span>
+                <span className="mt-2 text-[11px] font-semibold text-muted-foreground">{row.member_count} MEMBERS</span>
               </div>
-              <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-12 text-gold" : rank === 2 ? "h-9 text-silver" : "h-7 text-bronze")}>{rank}</div>
+              <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-14 text-gold" : rank === 2 ? "h-11 text-silver" : "h-9 text-bronze")}>{rank}</div>
             </div>
           );
         })}
@@ -250,7 +384,7 @@ function CrewPodium({ rows }: { rows: CrewRow[] }) {
 
 export function SeasonalLeaderboard() {
   const season = useMemo(() => getSeasonWindow(), []);
-  const [tab, setTab] = useState<"lifters" | "crews">("lifters");
+  const [tab, setTab] = useState<"lifters" | "crews" | "gyms">("lifters");
   const [lift, setLift] = useState<Lift>("total");
   const { user } = useUser();
   const queryClient = useQueryClient();
@@ -284,7 +418,7 @@ export function SeasonalLeaderboard() {
           ...row,
           country_code: extra?.country_code ?? null,
           lift_id: extra?.video_lift_id ?? row.lift_id,
-          has_video: Boolean(extra?.video_lift_id),
+          has_video: extra ? Boolean(extra.video_lift_id) : Boolean(row.has_video),
         };
       });
     },
@@ -335,6 +469,18 @@ export function SeasonalLeaderboard() {
     },
   });
   const crewRows = crews.data ?? [];
+
+  const gyms = useQuery({
+    queryKey: ["season-top-gyms", lift, season.start, user?.id],
+    enabled: tab === "gyms" && !!user,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await topRpc<GymRow[]>("get_season_top_gyms", { _lift:lift, _season_start:season.start, _season_end:season.end, _limit:100 });
+      if (error) throw error;
+      return (data ?? []) as GymRow[];
+    },
+  });
+  const gymRows = gyms.data ?? [];
 
   const myRank = useQuery({
     queryKey: ["season-my-rank", lift, season.start, user?.id],
@@ -389,19 +535,8 @@ export function SeasonalLeaderboard() {
     }
   };
 
-  const tabs = (value: "lifters" | "crews", label: string, Icon: typeof Trophy) => (
-    <button
-      key={value}
-      type="button"
-      onClick={() => setTab(value)}
-      aria-pressed={tab === value}
-      className={cn(
-        "flex min-h-12 flex-1 items-center justify-center gap-2 border-b-2 px-4 text-xs font-black uppercase tracking-[0.16em] transition",
-        tab === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-      )}
-    >
-      <Icon className="h-4 w-4" />{label}
-    </button>
+  const tabs = (value: "lifters" | "crews" | "gyms", label: string) => (
+    <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={cn("flex min-h-14 flex-1 items-center justify-center border-b-2 px-2 text-sm font-black uppercase tracking-[0.2em] transition sm:min-h-16 sm:text-xl sm:tracking-[0.24em]", tab === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{label}</button>
   );
 
   const loadingRows = (
@@ -417,23 +552,24 @@ export function SeasonalLeaderboard() {
     </div>
   );
 
-  const currentRowsLoading = tab === "lifters" ? lifters.isLoading : crews.isLoading;
-  const currentRowsError = tab === "lifters" ? lifters.isError : crews.isError;
-  const empty = tab === "lifters" ? lifterRows.length === 0 : crewRows.length === 0;
+  const currentRowsLoading = tab === "lifters" ? lifters.isLoading : tab === "crews" ? crews.isLoading : gyms.isLoading;
+  const currentRowsError = tab === "lifters" ? lifters.isError : tab === "crews" ? crews.isError : gyms.isError;
+  const empty = tab === "lifters" ? lifterRows.length === 0 : tab === "crews" ? crewRows.length === 0 : gymRows.length === 0;
 
   return (
     <div className="space-y-6 pb-8">
       <header className="flex items-center justify-center border-b border-border pb-5 text-center">
-        <h1 className="font-stat text-5xl font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">LEADERBOARDS</h1>
+        <h1 className="font-stat text-[clamp(3rem,11vw,4.75rem)] font-black uppercase leading-[0.9] tracking-[-0.06em] sm:text-7xl">LEADERBOARDS</h1>
       </header>
 
       <div className="flex border-b border-border">
-        {tabs("lifters", "Lifters", Trophy)}
-        {tabs("crews", "Crews", Users)}
+        {tabs("lifters", "Lifters")}
+        {tabs("crews", "Crews")}
+        {tabs("gyms", "Gyms")}
       </div>
 
-      <div className="flex justify-end">
-        <div className="flex flex-wrap gap-1 border border-border bg-surface p-1">
+      <div className="grid w-full grid-cols-4 gap-1 border border-border bg-surface p-1.5">
+
           {(["total", "bench", "squat", "deadlift"] as const).map((value) => (
             <button
               key={value}
@@ -441,14 +577,13 @@ export function SeasonalLeaderboard() {
               aria-pressed={lift === value}
               onClick={() => setLift(value)}
               className={cn(
-                "min-h-9 px-3 text-[9px] font-black uppercase tracking-[0.12em] transition",
+                "min-h-12 w-full px-1 text-xs font-black uppercase tracking-[0.12em] transition sm:min-h-14 sm:text-base sm:tracking-[0.16em]",
                 lift === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-elevated hover:text-foreground",
               )}
             >
               {value}
             </button>
           ))}
-        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -456,21 +591,21 @@ export function SeasonalLeaderboard() {
           {!currentRowsLoading && !currentRowsError && !empty && !(tab === "crews" && !user) && (
             tab === "lifters"
               ? <LifterPodium rows={lifterRows.slice(0, 50)} currentUserId={user?.id} />
-              : <CrewPodium rows={crewRows} />
+              : tab === "crews" ? <CrewPodium rows={crewRows} /> : <GymPodium rows={gymRows} />
           )}
-          {tab === "lifters" ? null : (
-            <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface px-3 py-2.5 text-[8px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4">
-              <span>Rank</span><span>Crew</span><span className="hidden text-right sm:block">Scoring</span><span className="text-right">KG</span>
-            </div>
-          )}
+          {tab === "crews" ? (
+            <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface px-3 py-2.5 text-[11px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4"><span>Rank</span><span>Crew</span><span className="hidden text-right sm:block">Scoring</span><span className="text-right">KG</span></div>
+          ) : tab === "gyms" ? (
+            <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface px-3 py-2.5 text-[11px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_8rem_8rem] sm:px-4"><span>Rank</span><span>Gym / Best lifter</span><span className="hidden text-right sm:block">Best user</span><span className="text-right">KG TOTAL</span></div>
+          ) : null}
           {currentRowsLoading ? loadingRows : currentRowsError ? (
             <div className="p-8 text-center">
               <p className="text-sm font-semibold">Season rankings are temporarily unavailable.</p>
-              <Button variant="line" className="mt-4" onClick={() => void (tab === "lifters" ? lifters.refetch() : crews.refetch())}>Retry</Button>
+              <Button variant="line" className="mt-4" onClick={() => void (tab === "lifters" ? lifters.refetch() : tab === "crews" ? crews.refetch() : gyms.refetch())}>Retry</Button>
             </div>
-          ) : tab === "crews" && !user ? (
+          ) : tab !== "lifters" && !user ? (
             <div className="p-8 text-center">
-              <p className="text-sm font-semibold">Sign in to view Crew rankings.</p>
+              <p className="text-sm font-semibold">Sign in to view {tab === "crews" ? "Crew" : "Gym"} rankings.</p>
               <Button asChild variant="hero" className="mt-4"><Link to="/auth">Sign in</Link></Button>
             </div>
           ) : empty ? (
@@ -484,13 +619,13 @@ export function SeasonalLeaderboard() {
             <>
               {lifterRows.filter((row) => row.rank_position > 3).map((row) => <LeaderboardRow key={row.user_id} row={row} currentUserId={user?.id} />)}
               {lifters.hasNextPage && (
-                <button type="button" disabled={lifters.isFetchingNextPage} onClick={() => void lifters.fetchNextPage()} className="min-h-11 w-full border-t border-border text-[10px] font-black uppercase tracking-[0.16em] text-primary hover:bg-elevated disabled:opacity-50">
+                <button type="button" disabled={lifters.isFetchingNextPage} onClick={() => void lifters.fetchNextPage()} className="min-h-11 w-full border-t border-border text-[11px] font-black uppercase tracking-[0.16em] text-primary hover:bg-elevated disabled:opacity-50">
                   {lifters.isFetchingNextPage ? "Loading…" : "Load more competitors"}
                 </button>
               )}
             </>
           ) : (
-            crewRows.filter((row) => row.rank_position > 3).map((row) => <CrewLeaderboardRow key={row.crew_id} row={row} currentUser={Boolean(row.is_mine)} />)
+            tab === "crews" ? crewRows.filter((row) => row.rank_position > 3).map((row) => <CrewLeaderboardRow key={row.crew_id} row={row} currentUser={Boolean(row.is_mine)} />) : gymRows.filter((row) => row.rank_position > 3).map((row) => <GymLeaderboardRow key={row.gym_id} row={row} />)
           )}
         </section>
 
@@ -498,11 +633,11 @@ export function SeasonalLeaderboard() {
 
           {tab === "lifters" && user && (
             <section className="border border-border bg-card p-5">
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">Your season</p>
+              <p className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Your season</p>
               <div className="mt-3 flex items-end justify-between gap-3">
                 <div>
                   <p className="font-stat text-5xl leading-none">{myRank.data?.rank ? `#${myRank.data.rank}` : "—"}</p>
-                  <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Current position</p>
+                  <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Current position</p>
                 </div>
                 <Medal className="mb-1 h-7 w-7 text-muted-foreground" />
               </div>
@@ -512,11 +647,9 @@ export function SeasonalLeaderboard() {
           )}
 
           {tab === "crews" && (
-            <section className="border border-border bg-card p-5">
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">Crew competition</p>
-              <div className="mt-3 flex items-center gap-3"><Shield className="h-7 w-7 text-primary" /><p className="text-xs leading-relaxed text-muted-foreground">The five strongest eligible members contribute to their Crew's seasonal total.</p></div>
-            </section>
+            <section className="border border-border bg-card p-5"><p className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Crew competition</p><div className="mt-3 flex items-center gap-3"><Shield className="h-7 w-7 text-primary" /><p className="text-xs leading-relaxed text-muted-foreground">The five strongest eligible members contribute to their Crew's seasonal total.</p></div></section>
           )}
+          {tab === "gyms" && <section className="border border-border bg-card p-5"><p className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Gym competition</p><p className="mt-3 text-xs leading-relaxed text-muted-foreground">Every eligible member of a public Crew linked to the gym contributes their verified seasonal strength. BEST marks the strongest individual lifter in that gym.</p></section>}
 
           {tab === "lifters" && user && (
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 border border-border bg-card px-4 py-3">

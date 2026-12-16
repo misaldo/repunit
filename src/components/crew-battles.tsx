@@ -68,31 +68,39 @@ async function scoreBattleLegacy(battle: Battle) {
 export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnly = false }: { crewId: string; userId: string; isAdmin: boolean; focusBattleId?: string; historyOnly?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [now, setNow] = useState(Date.now());
-  const [opponent, setOpponent] = useState(() => new URLSearchParams(window.location.search).get("selectedCrew") ?? "");
+  const [now, setNow] = useState(0);
+  const [opponent, setOpponent] = useState("");
   const [category, setCategory] = useState<Category>("bench");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    setNow(Date.now());
+    const selectedCrew = new URLSearchParams(window.location.search).get("selectedCrew");
+    if (selectedCrew) setOpponent(selectedCrew);
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["crew-battles", crewId, userId],
+    queryKey: ["crew-battles", crewId, userId, focusBattleId ?? null],
     refetchInterval: 15000,
     queryFn: async () => {
-      // eslint-disable-next-line prefer-const
-      let { data: battles, error } = await (supabase as any).from("crew_battles")
-        .select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start")
-        .or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`)
-        .eq("is_weekly", false)
-        .order("starts_at", { ascending: false }).limit(20);
-      if (error) throw error;
+      const fetchBattles = () => {
+        let query = (supabase as any).from("crew_battles")
+          .select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start")
+          .or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`)
+          .order("starts_at", { ascending: false }).limit(20);
+        if (focusBattleId) query = query.eq("id", focusBattleId);
+        else query = query.eq("is_weekly", false);
+        return query;
+      };
+      const initial = await fetchBattles();
+      let battles = initial.data;
+      if (initial.error) throw initial.error;
       const expired = (battles ?? []).filter((b:Battle)=>!["pending","cancelled","completed"].includes(b.status)&&Date.now()>=new Date(b.ends_at).getTime());
       if (expired.length) {
         await Promise.all(expired.map((b:Battle)=>(supabase as any).rpc("complete_crew_battle",{_battle:b.id})));
-        const refreshed = await (supabase as any).from("crew_battles").select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start").or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`).eq("is_weekly",false).order("starts_at",{ascending:false}).limit(20);
+        const refreshed = await fetchBattles();
         if (refreshed.error) throw refreshed.error;
         battles = refreshed.data;
       }
