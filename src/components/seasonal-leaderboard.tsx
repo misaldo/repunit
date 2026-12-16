@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Crown, Dumbbell, Medal, Play, Shield, Trophy, Users } from "lucide-react";
+import { Crown, Dumbbell, Medal, Play, Shield, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarChip } from "@/components/avatar-chip";
 import { Button } from "@/components/ui/button";
@@ -220,7 +220,7 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
 function GymLeaderboardRow({ row }: { row: GymRow }) {
   return <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_8rem_8rem] sm:px-4">
     <span className={cn("font-stat text-2xl tabular-nums sm:text-3xl", rankTone(row.rank_position))}>{String(row.rank_position).padStart(2,"0")}</span>
-    <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-12 sm:w-12">GYM</span><span className="min-w-0"><span className="block truncate text-sm font-black text-foreground sm:text-base">{row.name}</span><span className="block truncate text-[10px] text-muted-foreground">{row.city}, {row.country} · {row.member_count} members</span>{row.best_username ? <Link to="/u/$username" params={{username:row.best_username}} className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-[10px] font-black uppercase tracking-wider text-gold hover:underline"><Crown className="h-3 w-3 shrink-0"/> BEST · @{row.best_username}</Link> : <span className="mt-1 block text-[9px] font-bold uppercase text-muted-foreground">No ranked lifter yet</span>}</span></div>
+    <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-12 sm:w-12">GYM</span><span className="min-w-0"><span className="block truncate text-sm font-black text-foreground sm:text-base">{row.name}</span><span className="block truncate text-[10px] text-muted-foreground">{row.city}, {row.country} · {row.member_count} members</span>{row.best_username ? <Link to="/u/$username" params={{username:row.best_username}} className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-[10px] font-black uppercase tracking-wider text-gold hover:underline"><AvatarChip name={row.best_username} url={row.best_avatar_url} className="h-5 w-5"/> <Crown className="h-3 w-3 shrink-0"/> BEST · @{row.best_username}</Link> : <span className="mt-1 block text-[9px] font-bold uppercase text-muted-foreground">No ranked lifter yet</span>}</span></div>
     <span className="hidden text-right text-xs text-muted-foreground sm:block">{row.best_user_score != null ? Math.round(Number(row.best_user_score)).toLocaleString()+" KG BEST" : "—"}</span><span className="text-right"><span className="font-stat text-2xl leading-none tabular-nums sm:text-3xl">{Math.round(Number(row.score)).toLocaleString()}</span><span className="ml-1 text-[10px] font-bold uppercase text-muted-foreground">kg</span></span>
   </div>;
 }
