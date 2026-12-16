@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PageShell } from "@/components/app-shell";
 import { CrewBattles } from "@/components/crew-battles";
@@ -9,7 +10,10 @@ import { Button } from "@/components/ui/button";
 export const Route=createFileRoute("/_authenticated/battles/")({head:()=>({meta:[{title:"Battles — REPUNIT"},{name:"description",content:"Weekly crew battles and rival challenges."}]}),component:Battles});
 function Battles(){
  const {user}=Route.useRouteContext();
- const historyOnly = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("history") === "1";
+ const [historyOnly, setHistoryOnly] = useState(false);
+ useEffect(() => {
+  setHistoryOnly(new URLSearchParams(window.location.search).get("history") === "1");
+ }, []);
  const {data:crews=[],isLoading,isError,refetch}=useQuery({queryKey:["battle-crews",user.id],queryFn:async()=>{
   const {data:members,error}=await (supabase as any).from("crew_members").select("crew_id,role").eq("user_id",user.id);
   if(error)throw error;
