@@ -286,7 +286,7 @@ export function SeasonalLeaderboard() {
           ...row,
           country_code: extra?.country_code ?? null,
           lift_id: extra?.video_lift_id ?? row.lift_id,
-          has_video: Boolean(extra?.video_lift_id),
+          has_video: extra ? Boolean(extra.video_lift_id) : Boolean(row.has_video),
         };
       });
     },

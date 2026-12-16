@@ -82,7 +82,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
   }, []);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["crew-battles", crewId, userId],
+    queryKey: ["crew-battles", crewId, userId, focusBattleId ?? null],
     refetchInterval: 15000,
     queryFn: async () => {
       const fetchBattles = () => {
@@ -90,7 +90,8 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
           .select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start")
           .or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`)
           .order("starts_at", { ascending: false }).limit(20);
-        if (!focusBattleId) query = query.eq("is_weekly", false);
+        if (focusBattleId) query = query.eq("id", focusBattleId);
+        else query = query.eq("is_weekly", false);
         return query;
       };
       let { data: battles, error } = await fetchBattles();
