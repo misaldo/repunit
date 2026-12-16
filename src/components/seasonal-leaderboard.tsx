@@ -402,7 +402,7 @@ export function SeasonalLeaderboard() {
         tab === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
       )}
     >
-      <Icon className="h-4 w-4" />{label}
+      <Icon className="h-5 w-5" />{label}
     </button>
   );
 
@@ -426,7 +426,7 @@ export function SeasonalLeaderboard() {
   return (
     <div className="space-y-6 pb-8">
       <header className="flex items-center justify-center border-b border-border pb-5 text-center">
-        <h1 className="font-stat text-5xl font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">TOP</h1>
+        <h1 className="font-stat text-5xl font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">LEADERBOARDS</h1>
       </header>
 
       <div className="flex border-b border-border">
@@ -434,8 +434,8 @@ export function SeasonalLeaderboard() {
         {tabs("crews", "Crews", Users)}
       </div>
 
-      <div className="flex justify-end">
-        <div className="flex flex-wrap gap-1 border border-border bg-surface p-1">
+      <div className="grid w-full grid-cols-4 gap-1 border border-border bg-surface p-1.5">
+
           {(["total", "bench", "squat", "deadlift"] as const).map((value) => (
             <button
               key={value}
@@ -443,7 +443,7 @@ export function SeasonalLeaderboard() {
               aria-pressed={lift === value}
               onClick={() => setLift(value)}
               className={cn(
-                "min-h-9 px-3 text-[9px] font-black uppercase tracking-[0.12em] transition",
+                "min-h-12 w-full px-1 text-[11px] font-black uppercase tracking-[0.08em] transition sm:min-h-14 sm:text-sm",
                 lift === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-elevated hover:text-foreground",
               )}
             >
