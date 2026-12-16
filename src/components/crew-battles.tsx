@@ -94,8 +94,9 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
         else query = query.eq("is_weekly", false);
         return query;
       };
-      let { data: battles, error } = await fetchBattles();
-      if (error) throw error;
+      const initial = await fetchBattles();
+      let battles = initial.data;
+      if (initial.error) throw initial.error;
       const expired = (battles ?? []).filter((b:Battle)=>!["pending","cancelled","completed"].includes(b.status)&&Date.now()>=new Date(b.ends_at).getTime());
       if (expired.length) {
         await Promise.all(expired.map((b:Battle)=>(supabase as any).rpc("complete_crew_battle",{_battle:b.id})));
