@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -5,9 +6,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Space Grotesk", ui-sans-serif, sans-serif;
-  --font-stat: "Big Shoulders Display", "Space Grotesk", sans-serif;
+  --font-sans: "Baloo 2", ui-rounded, system-ui, sans-serif;
+  --font-heading: "Baloo 2", ui-rounded, system-ui, sans-serif;
+  --font-stat: "Baloo 2", ui-rounded, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -201,7 +202,7 @@
 .hero-mark-letter {
   color: transparent;
   -webkit-text-stroke: 2px rgba(255,255,255,.16);
-  font: 900 clamp(190px, 30vw, 390px)/.8 "Space Grotesk", sans-serif;
+  font: 800 clamp(190px, 30vw, 390px)/.8 var(--font-heading);
   letter-spacing: -.12em;
   transform: translateX(-.06em);
 }
