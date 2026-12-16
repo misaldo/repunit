@@ -71,9 +71,9 @@ function PeoplePage() {
         .select("requester_id,recipient_id").eq("status", "accepted")
         .or(`requester_id.eq.${user!.id},recipient_id.eq.${user!.id}`);
       if (error) throw error;
-      const friendIds = [...new Set((links ?? []).map((link: any) =>
+      const friendIds = Array.from(new Set<string>((links ?? []).map((link: { requester_id: string; recipient_id: string }) =>
         link.requester_id === user!.id ? link.recipient_id : link.requester_id
-      ))];
+      )));
       if (!friendIds.length) return [] as Friend[];
       const { data: profiles, error: profilesError } = await supabase.from("profiles")
         .select("id,username,display_name,avatar_url").in("id", friendIds).order("username");
