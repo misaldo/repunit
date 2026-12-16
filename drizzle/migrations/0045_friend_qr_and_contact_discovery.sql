@@ -54,6 +54,9 @@ begin
   where token = _token and expires_at > now();
   if owner is null then raise exception 'This friend QR code has expired'; end if;
   if owner = me then raise exception 'This is your own QR code'; end if;
+  if public.are_friends(me, owner) then
+    return jsonb_build_object('friend_id', owner, 'already_friends', true);
+  end if;
 
   select id into request_id
   from public.friend_requests
@@ -93,7 +96,7 @@ set search_path = public, auth
 as $$
   with input_numbers as (
     select distinct regexp_replace(value, '[^0-9]', '', 'g') as phone
-    from unnest(coalesce(_phones, array[]::text[])) as value
+    from unnest(coalesce(_phones, array[]::text[])) as contacts(value)
     where value is not null and length(regexp_replace(value, '[^0-9]', '', 'g')) >= 7
   )
   select p.id, p.username, p.display_name, p.avatar_url
