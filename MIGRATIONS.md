@@ -94,6 +94,7 @@ The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
 - `20261214175012` — `profile_country_selection_0068`
 - `20261216124050` — `friend_shared_tasks_0069`
 - `20261216185202` — `repunit_friend_contacts_and_qr_invites_0070`
+- `20261216193218` — `repunit_seasonal_gym_leaderboard_0071`
 
 The 0041–0043 files below are tracked in `drizzle/migrations/` and are already applied to the canonical project:
 
@@ -108,6 +109,12 @@ The 0041–0043 files below are tracked in `drizzle/migrations/` and are already
 - `drizzle/migrations/0049_push_settings_tables.sql`
 - `drizzle/migrations/0050_restore_missing_app_rpcs.sql`
 - `drizzle/migrations/0051_pause_ai_verifier_and_fix_lift_upload.sql`
+
+### Migration 0071 — applied and verified on 2026-12-16
+
+- `drizzle/migrations/0071_seasonal_gym_leaderboard.sql`
+
+This additive migration creates `get_season_top_gyms`. It ranks gyms by the sum of all eligible members' best verified seasonal Bench + Squat + Deadlift total (or the selected individual lift). Contributions are deduplicated per user per gym and come only from public Crews linked to that gym. Profiles opted out of public TOP are excluded from public gym scores. Each gym also returns its strongest eligible lifter's username, avatar and score for the BEST label. The function requires authentication; execution is revoked from PUBLIC and anon and granted only to authenticated. Applied to the canonical project as version `20261216193218`. Verified the RPC returns gym rows, and checked that anon cannot execute it while authenticated can.
 
 ### Migration 0070 — applied and verified on 2026-12-16
 
