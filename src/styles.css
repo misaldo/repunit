@@ -115,12 +115,14 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-weight: 600;
     -webkit-font-smoothing: auto;
     text-rendering: optimizeLegibility;
   }
   body::before, body::after { content: none; display: none; }
   h1, h2, h3, h4 {
     font-family: var(--font-heading);
+    font-weight: 800;
     letter-spacing: -0.02em;
   }
 }
