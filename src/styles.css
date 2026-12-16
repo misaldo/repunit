@@ -115,7 +115,8 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
+    -webkit-font-smoothing: auto;
+    text-rendering: optimizeLegibility;
   }
   body::before, body::after { content: none; display: none; }
   h1, h2, h3, h4 {
@@ -429,7 +430,7 @@
 @keyframes repunit-podium-rise {
   from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.965); }
   72% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.008); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes repunit-champion-sheen {
   from { transform: translateX(-135%) skewX(-14deg); opacity: 0; }
@@ -438,7 +439,7 @@
 }
 @keyframes repunit-rank-arrive {
   from { opacity: 0; transform: translateY(9px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 .repunit-podium-rise { animation: repunit-podium-rise .62s cubic-bezier(.2,.8,.2,1) both; }
 .repunit-podium-champion { isolation: isolate; }
