@@ -93,6 +93,7 @@ The canonical project `kqezgcwfqfntazucbbzt` currently records these migrations:
 - `20261214174151` — `season_top_country_flags_0067`
 - `20261214175012` — `profile_country_selection_0068`
 - `20261216124050` — `friend_shared_tasks_0069`
+- `20261216185202` — `repunit_friend_contacts_and_qr_invites_0070`
 
 The 0041–0043 files below are tracked in `drizzle/migrations/` and are already applied to the canonical project:
 
@@ -108,11 +109,11 @@ The 0041–0043 files below are tracked in `drizzle/migrations/` and are already
 - `drizzle/migrations/0050_restore_missing_app_rpcs.sql`
 - `drizzle/migrations/0051_pause_ai_verifier_and_fix_lift_upload.sql`
 
-### QA-only pending migration 0070 (not yet applied to Supabase)
+### Migration 0070 — applied and verified on 2026-12-16
 
 - `drizzle/migrations/0070_friend_contacts_and_qr_invites.sql`
 
-This additive migration creates one-time, 24-hour QR friend invites (only SHA-256 token hashes are stored) and a private contact-matching RPC. Contact matching compares only user-selected phone numbers against confirmed Supabase Auth phone numbers inside a SECURITY DEFINER function; raw contact numbers are not stored or returned; the RPC is limited to five lookups per account per day and 500 selected numbers per lookup. The live schema and required `pgcrypto` extension and `auth.users.phone` / `phone_confirmed_at` columns were checked on 2026-12-16. Migration 0070 is pending and must be applied only after backup and review; it has not been applied to the live database.
+This additive migration creates one-time, 24-hour QR friend invites (only SHA-256 token hashes are stored) and a private contact-matching RPC. Contact matching compares only user-selected phone numbers against confirmed Supabase Auth phone numbers inside a SECURITY DEFINER function; raw contact numbers are not stored or returned; the RPC is limited to five lookups per account per day and 500 selected numbers per lookup. The live schema and required `pgcrypto` extension and `auth.users.phone` / `phone_confirmed_at` columns were checked before applying this migration. It was applied to the canonical project as version `20261216185202`. The QR create/accept flow and contact RPC were exercised inside a transaction and rolled back, so no test friendship, invite or usage row was retained.
 
 Migration `0044` repairs the live `friend_requests` table, challenge timestamps/source-lift reference, authenticated friend RPCs and challenge triggers. It deliberately leaves SPLIT visibility unchanged and does not modify the postponed AI verifier.
 
