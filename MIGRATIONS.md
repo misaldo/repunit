@@ -90,6 +90,12 @@ The 0041–0043 files below are tracked in `drizzle/migrations/` and are already
 - `drizzle/migrations/0050_restore_missing_app_rpcs.sql`
 - `drizzle/migrations/0051_pause_ai_verifier_and_fix_lift_upload.sql`
 
+### QA-only pending migration 0052 (not yet applied to Supabase)
+
+- `drizzle/migrations/0052_friend_contacts_and_qr_invites.sql`
+
+This additive migration creates one-time, 24-hour QR friend invites (only SHA-256 token hashes are stored) and a private contact-matching RPC. Contact matching compares selected phone numbers against Supabase Auth phone values inside a SECURITY DEFINER function; raw contact numbers are not stored or returned. It excludes users who opted out of TOP. Apply only after backing up and verifying the live schema, using the safe procedure below. Do not mark it as applied until the SQL Editor reports success.
+
 Migration `0044` repairs the live `friend_requests` table, challenge timestamps/source-lift reference, authenticated friend RPCs and challenge triggers. It deliberately leaves SPLIT visibility unchanged and does not modify the postponed AI verifier.
 
 Migration `0045` revokes direct client execution from trigger-only functions and limits authentication-required RPCs to signed-in users. Migration `0046` applies private-Crew row-level security and makes the legacy leaderboard RPC use caller privileges. Migration `0047` limits public lift reads to verified lifts and private video reads to owners, verified lifts, and moderators/admins. Migration `0048` consolidates lift read access into one policy. Migration `0049` restores the notification-preference and push-subscription tables used by Settings. Migration `0050` restores the Crew leaderboard and streak-maintenance RPCs used by the current app. Migration `0051` pauses the external AI worker triggers, forces new lifts to remain `PENDING`, and repairs the owner video-replacement workflow. New lifts are therefore NOT VERIFIED and cannot enter rankings until verification is re-enabled. The global TOP and invite-preview RPCs remain public by design.
