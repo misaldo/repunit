@@ -55,17 +55,15 @@ export function DesktopSidebar() {
 }
 
 export function MobileNav() {
-  const item = "relative flex h-full min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-2 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground transition-colors active:scale-[0.98]";
-  const active = { className: "!bg-primary/10 !text-primary" };
-  return <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-    <div className="mx-auto flex h-[76px] max-w-xl items-center justify-between gap-1 px-2">
-      <Link to="/leaderboards" className={item} activeProps={active}><Trophy className="h-5 w-5"/><span>TOP</span></Link>
-      <Link to="/battles" className={item} activeProps={active}><Swords className="h-5 w-5"/><span>BATTLES</span></Link>
-      <Link to="/records/new" aria-label="Add a lift" className="relative -mt-5 flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center rounded-xl border-4 border-background bg-primary text-primary-foreground shadow-none transition-colors hover:bg-primary/90 active:scale-[0.98]">
-        <Plus className="h-7 w-7"/><span className="text-[9px] font-black uppercase tracking-wider">Add</span>
-      </Link>
-      <Link to="/crews" className={item} activeProps={active}><Users className="h-5 w-5"/><span>CREW</span></Link>
-      <Link to="/workouts" className={item} activeProps={active}><Dumbbell className="h-5 w-5"/><span>SPLIT</span></Link>
+  const item = "relative flex h-[68px] min-w-0 flex-1 items-center justify-center rounded-full text-foreground/90 transition-all duration-200 active:scale-95 [&_svg]:h-8 [&_svg]:w-8 [&_svg]:stroke-[2.6]";
+  const active = { className: "!bg-[#080808] !text-primary shadow-[inset_0_1px_5px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,255,255,0.05)]" };
+  return <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2 lg:hidden">
+    <div className="mx-auto flex h-[84px] max-w-xl items-center gap-1 rounded-full border border-white/15 bg-[linear-gradient(180deg,rgba(48,48,50,0.97),rgba(22,22,23,0.98))] p-[7px] shadow-[0_8px_32px_rgba(0,0,0,0.48),inset_0_1px_1px_rgba(255,255,255,0.18)] ring-1 ring-black/70 backdrop-blur-2xl">
+      <Link to="/leaderboards" aria-label="TOP" title="TOP" className={item} activeProps={active}><Trophy fill="currentColor" /></Link>
+      <Link to="/battles" aria-label="BATTLES" title="BATTLES" className={item} activeProps={active}><Swords fill="currentColor" /></Link>
+      <Link to="/records/new" aria-label="Add a lift" title="Add" className={item} activeProps={active}><Plus strokeWidth={3} /></Link>
+      <Link to="/crews" aria-label="CREW" title="CREW" className={item} activeProps={active}><Users fill="currentColor" /></Link>
+      <Link to="/workouts" aria-label="SPLIT" title="SPLIT" className={item} activeProps={active}><Dumbbell /></Link>
     </div>
   </nav>;
 }
