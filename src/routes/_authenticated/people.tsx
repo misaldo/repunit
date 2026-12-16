@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
 import { toast } from "sonner";
 import { EXERCISES } from "@/lib/lifts";
+import { FriendNetworkPanel } from "@/components/friend-network-panel";
 
 export const Route = createFileRoute("/_authenticated/people")({
   head: () => ({ meta: [{ title: "Find lifters — REPUNIT" }, { name: "description", content: "Discover lifters and grow your REPUNIT community." }] }),
@@ -171,6 +172,7 @@ function PeoplePage() {
 
   return (
     <PageShell>
+      <FriendNetworkPanel userId={user!.id}>
       <div className="mx-auto max-w-3xl">
         <p className="eyebrow">YOUR PEOPLE</p>
         <div className="mt-2 flex items-center gap-3">
@@ -255,6 +257,7 @@ function PeoplePage() {
             })}
           </div>}
       </div>
+      </FriendNetworkPanel>
     </PageShell>
   );
 }
