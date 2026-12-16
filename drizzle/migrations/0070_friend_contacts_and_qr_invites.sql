@@ -21,6 +21,16 @@ create index if not exists friend_qr_invites_owner_active_idx
 alter table public.friend_qr_invites enable row level security;
 revoke all on public.friend_qr_invites from public, anon, authenticated;
 
+create table if not exists public.friend_contact_match_usage (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  window_start date not null default current_date,
+  request_count integer not null default 0 check (request_count between 0 and 5),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.friend_contact_match_usage enable row level security;
+revoke all on public.friend_contact_match_usage from public, anon, authenticated;
+
 create or replace function public.create_friend_qr_invite()
 returns text
 language plpgsql
@@ -111,15 +121,27 @@ returns table (
   avatar_url text
 )
 language plpgsql
-stable
 security definer
 set search_path = ''
-as $$
+as $
+declare
+  me uuid := auth.uid();
+  daily_count integer;
 begin
-  if auth.uid() is null then raise exception 'Sign in to match contacts'; end if;
+  if me is null then raise exception 'Sign in to match contacts'; end if;
   if coalesce(cardinality(_phones), 0) > 500 then
     raise exception 'Select no more than 500 contacts at a time';
   end if;
+
+  insert into public.friend_contact_match_usage(user_id, window_start, request_count, updated_at)
+  values (me, current_date, 1, now())
+  on conflict (user_id) do update
+    set window_start = case when public.friend_contact_match_usage.window_start < current_date then current_date else public.friend_contact_match_usage.window_start end,
+        request_count = case when public.friend_contact_match_usage.window_start < current_date then 1 else public.friend_contact_match_usage.request_count + 1 end,
+        updated_at = now()
+  returning request_count into daily_count;
+
+  if daily_count > 5 then raise exception 'Contact matching limit reached. Try again tomorrow.'; end if;
 
   return query
   with selected_numbers as (
