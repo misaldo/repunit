@@ -8,15 +8,17 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/crews/choose-rival")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    ownCrewId: typeof search["ownCrewId"] === "string" ? search["ownCrewId"] : "",
+    returnTo: typeof search["returnTo"] === "string" ? search["returnTo"] : "/battles",
+  }),
   head: () => ({ meta: [{ title: "Choose a Crew — REPUNIT" }] }),
   component: ChooseRivalCrew,
 });
 
 function ChooseRivalCrew() {
   const { user } = Route.useRouteContext();
-  const params = new URLSearchParams(window.location.search);
-  const ownCrewId = params.get("ownCrewId") ?? "";
-  const requestedReturnTo = params.get("returnTo") ?? "/battles";
+  const { ownCrewId, returnTo: requestedReturnTo } = Route.useSearch();
   const returnTo = requestedReturnTo.startsWith("/") && !requestedReturnTo.startsWith("//")
     ? requestedReturnTo
     : "/battles";
@@ -69,7 +71,6 @@ function ChooseRivalCrew() {
             {filtered.map((crew: any) => <button key={crew.id} type="button" onClick={() => selectCrew(crew.id)} className="flex w-full items-center gap-3 py-4 text-left transition hover:text-primary">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card">{crew.logo_url ? <img src={crew.logo_url} alt="" className="h-full w-full object-cover" /> : <Users className="h-5 w-5 text-muted-foreground" />}</div>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-black uppercase">{crew.name}</span><span className="mt-0.5 block truncate text-xs text-muted-foreground">{crew.description || "REPUNIT Crew"}</span></span>
-              <span className="text-xs font-black uppercase tracking-wider text-primary">Choose</span>
             </button>)}
           </div>
           : <div className="rounded-xl border border-dashed border-border p-6 text-center"><Users className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-2 text-sm font-semibold">{search ? "No Crews match your search." : "No rival Crews available."}</p></div>}

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Users, UserPlus, UserCheck, Rss, Dumbbell, CalendarDays, Swords } from "lucide-react";
+import { Users, UserPlus, UserCheck, Rss, Dumbbell, CalendarDays, Swords, Settings, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { AvatarChip } from "@/components/avatar-chip";
 import { StatusBadge } from "@/components/status-badge";
 import { useUser } from "@/hooks/use-session";
 import { EXERCISES, exerciseLabel } from "@/lib/lifts";
+import { LiftVideoDialog } from "@/components/lift-video-dialog";
 
 export const Route = createFileRoute("/u/$username")({
   head: ({ params }) => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: `@${params.username} — REPUNIT` }, { name: "description", content: `Lifting records and training activity of @${params.username}.` }, { property: "og:title", content: `@${params.username} on REPUNIT` }, { property: "og:description", content: "Personal records, community and training activity." }] }),
@@ -27,6 +28,7 @@ function Profile() {
   const [challengeBusy, setChallengeBusy] = useState(false);
   const [challengeExercise, setChallengeExercise] = useState("bench");
   const [challengeWeight, setChallengeWeight] = useState("100");
+  const [activeVideoLiftId, setActiveVideoLiftId] = useState<string | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["public-profile", username],
@@ -225,9 +227,11 @@ function Profile() {
   if (!data) return <PageShell><p>Lifter not found.</p></PageShell>;
   const { p, lifts, posts } = data;
   const isOwnProfile = user?.id === p.id;
+  const featuredVideoLift = lifts.find((lift: any) => Boolean(lift.video_path) && lift.status !== "REJECTED");
 
   return (
     <PageShell>
+      {isOwnProfile && <div className="mb-3 flex justify-end"><Button asChild variant="line" size="icon" aria-label="Settings" title="Settings"><Link to="/settings"><Settings className="h-5 w-5" /></Link></Button></div>}
       <section className="profile-theme profile-theme-default rounded-2xl border border-border bg-card p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-4">
           <AvatarChip name={p.username} url={p.avatar_url} className="h-20 w-20 text-xl" />
@@ -238,13 +242,9 @@ function Profile() {
           <div className="flex flex-wrap gap-2">
           {isOwnProfile ? (
             <>
-              <Button asChild variant="line"><Link to="/settings">Edit profile</Link></Button>
             </>
           ) : user ? (
             <>
-              <Button variant={social?.isFollowing ? "line" : "hero"} onClick={() => void toggleFollow()} disabled={busy || !social}>
-                {social?.isFollowing ? <><UserCheck className="mr-2 h-4 w-4" />Following</> : <><UserPlus className="mr-2 h-4 w-4" />Follow</>}
-              </Button>
               {social?.isFriend ? <Button variant="line" disabled={friendBusy} onClick={() => void removeFriend()}><Users className="mr-2 h-4 w-4"/>Remove friend</Button>
                 : social?.incomingRequestId ? <><Button variant="hero" disabled={friendBusy} onClick={() => void respondFriendRequest(true)}>Accept request</Button><Button variant="line" disabled={friendBusy} onClick={() => void respondFriendRequest(false)}>Ignore</Button></>
                 : social?.outgoingRequestId ? <Button variant="line" disabled>Request sent</Button>
@@ -253,7 +253,6 @@ function Profile() {
           ) : (
             <Button asChild variant="hero"><Link to="/auth">Sign in to connect</Link></Button>
           )}
-          {workoutPlans.length > 0 && <Button asChild variant="line"><a href="#training-split"><Dumbbell className="mr-2 h-4 w-4" />View SPLIT</a></Button>}
           {!isOwnProfile && user && social?.isFriend && <Button variant="hero" onClick={() => setChallengeOpen(v => !v)}><Swords className="mr-2 h-4 w-4"/>Challenge</Button>}
           </div>
         </div>
@@ -273,7 +272,11 @@ function Profile() {
         </div>
       </section>
 
-      
+      <div className={`mt-4 grid gap-3 ${featuredVideoLift ? "sm:grid-cols-2" : "grid-cols-1"}`}>
+        {featuredVideoLift && <Button type="button" variant="hero" className="h-14 w-full justify-center gap-3 rounded-xl text-sm font-extrabold tracking-[0.12em] sm:h-16 sm:text-base" onClick={() => setActiveVideoLiftId(featuredVideoLift.id)}><Video className="h-5 w-5" />WATCH VIDEO</Button>}
+        <Button asChild variant="line" className="h-14 w-full justify-center gap-3 rounded-xl text-sm font-extrabold tracking-[0.12em] sm:h-16 sm:text-base"><a href="#training-split"><Dumbbell className="h-5 w-5" />WORKOUTS</a></Button>
+      </div>
+      <LiftVideoDialog liftId={activeVideoLiftId} open={!!activeVideoLiftId} onOpenChange={(open) => { if (!open) setActiveVideoLiftId(null); }} />
 
       <section id="training-split" className="mt-6 scroll-mt-24 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2"><Dumbbell className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">SPLIT</h2></div>
