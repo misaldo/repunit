@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useMyProfile, useUser } from "@/hooks/use-session";
 import { InstallPrompt } from "./install-prompt";
 import { FirstRunSetup } from "./first-run-setup";
-import { FriendTasksButton } from "./friend-tasks-button";
+import { NotificationsButton } from "./notifications-button";
 import { useI18n } from "@/i18n/i18n-provider";
 
 const nav = [
@@ -25,15 +25,15 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 flex h-[68px] items-center justify-between border-b border-border/60 bg-background/95 px-4 backdrop-blur-xl md:px-6">
       <div className="flex items-center">
+        {user && profile && <Link to="/u/$username" params={{ username: profile.username }} aria-label="My profile" title="My profile" className="flex h-13 w-13 items-center justify-center rounded-full border border-border bg-card p-0.5 transition hover:border-primary/50">
+          <Avatar className="h-12 w-12"><AvatarImage src={profile.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile.username ?? "R").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+        </Link>}
+        {user && !profile && <Link to="/settings" aria-label="My profile" title="My profile" className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"><Avatar className="h-11 w-11"><AvatarFallback>R</AvatarFallback></Avatar></Link>}
         {ready && !user && <Button asChild size="sm" variant="hero"><Link to="/auth">{t("signIn")}</Link></Button>}
       </div>
       <div className="flex items-center gap-2">
         {user && <Link to="/people" aria-label="Find friends" title="Find friends" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-primary/50 hover:bg-elevated hover:text-foreground"><UserPlus className="h-5 w-5" /></Link>}
-        {user && <FriendTasksButton />}
-        {user && profile && <Link to="/u/$username" params={{ username: profile.username }} aria-label="My profile" title="My profile" className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card p-0.5 transition hover:border-primary/50">
-          <Avatar className="h-10 w-10"><AvatarImage src={profile.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile.username ?? "R").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
-        </Link>}
-        {user && !profile && <Link to="/settings" aria-label="My profile" title="My profile" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"><Avatar className="h-10 w-10"><AvatarFallback>R</AvatarFallback></Avatar></Link>}
+        {user && <NotificationsButton />}
       </div>
     </header>
   );
