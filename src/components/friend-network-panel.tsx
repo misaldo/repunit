@@ -1,27 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Contact, Copy, QrCode, Search, Users, UserPlus, ArrowUpRight, Loader2 } from "lucide-react";
+import { Contact, Copy, QrCode, Users, UserPlus, ArrowUpRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { AvatarChip } from "@/components/avatar-chip";
 
-type MatchedContact = {
-  id: string;
-  username: string;
-  display_name: string | null;
-  avatar_url: string | null;
-};
+type MatchedContact = { id: string; username: string; display_name: string | null; avatar_url: string | null };
+type Props = { userId: string; children: ReactNode; footer?: ReactNode };
 
-type Props = {
-  userId: string;
-  children: ReactNode;
-};
-
-export function FriendNetworkPanel({ userId, children }: Props) {
+export function FriendNetworkPanel({ userId, children, footer }: Props) {
   const [mainTab, setMainTab] = useState<"friends" | "crews">("friends");
-  const [friendTab, setFriendTab] = useState<"search" | "contacts">("search");
   const [matchedContacts, setMatchedContacts] = useState<MatchedContact[]>([]);
   const [contactsBusy, setContactsBusy] = useState(false);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
@@ -68,13 +58,9 @@ export function FriendNetworkPanel({ userId, children }: Props) {
   async function showQr() {
     if (qrBusy) return;
     setQrBusy(true);
-    try {
-      await ensureInviteToken();
-    } catch {
-      toast.error("Could not create your QR code. Please try again.");
-    } finally {
-      setQrBusy(false);
-    }
+    try { await ensureInviteToken(); }
+    catch { toast.error("Could not create your QR code. Please try again."); }
+    finally { setQrBusy(false); }
   }
 
   async function copyInvite() {
@@ -82,14 +68,10 @@ export function FriendNetworkPanel({ userId, children }: Props) {
     setInviteBusy(true);
     try {
       const token = await ensureInviteToken();
-      const url = `${window.location.origin}/people?qr=${token}`;
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${window.location.origin}/people?qr=${token}`);
       toast.success("Friend invite link copied.");
-    } catch {
-      toast.error("Could not copy the invite link. Please try again.");
-    } finally {
-      setInviteBusy(false);
-    }
+    } catch { toast.error("Could not copy the invite link. Please try again."); }
+    finally { setInviteBusy(false); }
   }
 
   async function connectContacts() {
@@ -102,20 +84,14 @@ export function FriendNetworkPanel({ userId, children }: Props) {
     try {
       const selected = await contactsApi.select(["name", "tel"], { multiple: true });
       const phones = (selected as any[]).flatMap((contact) => contact.tel ?? []);
-      if (!phones.length) {
-        setMatchedContacts([]);
-        toast.message("No phone numbers were selected.");
-        return;
-      }
+      if (!phones.length) { setMatchedContacts([]); toast.message("No phone numbers were selected."); return; }
       const { data, error } = await (supabase as any).rpc("match_repunit_contacts", { _phones: phones });
       if (error) throw error;
       setMatchedContacts((data ?? []) as MatchedContact[]);
       toast.success(`Found ${data?.length ?? 0} REPUNIT contacts.`);
     } catch (error: any) {
       if (error?.name !== "AbortError") toast.error("Could not match your contacts. Please try again.");
-    } finally {
-      setContactsBusy(false);
-    }
+    } finally { setContactsBusy(false); }
   }
 
   async function addContact(person: MatchedContact) {
@@ -126,77 +102,49 @@ export function FriendNetworkPanel({ userId, children }: Props) {
       if (error) throw error;
       toast.success(`Friend request sent to @${person.username}.`);
       await qc.invalidateQueries({ queryKey: ["friend-relationships", userId] });
-    } catch {
-      toast.error("Could not send friend request. Please try again.");
-    } finally {
-      setAddingId(null);
-    }
+    } catch { toast.error("Could not send friend request. Please try again."); }
+    finally { setAddingId(null); }
   }
 
-  const inviteUrl = inviteToken && typeof window !== "undefined"
-    ? `${window.location.origin}/people?qr=${inviteToken}`
-    : null;
-  const qrImage = inviteUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&data=${encodeURIComponent(inviteUrl)}`
-    : null;
+  const inviteUrl = inviteToken && typeof window !== "undefined" ? `${window.location.origin}/people?qr=${inviteToken}` : null;
+  const qrImage = inviteUrl ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&data=${encodeURIComponent(inviteUrl)}` : null;
 
   return (
     <section className="mx-auto max-w-3xl">
-      <div className="mb-7 grid grid-cols-2 rounded-2xl border border-border bg-card p-1.5">
+      <div className="mb-5 grid grid-cols-2 rounded-2xl border border-border bg-card p-1.5">
         <button type="button" onClick={() => setMainTab("friends")} className={`rounded-xl px-4 py-3 text-sm font-black uppercase tracking-wider transition-all duration-300 ${mainTab === "friends" ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "text-muted-foreground hover:bg-elevated hover:text-foreground"}`}>Friends</button>
         <button type="button" onClick={() => setMainTab("crews")} className={`rounded-xl px-4 py-3 text-sm font-black uppercase tracking-wider transition-all duration-300 ${mainTab === "crews" ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "text-muted-foreground hover:bg-elevated hover:text-foreground"}`}>Crews</button>
       </div>
 
       {mainTab === "friends" ? (
         <div key="friends" className="animate-in fade-in slide-in-from-left-2 duration-300">
-          <div className="mb-5 flex items-center gap-2 border-b border-border">
-            <button type="button" onClick={() => setFriendTab("search")} className={`relative px-3 pb-3 text-xs font-black uppercase tracking-widest transition-colors ${friendTab === "search" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-              <Search className="mr-2 inline h-4 w-4" />Search
-              {friendTab === "search" && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" />}
-            </button>
-            <button type="button" onClick={() => setFriendTab("contacts")} className={`relative px-3 pb-3 text-xs font-black uppercase tracking-widest transition-colors ${friendTab === "contacts" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-              <Contact className="mr-2 inline h-4 w-4" />Contacts
-              {friendTab === "contacts" && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" />}
-            </button>
-          </div>
-
-          {friendTab === "search" ? (
-            <div className="animate-in fade-in duration-200">{children}</div>
-          ) : (
-            <div className="animate-in fade-in slide-in-from-right-2 duration-300 rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary"><Contact className="h-6 w-6" /></div>
-              <h2 className="font-stat text-3xl uppercase">Find your people</h2>
-              <p className="mt-2 max-w-md text-sm text-muted-foreground">Connect your phone contacts to find people you already know who are lifting on REPUNIT.</p>
-              <Button variant="hero" className="mt-5 w-full sm:w-auto" disabled={contactsBusy} onClick={() => void connectContacts()}>
-                {contactsBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Contact className="mr-2 h-4 w-4" />}
-                {contactsBusy ? "Matching contacts…" : "Connect contacts"}
+          {children}
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
+              <div className="flex items-center gap-2 text-primary"><Contact className="h-4 w-4" /><span className="text-[11px] font-black uppercase tracking-wider">Contacts</span></div>
+              <p className="mt-1.5 text-xs text-muted-foreground">Find people from your phone.</p>
+              <Button variant="line" size="sm" className="mt-3 w-full" disabled={contactsBusy} onClick={() => void connectContacts()}>
+                {contactsBusy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Contact className="mr-1.5 h-3.5 w-3.5" />}
+                {contactsBusy ? "Matching…" : "Connect"}
               </Button>
-              <p className="mt-3 text-[11px] text-muted-foreground">Your contacts are checked securely against verified REPUNIT phone numbers. We don't save your address book.</p>
-              {matchedContacts.length > 0 ? (
-                <div className="mt-6 divide-y divide-border">
-                  {matchedContacts.map((person) => <div key={person.id} className="flex items-center gap-3 py-3">
-                    <AvatarChip name={person.username} url={person.avatar_url} className="h-11 w-11" />
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{person.display_name || person.username}</p><p className="text-xs text-muted-foreground">@{person.username}</p></div>
-                    <Button size="sm" variant="hero" disabled={addingId !== null} onClick={() => void addContact(person)}><UserPlus className="mr-1.5 h-4 w-4" />{addingId === person.id ? "Sending…" : "Add"}</Button>
-                  </div>)}
-                </div>
-              ) : null}
-              {matchedContacts.length === 0 && !contactsBusy && <div className="mt-6 rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">Your REPUNIT contacts will appear here.</div>}
+            </div>
+            <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
+              <div className="flex items-center gap-2 text-primary"><QrCode className="h-4 w-4" /><span className="text-[11px] font-black uppercase tracking-wider">QR code</span></div>
+              <p className="mt-1.5 text-xs text-muted-foreground">Let someone scan to connect.</p>
+              {!qrImage ? <Button variant="line" size="sm" className="mt-3 w-full" disabled={qrBusy} onClick={() => void showQr()}>{qrBusy ? "Creating…" : "Show QR"}</Button> : <div className="mt-3 rounded-lg bg-white p-2"><img src={qrImage} alt="Your REPUNIT friend QR code" className="mx-auto aspect-square w-full max-w-[130px]" /></div>}
+            </div>
+          </div>
+          {matchedContacts.length > 0 && (
+            <div className="mt-3 divide-y divide-border rounded-xl border border-border bg-card px-3">
+              {matchedContacts.map((person) => <div key={person.id} className="flex items-center gap-3 py-3">
+                <AvatarChip name={person.username} url={person.avatar_url} className="h-10 w-10" />
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{person.display_name || person.username}</p><p className="text-xs text-muted-foreground">@{person.username}</p></div>
+                <Button size="sm" variant="hero" disabled={addingId !== null} onClick={() => void addContact(person)}><UserPlus className="mr-1 h-3.5 w-3.5" />{addingId === person.id ? "Sending…" : "Add"}</Button>
+              </div>)}
             </div>
           )}
-
-          <div className="mt-7 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2 text-primary"><QrCode className="h-5 w-5" /><span className="text-xs font-black uppercase tracking-widest">Your friend QR</span></div>
-              <p className="mt-2 text-xs text-muted-foreground">Let someone scan your code to add each other instantly.</p>
-              {!qrImage ? <Button variant="line" className="mt-4 w-full" disabled={qrBusy} onClick={() => void showQr()}>{qrBusy ? "Creating…" : "Show QR code"}</Button> : <div className="mt-4 rounded-xl bg-white p-3"><img src={qrImage} alt="Your REPUNIT friend QR code" className="mx-auto aspect-square w-full max-w-[190px]" /></div>}
-            </div>
-            <div className="flex flex-col rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2 text-primary"><UserPlus className="h-5 w-5" /><span className="text-xs font-black uppercase tracking-widest">Invite friends</span></div>
-              <p className="mt-2 text-xs text-muted-foreground">Share REPUNIT with your training partners.</p>
-              <div className="mt-auto pt-4"><Button variant="hero" className="w-full" disabled={inviteBusy} onClick={() => void copyInvite()}><Copy className="mr-2 h-4 w-4" />{inviteBusy ? "Copying…" : "Copy invite link"}</Button></div>
-            </div>
-          </div>
+          <Button variant="hero" className="mt-3 w-full" disabled={inviteBusy} onClick={() => void copyInvite()}><Copy className="mr-2 h-4 w-4" />{inviteBusy ? "Copying…" : "Invite friends · Copy link"}</Button>
+          {footer}
         </div>
       ) : (
         <div key="crews" className="animate-in fade-in slide-in-from-right-2 duration-300 rounded-2xl border border-border bg-card p-6 sm:p-8">
