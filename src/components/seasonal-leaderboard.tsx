@@ -426,7 +426,7 @@ export function SeasonalLeaderboard() {
   return (
     <div className="space-y-6 pb-8">
       <header className="flex items-center justify-center border-b border-border pb-5 text-center">
-        <h1 className="font-stat text-5xl font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">LEADERBOARDS</h1>
+        <h1 className="font-stat text-5xl font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">TOP</h1>
       </header>
 
       <div className="flex border-b border-border">
