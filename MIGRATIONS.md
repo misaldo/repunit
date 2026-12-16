@@ -112,7 +112,7 @@ The 0041–0043 files below are tracked in `drizzle/migrations/` and are already
 
 - `drizzle/migrations/0070_friend_contacts_and_qr_invites.sql`
 
-This additive migration creates one-time, 24-hour QR friend invites (only SHA-256 token hashes are stored) and a private contact-matching RPC. Contact matching compares only user-selected phone numbers against confirmed Supabase Auth phone numbers inside a SECURITY DEFINER function; raw contact numbers are not stored or returned. The live schema and required `pgcrypto` extension and `auth.users.phone` / `phone_confirmed_at` columns were checked on 2026-12-16. Migration 0070 is pending and must be applied only after backup and review; it has not been applied to the live database.
+This additive migration creates one-time, 24-hour QR friend invites (only SHA-256 token hashes are stored) and a private contact-matching RPC. Contact matching compares only user-selected phone numbers against confirmed Supabase Auth phone numbers inside a SECURITY DEFINER function; raw contact numbers are not stored or returned; the RPC is limited to five lookups per account per day and 500 selected numbers per lookup. The live schema and required `pgcrypto` extension and `auth.users.phone` / `phone_confirmed_at` columns were checked on 2026-12-16. Migration 0070 is pending and must be applied only after backup and review; it has not been applied to the live database.
 
 Migration `0044` repairs the live `friend_requests` table, challenge timestamps/source-lift reference, authenticated friend RPCs and challenge triggers. It deliberately leaves SPLIT visibility unchanged and does not modify the postponed AI verifier.
 
