@@ -9,8 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/crews/choose-rival")({
   validateSearch: (search: Record<string, unknown>) => ({
-    ownCrewId: typeof search.ownCrewId === "string" ? search.ownCrewId : "",
-    returnTo: typeof search.returnTo === "string" ? search.returnTo : "/battles",
+    ownCrewId: typeof search["ownCrewId"] === "string" ? search["ownCrewId"] : "",
+    returnTo: typeof search["returnTo"] === "string" ? search["returnTo"] : "/battles",
   }),
   head: () => ({ meta: [{ title: "Choose a Crew — REPUNIT" }] }),
   component: ChooseRivalCrew,
