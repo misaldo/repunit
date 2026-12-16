@@ -170,9 +170,19 @@ function PeoplePage() {
     }
   }
 
+  if (!user?.id) {
+    return (
+      <PageShell>
+        <div className="mx-auto max-w-3xl py-20 text-center">
+          <p className="text-sm text-muted-foreground">Loading your account…</p>
+        </div>
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell>
-      <FriendNetworkPanel userId={user!.id}>
+      <FriendNetworkPanel userId={user.id}>
       <div className="mx-auto max-w-3xl">
         <p className="eyebrow">YOUR PEOPLE</p>
         <div className="mt-2 flex items-center gap-3">
