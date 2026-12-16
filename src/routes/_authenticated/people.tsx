@@ -111,15 +111,16 @@ function PeoplePage() {
   async function respondToRequest(requestId: string, accept: boolean) {
     if (!user || requestBusyId) return;
     setRequestBusyId(requestId);
-    const { error } = await (supabase as any).rpc("respond_friend_request", { _request: requestId, _accept: accept });
-    if (error) toast.error("Could not update this friend request. Please try again.");
-    else toast.success(accept ? "Friend request accepted." : "Friend request ignored.");
-    await Promise.all([
-      requestsQuery.refetch(),
-      relationshipsQuery.refetch(),
-      friendsQuery.refetch(),
-    ]);
-    setRequestBusyId(null);
+    try {
+      const { error } = await (supabase as any).rpc("respond_friend_request", { _request: requestId, _accept: accept });
+      if (error) throw error;
+      toast.success(accept ? "Friend request accepted." : "Friend request ignored.");
+      await Promise.all([requestsQuery.refetch(), relationshipsQuery.refetch(), friendsQuery.refetch()]);
+    } catch {
+      toast.error("Could not update this friend request. Please try again.");
+    } finally {
+      setRequestBusyId(null);
+    }
   }
 
   async function sendChallenge(friend: Friend) {
@@ -130,38 +131,42 @@ function PeoplePage() {
       return;
     }
     setChallengeBusyId(friend.id);
-    const { error } = await (supabase as any).from("lifter_challenges").insert({
-      challenger_id: user.id,
-      challenged_id: friend.id,
-      exercise: challengeExercise,
-      target_weight_kg: target,
-      due_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    });
-    if (error) toast.error("Could not send this challenge. Check your connection and try again.");
-    else {
+    try {
+      const { error } = await (supabase as any).from("lifter_challenges").insert({
+        challenger_id: user.id,
+        challenged_id: friend.id,
+        exercise: challengeExercise,
+        target_weight_kg: target,
+        due_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+      if (error) throw error;
       toast.success(`Challenge sent to @${friend.username}.`);
       setChallengeTargetId(null);
       setChallengeWeight("100");
       await qc.invalidateQueries({ queryKey: ["lifter-challenges", user.id] });
+    } catch {
+      toast.error("Could not send this challenge. Check your connection and try again.");
+    } finally {
+      setChallengeBusyId(null);
     }
-    setChallengeBusyId(null);
   }
 
   async function sendFriendRequest(person: Person) {
     if (!user || busyId) return;
     setBusyId(person.id);
-    const { error } = await (supabase as any).rpc("send_friend_request", { _recipient: person.id });
-    if (error) {
-      toast.error(error.message?.includes("already sent") ? "They already sent you a request. Accept it above." : "Could not send friend request. Please try again.");
-    } else {
-      toast.success(`Friend request sent to @${person.username}.`);
+    try {
+      const { error } = await (supabase as any).rpc("send_friend_request", { _recipient: person.id });
+      if (error) {
+        toast.error(error.message?.includes("already sent") ? "They already sent you a request. Accept it above." : "Could not send friend request. Please try again.");
+      } else {
+        toast.success(`Friend request sent to @${person.username}.`);
+      }
+      await Promise.all([relationshipsQuery.refetch(), requestsQuery.refetch(), friendsQuery.refetch()]);
+    } catch {
+      toast.error("Could not send friend request. Please try again.");
+    } finally {
+      setBusyId(null);
     }
-    await Promise.all([
-      relationshipsQuery.refetch(),
-      requestsQuery.refetch(),
-      friendsQuery.refetch(),
-    ]);
-    setBusyId(null);
   }
 
   return (
@@ -172,6 +177,7 @@ function PeoplePage() {
           <Users className="h-7 w-7 text-primary" />
           <h1 className="font-stat text-5xl uppercase sm:text-6xl">Friends<span className="text-primary">.</span></h1>
           <div className="ml-auto flex items-center gap-2">
+            <Button asChild variant="line" size="sm"><Link to="/challenges"><Swords className="mr-1.5 h-4 w-4"/>Challenges</Link></Button>
             <Button asChild variant="hero" size="sm"><a href="#find-friends"><UserPlus className="mr-1.5 h-4 w-4"/>Find friends</a></Button>
           </div>
         </div>
