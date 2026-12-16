@@ -201,10 +201,10 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
                 </Link>
                 <p className={cn("mt-1 font-stat font-black leading-none tabular-nums", rank === 1 ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl", tone.text)}>{Number(row.weight_kg).toLocaleString()}</p>
                 <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:text-xs">KG</span>
-                <div className="mt-3 flex w-full items-center justify-between">
-                  <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="Training" className="inline-flex h-8 w-8 items-center justify-center border border-border/80 text-muted-foreground transition hover:border-primary/50 hover:text-primary"><Dumbbell className="h-4 w-4" /></Link>
+                <div className="mt-3 flex w-full items-center justify-center gap-2">
+                  <Link to="/u/$username" params={{ username: row.username }} hash="training-split" aria-label="View training split" title="Training" className="inline-flex h-10 w-10 items-center justify-center border border-border/80 text-muted-foreground transition hover:border-primary/50 hover:text-primary sm:h-11 sm:w-11"><Dumbbell className="h-5 w-5" /></Link>
                   <span className="flex h-7 min-w-7 items-center justify-center text-base" aria-label={row.country_code ? `Country ${row.country_code.toUpperCase()}` : undefined} title={row.country_code?.toUpperCase()}>{countryFlag(row.country_code)}</span>
-                  {row.has_video && row.lift_id ? <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="PR video" title="PR video" className="inline-flex h-8 w-8 items-center justify-center border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90"><Play className="h-4 w-4 fill-current" /></Link> : <span className="h-8 w-8" />}
+                  {row.has_video && row.lift_id ? <Link to="/records/$id" params={{ id: row.lift_id }} aria-label="Watch PR video" title="Watch video" className="inline-flex h-10 w-10 items-center justify-center border border-primary/50 bg-primary text-primary-foreground transition hover:bg-primary/90 sm:h-11 sm:w-11"><Play className="h-5 w-5 fill-current" /></Link> : <span className="h-10 w-10 sm:h-11 sm:w-11" />}
                 </div>
               </div>
               <div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none", tone.platform, rank === 1 ? "h-14 text-gold" : rank === 2 ? "h-11 text-silver" : "h-9 text-bronze")}>{rank}</div>
@@ -534,7 +534,7 @@ export function SeasonalLeaderboard() {
   };
 
   const tabs = (value: "lifters" | "crews" | "gyms", label: string) => (
-    <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={cn("flex min-h-14 flex-1 items-center justify-center border-b-2 px-2 text-sm font-extrabold uppercase tracking-[0.2em] transition sm:min-h-16 sm:text-xl sm:tracking-[0.24em]", tab === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{label}</button>
+    <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={cn("flex min-h-14 flex-1 items-center justify-center border-b-2 px-2 text-sm font-black uppercase tracking-[0.2em] transition sm:min-h-16 sm:text-xl sm:tracking-[0.24em]", tab === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{label}</button>
   );
 
   const loadingRows = (
@@ -575,7 +575,7 @@ export function SeasonalLeaderboard() {
               aria-pressed={lift === value}
               onClick={() => setLift(value)}
               className={cn(
-                "min-h-12 w-full px-1 text-xs font-extrabold uppercase tracking-[0.12em] transition sm:min-h-14 sm:text-base sm:tracking-[0.16em]",
+                "min-h-12 w-full px-1 text-xs font-black uppercase tracking-[0.12em] transition sm:min-h-14 sm:text-base sm:tracking-[0.16em]",
                 lift === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-elevated hover:text-foreground",
               )}
             >
