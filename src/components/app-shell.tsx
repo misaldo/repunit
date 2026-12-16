@@ -30,10 +30,10 @@ export function SiteHeader() {
       <div className="flex items-center gap-2">
         {user && <Link to="/people" aria-label="Find friends" title="Find friends" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-primary/50 hover:bg-elevated hover:text-foreground"><UserPlus className="h-5 w-5" /></Link>}
         {user && <FriendTasksButton />}
-        {user && profile && <Link to="/u/$username" params={{ username: profile.username }} aria-label="My profile" title="My profile" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card p-0.5 transition hover:border-primary/50">
-          <Avatar className="h-9 w-9"><AvatarImage src={profile.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile.username ?? "R").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+        {user && profile && <Link to="/u/$username" params={{ username: profile.username }} aria-label="My profile" title="My profile" className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card p-0.5 transition hover:border-primary/50">
+          <Avatar className="h-10 w-10"><AvatarImage src={profile.avatar_url ?? undefined} /><AvatarFallback className="bg-elevated text-xs font-bold">{(profile.username ?? "R").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
         </Link>}
-        {user && !profile && <Link to="/settings" aria-label="My profile" title="My profile" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"><Avatar className="h-9 w-9"><AvatarFallback>R</AvatarFallback></Avatar></Link>}
+        {user && !profile && <Link to="/settings" aria-label="My profile" title="My profile" className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"><Avatar className="h-10 w-10"><AvatarFallback>R</AvatarFallback></Avatar></Link>}
       </div>
     </header>
   );
