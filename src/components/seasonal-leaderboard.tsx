@@ -85,8 +85,9 @@ function LeaderboardRow({
   const mine = currentUserId === row.user_id;
   return (
     <div
+      style={{ animationDelay: `${Math.min(Math.max(row.rank_position - 4, 0) * 24, 240)}ms` }}
       className={cn(
-        "grid grid-cols-[1.8rem_minmax(0,1fr)_2rem_2rem_auto] items-center gap-2 border-b border-border/70 px-2.5 py-3.5 transition-colors last:border-0 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_2.5rem_auto] sm:gap-3 sm:px-4",
+        "repunit-rank-enter grid grid-cols-[1.8rem_minmax(0,1fr)_2rem_2rem_auto] items-center gap-2 border-b border-border/70 px-2.5 py-3.5 transition-colors last:border-0 sm:grid-cols-[3rem_minmax(0,1fr)_2.5rem_2.5rem_auto] sm:gap-3 sm:px-4",
         mine && "bg-primary/[0.07]",
         row.rank_position === 1 && "bg-gold/[0.045]",
       )}
@@ -129,8 +130,9 @@ function CrewLeaderboardRow({
     <Link
       to="/crews/$id"
       params={{ id: row.crew_id }}
+      style={{ animationDelay: `${Math.min(Math.max(row.rank_position - 4, 0) * 24, 240)}ms` }}
       className={cn(
-        "grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-3.5 transition-colors last:border-0 hover:bg-elevated/70 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4",
+        "repunit-rank-enter grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-3.5 transition-colors last:border-0 hover:bg-elevated/70 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4",
         currentUser && "bg-primary/[0.09]",
         row.rank_position === 1 && "bg-gold/[0.055]",
       )}
@@ -185,8 +187,8 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
           const tone = podiumTone[rank];
           const mine = currentUserId === row.user_id;
           return (
-            <div key={row.user_id} className={cn("flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
-              <div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4", tone.border, tone.glow)}>
+            <div key={row.user_id} style={{ animationDelay: `${(4 - rank) * 100}ms` }} className={cn("repunit-podium-rise flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
+              <div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4", rank === 1 && "repunit-podium-champion", tone.border, tone.glow)}>
                 {rank === 1 && <Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold drop-shadow-[0_0_12px_hsl(var(--gold)/0.5)]" />}
                 <span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]", tone.text)}>{tone.label}</span>
                 <Link to="/u/$username" params={{ username: row.username }} className="flex min-w-0 flex-col items-center">
@@ -224,7 +226,7 @@ function CrewPodium({ rows }: { rows: CrewRow[] }) {
           const rank = row.rank_position as 1 | 2 | 3;
           const tone = podiumTone[rank];
           return (
-            <div key={row.crew_id} className={cn("flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
+            <div key={row.crew_id} style={{ animationDelay: `${(4 - rank) * 100}ms` }} className={cn("repunit-podium-rise flex min-w-0 flex-col items-center text-center", rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11")}>
               <div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4", tone.border, tone.glow)}>
                 {rank === 1 && <Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold drop-shadow-[0_0_12px_hsl(var(--gold)/0.5)]" />}
                 <span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]", tone.text)}>{tone.label}</span>
