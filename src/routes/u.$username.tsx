@@ -242,9 +242,6 @@ function Profile() {
             </>
           ) : user ? (
             <>
-              <Button variant={social?.isFollowing ? "line" : "hero"} onClick={() => void toggleFollow()} disabled={busy || !social}>
-                {social?.isFollowing ? <><UserCheck className="mr-2 h-4 w-4" />Following</> : <><UserPlus className="mr-2 h-4 w-4" />Follow</>}
-              </Button>
               {social?.isFriend ? <Button variant="line" disabled={friendBusy} onClick={() => void removeFriend()}><Users className="mr-2 h-4 w-4"/>Remove friend</Button>
                 : social?.incomingRequestId ? <><Button variant="hero" disabled={friendBusy} onClick={() => void respondFriendRequest(true)}>Accept request</Button><Button variant="line" disabled={friendBusy} onClick={() => void respondFriendRequest(false)}>Ignore</Button></>
                 : social?.outgoingRequestId ? <Button variant="line" disabled>Request sent</Button>
