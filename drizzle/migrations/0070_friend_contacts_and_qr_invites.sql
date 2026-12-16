@@ -24,7 +24,7 @@ revoke all on public.friend_qr_invites from public, anon, authenticated;
 create table if not exists public.friend_contact_match_usage (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   window_start date not null default current_date,
-  request_count integer not null default 0 check (request_count between 0 and 5),
+  request_count integer not null default 0 check (request_count >= 0),
   updated_at timestamptz not null default now()
 );
 
