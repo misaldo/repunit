@@ -34,6 +34,7 @@ type CrewRow = {
   logo_url?: string | null;
   is_mine?: boolean;
 };
+type GymRow = { rank_position:number; gym_id:string; name:string; city:string; country:string; member_count:number; score:number; best_user_id:string|null; best_username:string|null; best_avatar_url:string|null; best_user_score:number|null };
 type Cursor = Record<string, string | number> | null;
 
 function topRpc<T>(name: string, args: Record<string, unknown>) {
@@ -216,6 +217,20 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
   );
 }
 
+function GymLeaderboardRow({ row }: { row: GymRow }) {
+  return <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_8rem_8rem] sm:px-4">
+    <span className={cn("font-stat text-2xl tabular-nums sm:text-3xl", rankTone(row.rank_position))}>{String(row.rank_position).padStart(2,"0")}</span>
+    <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-12 sm:w-12">GYM</span><span className="min-w-0"><span className="block truncate text-sm font-black text-foreground sm:text-base">{row.name}</span><span className="block truncate text-[10px] text-muted-foreground">{row.city}, {row.country} · {row.member_count} members</span>{row.best_username ? <Link to="/u/$username" params={{username:row.best_username}} className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-[10px] font-black uppercase tracking-wider text-gold hover:underline"><Crown className="h-3 w-3 shrink-0"/> BEST · @{row.best_username}</Link> : <span className="mt-1 block text-[9px] font-bold uppercase text-muted-foreground">No ranked lifter yet</span>}</span></div>
+    <span className="hidden text-right text-xs text-muted-foreground sm:block">{row.best_user_score != null ? Math.round(Number(row.best_user_score)).toLocaleString()+" KG BEST" : "—"}</span><span className="text-right"><span className="font-stat text-2xl leading-none tabular-nums sm:text-3xl">{Math.round(Number(row.score)).toLocaleString()}</span><span className="ml-1 text-[10px] font-bold uppercase text-muted-foreground">kg</span></span>
+  </div>;
+}
+
+function GymPodium({ rows }: { rows: GymRow[] }) {
+  const ordered=[2,1,3].map(rank=>rows.find(row=>row.rank_position===rank)).filter((row):row is GymRow=>Boolean(row));
+  if(!ordered.length) return null;
+  return <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]"><div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">{ordered.map(row=>{const rank=row.rank_position as 1|2|3; const tone=podiumTone[rank]; return <div key={row.gym_id} className={cn("repunit-podium-rise flex min-w-0 flex-col items-center text-center",rank===1?"pb-0":rank===2?"pb-0 pt-7":"pb-0 pt-11")}><div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4",tone.border,tone.glow)}>{rank===1&&<Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold"/>}<span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]",tone.text)}>{tone.label}</span><span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-16 sm:w-16">GYM</span><span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">{row.name}</span><span className="mt-0.5 text-[8px] text-muted-foreground">{row.member_count} MEMBERS</span><p className={cn("mt-2 font-stat font-black leading-none tabular-nums",rank===1?"text-2xl sm:text-3xl":"text-xl sm:text-2xl",tone.text)}>{Math.round(Number(row.score)).toLocaleString()}</p><span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG TOTAL</span>{row.best_username&&<Link to="/u/$username" params={{username:row.best_username}} className="mt-2 max-w-full truncate text-[9px] font-black uppercase tracking-wider text-gold">BEST · @{row.best_username}</Link>}</div><div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none",tone.platform,rank===1?"h-12 text-gold":rank===2?"h-9 text-silver":"h-7 text-bronze")}>{rank}</div></div>})}</div><div className="h-3 bg-gradient-to-b from-primary/10 to-transparent"/></div>;
+}
+
 function CrewPodium({ rows }: { rows: CrewRow[] }) {
   const ordered = [2, 1, 3].map((rank) => rows.find((row) => row.rank_position === rank)).filter((row): row is CrewRow => Boolean(row));
   if (!ordered.length) return null;
@@ -252,7 +267,7 @@ function CrewPodium({ rows }: { rows: CrewRow[] }) {
 
 export function SeasonalLeaderboard() {
   const season = useMemo(() => getSeasonWindow(), []);
-  const [tab, setTab] = useState<"lifters" | "crews">("lifters");
+  const [tab, setTab] = useState<"lifters" | "crews" | "gyms">("lifters");
   const [lift, setLift] = useState<Lift>("total");
   const { user } = useUser();
   const queryClient = useQueryClient();
@@ -338,6 +353,18 @@ export function SeasonalLeaderboard() {
   });
   const crewRows = crews.data ?? [];
 
+  const gyms = useQuery({
+    queryKey: ["season-top-gyms", lift, season.start, user?.id],
+    enabled: tab === "gyms" && !!user,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await topRpc<GymRow[]>("get_season_top_gyms", { _lift:lift, _season_start:season.start, _season_end:season.end, _limit:100 });
+      if (error) throw error;
+      return (data ?? []) as GymRow[];
+    },
+  });
+  const gymRows = gyms.data ?? [];
+
   const myRank = useQuery({
     queryKey: ["season-my-rank", lift, season.start, user?.id],
     enabled: tab === "lifters" && !!user,
@@ -391,19 +418,8 @@ export function SeasonalLeaderboard() {
     }
   };
 
-  const tabs = (value: "lifters" | "crews", label: string, Icon: typeof Trophy) => (
-    <button
-      key={value}
-      type="button"
-      onClick={() => setTab(value)}
-      aria-pressed={tab === value}
-      className={cn(
-        "flex min-h-14 flex-1 items-center justify-center gap-2 border-b-2 px-4 text-base font-black uppercase tracking-[0.12em] transition sm:min-h-16 sm:text-lg",
-        tab === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-      )}
-    >
-      <Icon className="h-5 w-5" />{label}
-    </button>
+  const tabs = (value: "lifters" | "crews" | "gyms", label: string) => (
+    <button key={value} type="button" onClick={() => setTab(value)} aria-pressed={tab === value} className={cn("flex min-h-14 flex-1 items-center justify-center border-b-2 px-2 text-[13px] font-black uppercase tracking-[0.16em] transition sm:min-h-16 sm:text-xl sm:tracking-[0.2em]", tab === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{label}</button>
   );
 
   const loadingRows = (
@@ -419,19 +435,20 @@ export function SeasonalLeaderboard() {
     </div>
   );
 
-  const currentRowsLoading = tab === "lifters" ? lifters.isLoading : crews.isLoading;
-  const currentRowsError = tab === "lifters" ? lifters.isError : crews.isError;
-  const empty = tab === "lifters" ? lifterRows.length === 0 : crewRows.length === 0;
+  const currentRowsLoading = tab === "lifters" ? lifters.isLoading : tab === "crews" ? crews.isLoading : gyms.isLoading;
+  const currentRowsError = tab === "lifters" ? lifters.isError : tab === "crews" ? crews.isError : gyms.isError;
+  const empty = tab === "lifters" ? lifterRows.length === 0 : tab === "crews" ? crewRows.length === 0 : gymRows.length === 0;
 
   return (
     <div className="space-y-6 pb-8">
       <header className="flex items-center justify-center border-b border-border pb-5 text-center">
-        <h1 className="font-stat text-[clamp(2.5rem,9vw,3.75rem)] font-black uppercase leading-none tracking-[-0.055em] sm:text-6xl">LEADERBOARDS</h1>
+        <h1 className="font-stat text-[clamp(3rem,11vw,4.75rem)] font-black uppercase leading-[0.9] tracking-[-0.06em] sm:text-7xl">LEADERBOARDS</h1>
       </header>
 
       <div className="flex border-b border-border">
-        {tabs("lifters", "Lifters", Trophy)}
-        {tabs("crews", "Crews", Users)}
+        {tabs("lifters", "Lifters")}
+        {tabs("crews", "Crews")}
+        {tabs("gyms", "Gyms")}
       </div>
 
       <div className="grid w-full grid-cols-4 gap-1 border border-border bg-surface p-1.5">
@@ -457,21 +474,21 @@ export function SeasonalLeaderboard() {
           {!currentRowsLoading && !currentRowsError && !empty && !(tab === "crews" && !user) && (
             tab === "lifters"
               ? <LifterPodium rows={lifterRows.slice(0, 50)} currentUserId={user?.id} />
-              : <CrewPodium rows={crewRows} />
+              : tab === "crews" ? <CrewPodium rows={crewRows} /> : <GymPodium rows={gymRows} />
           )}
-          {tab === "lifters" ? null : (
-            <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface px-3 py-2.5 text-[8px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4">
-              <span>Rank</span><span>Crew</span><span className="hidden text-right sm:block">Scoring</span><span className="text-right">KG</span>
-            </div>
-          )}
+          {tab === "crews" ? (
+            <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface px-3 py-2.5 text-[8px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6.5rem] sm:px-4"><span>Rank</span><span>Crew</span><span className="hidden text-right sm:block">Scoring</span><span className="text-right">KG</span></div>
+          ) : tab === "gyms" ? (
+            <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface px-3 py-2.5 text-[8px] font-black uppercase tracking-[0.16em] text-muted-foreground sm:grid-cols-[3rem_minmax(0,1fr)_8rem_8rem] sm:px-4"><span>Rank</span><span>Gym / Best lifter</span><span className="hidden text-right sm:block">Best user</span><span className="text-right">KG TOTAL</span></div>
+          ) : null}
           {currentRowsLoading ? loadingRows : currentRowsError ? (
             <div className="p-8 text-center">
               <p className="text-sm font-semibold">Season rankings are temporarily unavailable.</p>
-              <Button variant="line" className="mt-4" onClick={() => void (tab === "lifters" ? lifters.refetch() : crews.refetch())}>Retry</Button>
+              <Button variant="line" className="mt-4" onClick={() => void (tab === "lifters" ? lifters.refetch() : tab === "crews" ? crews.refetch() : gyms.refetch())}>Retry</Button>
             </div>
-          ) : tab === "crews" && !user ? (
+          ) : tab !== "lifters" && !user ? (
             <div className="p-8 text-center">
-              <p className="text-sm font-semibold">Sign in to view Crew rankings.</p>
+              <p className="text-sm font-semibold">Sign in to view {tab === "crews" ? "Crew" : "Gym"} rankings.</p>
               <Button asChild variant="hero" className="mt-4"><Link to="/auth">Sign in</Link></Button>
             </div>
           ) : empty ? (
@@ -491,7 +508,7 @@ export function SeasonalLeaderboard() {
               )}
             </>
           ) : (
-            crewRows.filter((row) => row.rank_position > 3).map((row) => <CrewLeaderboardRow key={row.crew_id} row={row} currentUser={Boolean(row.is_mine)} />)
+            tab === "crews" ? crewRows.filter((row) => row.rank_position > 3).map((row) => <CrewLeaderboardRow key={row.crew_id} row={row} currentUser={Boolean(row.is_mine)} />) : gymRows.filter((row) => row.rank_position > 3).map((row) => <GymLeaderboardRow key={row.gym_id} row={row} />)
           )}
         </section>
 
@@ -513,11 +530,9 @@ export function SeasonalLeaderboard() {
           )}
 
           {tab === "crews" && (
-            <section className="border border-border bg-card p-5">
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">Crew competition</p>
-              <div className="mt-3 flex items-center gap-3"><Shield className="h-7 w-7 text-primary" /><p className="text-xs leading-relaxed text-muted-foreground">The five strongest eligible members contribute to their Crew's seasonal total.</p></div>
-            </section>
+            <section className="border border-border bg-card p-5"><p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">Crew competition</p><div className="mt-3 flex items-center gap-3"><Shield className="h-7 w-7 text-primary" /><p className="text-xs leading-relaxed text-muted-foreground">The five strongest eligible members contribute to their Crew's seasonal total.</p></div></section>
           )}
+          {tab === "gyms" && <section className="border border-border bg-card p-5"><p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">Gym competition</p><p className="mt-3 text-xs leading-relaxed text-muted-foreground">Every eligible member of a public Crew linked to the gym contributes their verified seasonal strength. BEST marks the strongest individual lifter in that gym.</p></section>}
 
           {tab === "lifters" && user && (
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 border border-border bg-card px-4 py-3">
