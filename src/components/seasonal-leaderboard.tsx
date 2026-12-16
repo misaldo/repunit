@@ -218,17 +218,132 @@ function LifterPodium({ rows, currentUserId }: { rows: LifterRow[]; currentUserI
 }
 
 function GymLeaderboardRow({ row }: { row: GymRow }) {
-  return <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_8rem_8rem] sm:px-4">
-    <span className={cn("font-stat text-2xl tabular-nums sm:text-3xl", rankTone(row.rank_position))}>{String(row.rank_position).padStart(2,"0")}</span>
-    <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-12 sm:w-12">GYM</span><span className="min-w-0"><span className="block truncate text-sm font-black text-foreground sm:text-base">{row.name}</span><span className="block truncate text-[10px] text-muted-foreground">{row.city}, {row.country} · {row.member_count} members</span>{row.best_username ? <Link to="/u/$username" params={{username:row.best_username}} className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-[10px] font-black uppercase tracking-wider text-gold hover:underline"><AvatarChip name={row.best_username} url={row.best_avatar_url} className="h-5 w-5"/> <Crown className="h-3 w-3 shrink-0"/> BEST · @{row.best_username}</Link> : <span className="mt-1 block text-[9px] font-bold uppercase text-muted-foreground">No ranked lifter yet</span>}</span></div>
-    <span className="hidden text-right text-xs text-muted-foreground sm:block">{row.best_user_score != null ? Math.round(Number(row.best_user_score)).toLocaleString()+" KG BEST" : "—"}</span><span className="text-right"><span className="font-stat text-2xl leading-none tabular-nums sm:text-3xl">{Math.round(Number(row.score)).toLocaleString()}</span><span className="ml-1 text-[10px] font-bold uppercase text-muted-foreground">kg</span></span>
-  </div>;
+  return (
+    <div className="grid grid-cols-[2.4rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/80 px-3 py-4 sm:grid-cols-[3rem_minmax(0,1fr)_8rem_8rem] sm:px-4">
+      <span className={cn("font-stat text-2xl tabular-nums sm:text-3xl", rankTone(row.rank_position))}>
+        {String(row.rank_position).padStart(2, "0")}
+      </span>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-12 sm:w-12">
+          GYM
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-black text-foreground sm:text-base">{row.name}</span>
+          <span className="block truncate text-[10px] text-muted-foreground">
+            {row.city}, {row.country} · {row.member_count} members
+          </span>
+          {row.best_username ? (
+            <Link
+              to="/u/$username"
+              params={{ username: row.best_username }}
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate text-[10px] font-black uppercase tracking-wider text-gold hover:underline"
+            >
+              <AvatarChip name={row.best_username} url={row.best_avatar_url} className="h-5 w-5" />
+              <Crown className="h-3 w-3 shrink-0" />
+              BEST · @{row.best_username}
+            </Link>
+          ) : (
+            <span className="mt-1 block text-[9px] font-bold uppercase text-muted-foreground">
+              No ranked lifter yet
+            </span>
+          )}
+        </span>
+      </div>
+      <span className="hidden text-right text-xs text-muted-foreground sm:block">
+        {row.best_user_score != null
+          ? `${Math.round(Number(row.best_user_score)).toLocaleString()} KG BEST`
+          : "—"}
+      </span>
+      <span className="text-right">
+        <span className="font-stat text-2xl leading-none tabular-nums sm:text-3xl">
+          {Math.round(Number(row.score)).toLocaleString()}
+        </span>
+        <span className="ml-1 text-[10px] font-bold uppercase text-muted-foreground">kg</span>
+      </span>
+    </div>
+  );
 }
 
 function GymPodium({ rows }: { rows: GymRow[] }) {
-  const ordered=[2,1,3].map(rank=>rows.find(row=>row.rank_position===rank)).filter((row):row is GymRow=>Boolean(row));
-  if(!ordered.length) return null;
-  return <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]"><div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">{ordered.map(row=>{const rank=row.rank_position as 1|2|3; const tone=podiumTone[rank]; return <div key={row.gym_id} className={cn("repunit-podium-rise flex min-w-0 flex-col items-center text-center",rank===1?"pb-0":rank===2?"pb-0 pt-7":"pb-0 pt-11")}><div className={cn("relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4",tone.border,tone.glow)}>{rank===1&&<Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold"/>}<span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]",tone.text)}>{tone.label}</span><span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-16 sm:w-16">GYM</span><span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">{row.name}</span><span className="mt-0.5 text-[8px] text-muted-foreground">{row.member_count} MEMBERS</span><p className={cn("mt-2 font-stat font-black leading-none tabular-nums",rank===1?"text-2xl sm:text-3xl":"text-xl sm:text-2xl",tone.text)}>{Math.round(Number(row.score)).toLocaleString()}</p><span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">KG TOTAL</span>{row.best_username&&<Link to="/u/$username" params={{username:row.best_username}} className="mt-2 max-w-full truncate text-[9px] font-black uppercase tracking-wider text-gold">BEST · @{row.best_username}</Link>}</div><div className={cn("flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none",tone.platform,rank===1?"h-12 text-gold":rank===2?"h-9 text-silver":"h-7 text-bronze")}>{rank}</div></div>})}</div><div className="h-3 bg-gradient-to-b from-primary/10 to-transparent"/></div>;
+  const ordered = [2, 1, 3]
+    .map((rank) => rows.find((row) => row.rank_position === rank))
+    .filter((row): row is GymRow => Boolean(row));
+
+  if (!ordered.length) return null;
+
+  return (
+    <div className="overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--primary)/0.13),transparent_68%)]">
+      <div className="grid grid-cols-3 items-end gap-2 px-3 pb-0 pt-5 sm:gap-4 sm:px-8">
+        {ordered.map((row) => {
+          const rank = row.rank_position as 1 | 2 | 3;
+          const tone = podiumTone[rank];
+
+          return (
+            <div
+              key={row.gym_id}
+              className={cn(
+                "repunit-podium-rise flex min-w-0 flex-col items-center text-center",
+                rank === 1 ? "pb-0" : rank === 2 ? "pb-0 pt-7" : "pb-0 pt-11",
+              )}
+            >
+              <div
+                className={cn(
+                  "relative flex w-full flex-col items-center rounded-t-2xl border border-b-0 bg-card/95 px-1.5 pb-3 pt-3 sm:px-3 sm:pt-4",
+                  tone.border,
+                  tone.glow,
+                )}
+              >
+                {rank === 1 && (
+                  <Crown className="absolute -top-4 h-7 w-7 fill-gold/20 text-gold" />
+                )}
+                <span className={cn("mb-2 text-[8px] font-black uppercase tracking-[0.14em] sm:text-[9px]", tone.text)}>
+                  {tone.label}
+                </span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-elevated font-stat text-lg font-black sm:h-16 sm:w-16">
+                  GYM
+                </span>
+                <span className="mt-2 w-full truncate text-[10px] font-black text-foreground sm:text-xs">
+                  {row.name}
+                </span>
+                <span className="mt-0.5 text-[8px] text-muted-foreground">
+                  {row.member_count} MEMBERS
+                </span>
+                <p className={cn(
+                  "mt-2 font-stat font-black leading-none tabular-nums",
+                  rank === 1 ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl",
+                  tone.text,
+                )}>
+                  {Math.round(Number(row.score)).toLocaleString()}
+                </p>
+                <span className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                  KG TOTAL
+                </span>
+                {row.best_username && (
+                  <Link
+                    to="/u/$username"
+                    params={{ username: row.best_username }}
+                    className="mt-2 max-w-full truncate text-[9px] font-black uppercase tracking-wider text-gold"
+                  >
+                    BEST · @{row.best_username}
+                  </Link>
+                )}
+              </div>
+              <div
+                className={cn(
+                  "flex w-full items-center justify-center border border-t-0 font-stat text-3xl font-black leading-none",
+                  tone.platform,
+                  rank === 1 ? "h-12 text-gold" : rank === 2 ? "h-9 text-silver" : "h-7 text-bronze",
+                )}
+              >
+                {rank}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="h-3 bg-gradient-to-b from-primary/10 to-transparent" />
+    </div>
+  );
 }
 
 function CrewPodium({ rows }: { rows: CrewRow[] }) {
