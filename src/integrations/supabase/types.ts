@@ -1410,6 +1410,17 @@ export type Database = {
         }
       }
       are_friends: { Args: { _left: string; _right: string }; Returns: boolean }
+      accept_friend_qr_invite: { Args: { _token: string }; Returns: undefined }
+      create_friend_qr_invite: { Args: never; Returns: string }
+      match_repunit_contacts: {
+        Args: { _phones: string[] }
+        Returns: {
+          avatar_url: string | null
+          display_name: string | null
+          id: string
+          username: string
+        }[]
+      }
       attach_lift_video: {
         Args: { _lift_id: string; _video_path: string }
         Returns: {
