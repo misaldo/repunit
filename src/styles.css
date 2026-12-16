@@ -422,3 +422,39 @@
 .battle-winner { animation: none; }
 .challenge-enter:hover { box-shadow: none; }
 .battle-hero::after { opacity: .06; animation: none; }
+
+
+/* TOP leaderboard: staggered podium arrival, champion sheen, and quiet rank reveals. */
+@keyframes repunit-podium-rise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.965); }
+  72% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.008); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes repunit-champion-sheen {
+  from { transform: translateX(-135%) skewX(-14deg); opacity: 0; }
+  18% { opacity: .8; }
+  to { transform: translateX(135%) skewX(-14deg); opacity: 0; }
+}
+@keyframes repunit-rank-arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.repunit-podium-rise { animation: repunit-podium-rise .62s cubic-bezier(.2,.8,.2,1) both; }
+.repunit-podium-champion { isolation: isolate; overflow: hidden; }
+.repunit-podium-champion::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: -35%;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 16%, transparent), transparent);
+  animation: repunit-champion-sheen 1.15s .42s ease-out both;
+}
+.repunit-podium-champion > * { position: relative; z-index: 1; }
+.repunit-rank-enter { animation: repunit-rank-arrive .42s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .repunit-podium-rise, .repunit-podium-champion::after, .repunit-rank-enter { animation: none !important; }
+}
