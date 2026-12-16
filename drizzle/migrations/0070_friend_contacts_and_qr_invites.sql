@@ -123,7 +123,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   me uuid := auth.uid();
   daily_count integer;
