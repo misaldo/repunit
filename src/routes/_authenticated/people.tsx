@@ -75,7 +75,108 @@ function PeoplePage() {
       const { data: profiles, error: profilesError } = await supabase.from("profiles")
         .select("id,username,display_name,avatar_url").in("id", friendIds).order("username");
       if (profilesError) throw profilesError;
-      return (
+      return (profiles ?? []) as Friend[];
+    },
+  });
+
+  const requestsQuery = useQuery({
+    queryKey: ["friend-requests-inbox", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data: requests, error } = await (supabase as any).from("friend_requests")
+        .select("id,requester_id,created_at").eq("recipient_id", user!.id).eq("status", "pending")
+        .order("created_at", { ascending: false });
+      if (error) {
+        if (error.code === "42P01" || error.code === "PGRST205") return [];
+        throw error;
+      }
+      if (!requests?.length) return [];
+      const { data: senders, error: sendersError } = await supabase.from("profiles")
+        .select("id,username,display_name,avatar_url").in("id", requests.map((request: any) => request.requester_id));
+      if (sendersError) throw sendersError;
+      const byId = new Map((senders ?? []).map((sender) => [sender.id, sender]));
+      return requests.map((request: any) => ({ ...request, sender: byId.get(request.requester_id) ?? null }));
+    },
+  });
+
+  const relationshipByPerson = new Map((relationshipsQuery.data ?? []).map((row: any) => [
+    row.requester_id === user?.id ? row.recipient_id : row.requester_id,
+    { ...row, direction: row.requester_id === user?.id ? "outgoing" : "incoming" },
+  ]));
+  const filtered = (data?.people ?? []).filter((person) => person.id !== user?.id);
+
+  async function respondToRequest(requestId: string, accept: boolean) {
+    if (!user || requestBusyId) return;
+    setRequestBusyId(requestId);
+    try {
+      const { error } = await (supabase as any).rpc("respond_friend_request", { _request: requestId, _accept: accept });
+      if (error) throw error;
+      toast.success(accept ? "Friend request accepted." : "Friend request ignored.");
+      await Promise.all([requestsQuery.refetch(), relationshipsQuery.refetch(), friendsQuery.refetch()]);
+    } catch {
+      toast.error("Could not update this friend request. Please try again.");
+    } finally {
+      setRequestBusyId(null);
+    }
+  }
+
+  async function sendChallenge(friend: Friend) {
+    if (!user || challengeBusyId) return;
+    const target = Number(challengeWeight);
+    if (!Number.isFinite(target) || target < 0.5 || target > 600) {
+      toast.error("Enter a target between 0.5 and 600 kg.");
+      return;
+    }
+    setChallengeBusyId(friend.id);
+    try {
+      const { error } = await (supabase as any).from("lifter_challenges").insert({
+        challenger_id: user.id,
+        challenged_id: friend.id,
+        exercise: challengeExercise,
+        target_weight_kg: target,
+        due_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+      if (error) throw error;
+      toast.success(`Challenge sent to @${friend.username}.`);
+      setChallengeTargetId(null);
+      setChallengeWeight("100");
+      await qc.invalidateQueries({ queryKey: ["lifter-challenges", user.id] });
+    } catch {
+      toast.error("Could not send this challenge. Check your connection and try again.");
+    } finally {
+      setChallengeBusyId(null);
+    }
+  }
+
+  async function sendFriendRequest(person: Person) {
+    if (!user || busyId) return;
+    setBusyId(person.id);
+    try {
+      const { error } = await (supabase as any).rpc("send_friend_request", { _recipient: person.id });
+      if (error) {
+        toast.error(error.message?.includes("already sent") ? "They already sent you a request. Accept it above." : "Could not send friend request. Please try again.");
+      } else {
+        toast.success(`Friend request sent to @${person.username}.`);
+      }
+      await Promise.all([relationshipsQuery.refetch(), requestsQuery.refetch(), friendsQuery.refetch()]);
+    } catch {
+      toast.error("Could not send friend request. Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (!user?.id) {
+    return (
+      <PageShell>
+        <div className="mx-auto max-w-3xl py-20 text-center">
+          <p className="text-sm text-muted-foreground">Loading your account…</p>
+        </div>
+      </PageShell>
+    );
+  }
+
+  return (
     <PageShell>
       <FriendNetworkPanel userId={user.id} footer={
         <>
