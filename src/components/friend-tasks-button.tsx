@@ -60,7 +60,7 @@ export function FriendTasksButton() {
       return;
     }
     if (!friendsQuery.data.some((friend) => friend.id === selectedFriendId)) {
-      setSelectedFriendId(friendsQuery.data[0].id);
+      setSelectedFriendId(friendsQuery.data[0]?.id ?? "");
     }
   }, [friendsQuery.data, selectedFriendId]);
 
@@ -214,7 +214,7 @@ export function FriendTasksButton() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
-              {!friendsQuery.isLoading && !friendsQuery.isError && friendsQuery.data?.length > 0 && (
+              {!friendsQuery.isLoading && !friendsQuery.isError && (friendsQuery.data?.length ?? 0) > 0 && (
                 tasksQuery.isLoading ? (
                   <p className="py-6 text-center text-sm text-muted-foreground">Loading tasks…</p>
                 ) : tasksQuery.isError ? (
