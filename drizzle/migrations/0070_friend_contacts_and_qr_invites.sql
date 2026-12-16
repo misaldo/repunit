@@ -1,4 +1,4 @@
--- REPUNIT 0052: private phone-contact matching and one-time friend QR invites.
+-- REPUNIT 0070: private phone-contact matching and one-time friend QR invites.
 -- Contact phone numbers are only compared inside this SECURITY DEFINER RPC.
 -- QR invite secrets are stored as SHA-256 hashes and can be redeemed once.
 
@@ -57,7 +57,7 @@ create or replace function public.accept_friend_qr_invite(_token text)
 returns void
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = ''
 as $$
 declare
   me uuid := auth.uid();
