@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, UserPlus, UserCheck, Users, Swords } from "lucide-react";
+import { Search, UserPlus, UserCheck, Swords } from "lucide-react";
 import { PageShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { AvatarChip } from "@/components/avatar-chip";
