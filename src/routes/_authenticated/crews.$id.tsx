@@ -2,7 +2,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, LogOut, Users, ShieldCheck, RefreshCw, UserMinus, Crown, Trophy, Settings, ChevronDown, ChevronUp, ShieldPlus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
@@ -14,6 +14,8 @@ import { getLevel } from "@/lib/progression";
 import { Zap, Medal, Swords } from "lucide-react";
 import { NotificationsButton } from "@/components/notifications-button";
 import { Switch } from "@/components/ui/switch";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { MoreVertical, UserPlus } from "lucide-react";
 import { Share2, Plus, QrCode, BookUser, Target, Bell, ArrowLeft, ChevronRight } from "lucide-react";
 import { FunStatsCard } from "@/components/fun-stats";
 
@@ -21,6 +23,70 @@ export const Route = createFileRoute("/_authenticated/crews/$id")({
   head: () => ({ meta: [{ property: "og:title", content: "Crew — REPUNIT" }, { property: "og:description", content: "Crew leaderboard." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "Crew — REPUNIT" }, { name: "description", content: "Crew leaderboard." }] }),
   component: Crew,
 });
+
+async function prepareBanner(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image processing unavailable.");
+    context.fillStyle = "#101112";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(
+      blob => blob ? resolve(blob) : reject(new Error("Could not prepare banner.")),
+      "image/jpeg", 0.88,
+    ));
+  } finally { bitmap.close(); }
+}
+
+function MemberActions({ member, canAssignAdmin, saving, onManage }: {
+  member: { user_id: string; role: string; profiles?: { username?: string } };
+  canAssignAdmin: boolean;
+  saving: boolean;
+  onManage: (id: string, username: string, action: "make_admin" | "remove_admin" | "kick") => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const status = useQuery({
+    queryKey: ["member-friendship", member.user_id],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("friendship_status", { _other: member.user_id });
+      if (error) throw error;
+      return data as { is_friend: boolean; outgoing_request_id: string | null; incoming_request_id: string | null };
+    },
+  });
+  async function addFriend() {
+    setSending(true);
+    try {
+      const { error } = await supabase.rpc("send_friend_request", { _recipient: member.user_id });
+      if (error) throw error;
+      toast.success("Friend request sent.");
+      await status.refetch();
+    } catch { toast.error("Could not send friend request."); }
+    finally { setSending(false); }
+  }
+  return <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenuTrigger asChild>
+      <Button variant="ghost" size="icon" aria-label={`Actions for ${member.profiles?.username ?? "member"}`}><MoreVertical className="h-5 w-5" /></Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" className="z-[70] min-w-48">
+      {canAssignAdmin && <DropdownMenuItem disabled={saving} onSelect={() => void onManage(member.user_id, member.profiles?.username ?? "member", member.role === "admin" ? "remove_admin" : "make_admin")}>
+        <ShieldCheck className="mr-2 h-4 w-4" />{member.role === "admin" ? "Remove admin" : "Make admin"}
+      </DropdownMenuItem>}
+      {(member.role !== "admin" || canAssignAdmin) && <DropdownMenuItem disabled={saving} className="text-destructive" onSelect={() => void onManage(member.user_id, member.profiles?.username ?? "member", "kick")}>
+        <UserMinus className="mr-2 h-4 w-4" />Remove from Crew
+      </DropdownMenuItem>}
+      <DropdownMenuItem disabled={sending || status.isLoading || status.isError || !!status.data?.is_friend || !!status.data?.outgoing_request_id || !!status.data?.incoming_request_id} onSelect={() => void addFriend()}>
+        <UserPlus className="mr-2 h-4 w-4" />{status.data?.is_friend ? "Already friends" : status.data?.outgoing_request_id ? "Request sent" : status.data?.incoming_request_id ? "Request received" : "Add friend"}
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>;
+}
 
 function Crew() {
   const { id } = Route.useParams();
@@ -51,6 +117,24 @@ function Crew() {
   }
   const [crewLogo, setCrewLogo] = useState<File | null>(null);
   const [crewLogoPreview, setCrewLogoPreview] = useState<string | null>(null);
+  const [crewBanner, setCrewBanner] = useState<File | null>(null);
+  const [crewBannerPreview, setCrewBannerPreview] = useState<string | null>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  function selectCrewImage(file: File | undefined, target: "logo" | "banner") {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      toast.error("Choose a JPG, PNG or WebP image under 5 MB.");
+      return;
+    }
+    if (target === "logo") setCrewLogo(file);
+    else setCrewBanner(file);
+  }
+  useEffect(() => {
+    if (!crewBanner) { setCrewBannerPreview(null); return; }
+    const previewUrl = URL.createObjectURL(crewBanner);
+    setCrewBannerPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [crewBanner]);
   useEffect(() => {
     if (!crewLogo) { setCrewLogoPreview(null); return; }
     const previewUrl = URL.createObjectURL(crewLogo);
@@ -111,6 +195,19 @@ function Crew() {
       return { c, code, members, crewScore, gym };
     },
   });
+  const banner = useQuery({
+    queryKey: ["crew-banner", data?.c?.owner_id, id],
+    enabled: Boolean(data?.c?.owner_id),
+    queryFn: async () => {
+      const folder = `${data.c.owner_id}/crews/${id}`;
+      const { data: files, error } = await supabase.storage.from("avatars").list(folder, { search: "banner.jpg" });
+      if (error) throw error;
+      const file = files?.find(item => item.name === "banner.jpg");
+      if (!file) return null;
+      const url = supabase.storage.from("avatars").getPublicUrl(`${folder}/banner.jpg`).data.publicUrl;
+      return `${url}?v=${encodeURIComponent(file.updated_at ?? file.created_at ?? "")}`;
+    },
+  });
   const { data: rows = [], isLoading: ranksLoading, isError: ranksError, refetch: refetchRanks } = useLeaderboard(ex, id);
   const [saving, setSaving] = useState(false);
   const [challengeCrew, setChallengeCrew] = useState("");
@@ -165,6 +262,14 @@ function Crew() {
       }
       const { error } = await (supabase as any).from("crews").update({ name, logo_url: logoUrl }).eq("id", id);
       if (error) throw error;
+      if (crewBanner && data.c.owner_id === user.id) {
+        const bannerImage = await prepareBanner(crewBanner);
+        const { error: bannerError } = await supabase.storage.from("avatars")
+          .upload(`${user.id}/crews/${id}/banner.jpg`, bannerImage, { upsert: true, cacheControl: "3600", contentType: "image/jpeg" });
+        if (bannerError) throw bannerError;
+        setCrewBanner(null);
+        await banner.refetch();
+      }
       setCrewLogo(null);
       toast.success("Crew settings saved");
       await refreshCrew();
@@ -264,9 +369,22 @@ function Crew() {
             <h3 className="text-base font-extrabold uppercase tracking-wide">Crew profile</h3>
             <p className="mt-1 text-sm text-muted-foreground">Update the Crew name and photo.</p>
             <form onSubmit={saveCrewIdentity} className="mt-4 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background text-primary">{crewLogoPreview || data.c.logo_url ? <img src={crewLogoPreview || data.c.logo_url} alt="Selected Crew profile" className="h-full w-full object-cover"/> : <Users className="h-8 w-8"/>}</div>
-                <div className="min-w-0 flex-1"><label htmlFor="crew-logo" className="text-xs font-bold uppercase tracking-wider">Crew photo</label><input id="crew-logo" type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) { toast.error("Choose a JPG, PNG or WebP image under 5 MB."); event.target.value = ""; return; } setCrewLogo(file); }} className="mt-1 block w-full min-w-0 text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-elevated file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"/><p className="mt-1 text-[10px] text-muted-foreground">{crewLogo ? "Selected — ready to save" : "JPG, PNG or WebP · max 5 MB"}</p></div>
+              <div className="space-y-3">
+                <p className="text-sm font-bold">Crew banner</p>
+                <div className="relative flex aspect-[2.4/1] items-center justify-center overflow-hidden rounded-2xl bg-elevated text-sm font-semibold">
+                  {(crewBannerPreview || banner.data) && <img src={crewBannerPreview || banner.data!} alt="Crew banner" className="absolute inset-0 h-full w-full object-cover" />}
+                  <button type="button" className="relative rounded-full bg-black/70 px-4 py-2 text-white" onClick={() => {
+                    if (data.c.owner_id !== user.id) { toast.info("Only the Crew owner can change the banner."); return; }
+                    bannerInputRef.current?.click();
+                  }}>Change banner</button>
+                  <input ref={bannerInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={event => { selectCrewImage(event.target.files?.[0], "banner"); event.target.value = ""; }} />
+                </div>
+                {data.c.owner_id !== user.id && <p className="text-xs text-muted-foreground">Only the Crew owner can change the banner.</p>}
+                <p className="text-sm font-bold">Crew photo</p>
+                <label className="relative flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-elevated text-primary" aria-label="Change Crew photo">
+                  {crewLogoPreview || data.c.logo_url ? <img src={crewLogoPreview || data.c.logo_url} alt="Crew photo" className="h-full w-full object-cover" /> : <Users className="h-8 w-8" />}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={event => { selectCrewImage(event.target.files?.[0], "logo"); event.target.value = ""; }} />
+                </label>
               </div>
               <div className="space-y-1.5"><label htmlFor="crew-name" className="text-xs font-bold uppercase tracking-wider">Crew name</label><input id="crew-name" name="crew_name" defaultValue={data.c.name} minLength={2} maxLength={40} required className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"/></div>
               <div className="space-y-1.5"><label htmlFor="crew-description" className="text-xs font-bold uppercase tracking-wider">Description</label><textarea id="crew-description" name="crew_description" readOnly defaultValue={data.c.description ?? ""} maxLength={240} rows={3} placeholder="No description" title="Description editing is unavailable under current database permissions." className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"/></div>
@@ -304,10 +422,8 @@ function Crew() {
                   <p className="break-words text-base font-bold">{member.profiles?.display_name || member.profiles?.username || "Member"}</p>
                   <p className="mt-0.5 text-sm text-muted-foreground">{member.user_id === data.c.owner_id ? "Owner" : member.role === "admin" ? "Admin" : "Member"}</p>
                 </div>
-                {member.user_id !== data.c.owner_id && member.user_id !== user.id && isAdmin && <div className="flex flex-wrap gap-2">
-                  {user.id === data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={() => manageMember(member.user_id, member.profiles?.username ?? "member", member.role === "admin" ? "remove_admin" : "make_admin")}>{member.role === "admin" ? "Remove admin" : "Make admin"}</Button>}
-                  {member.role !== "admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={() => manageMember(member.user_id, member.profiles?.username ?? "member", "kick")}><UserMinus className="h-4 w-4" />Remove</Button>}
-                </div>}
+                {member.user_id !== data.c.owner_id && member.user_id !== user.id && isAdmin &&
+                  <MemberActions member={member} canAssignAdmin={user.id === data.c.owner_id} saving={saving} onManage={manageMember} />}
               </div>)}
             </div>
           </div>}
@@ -333,7 +449,7 @@ function Crew() {
         </div>
       </div>
       <div className="mt-5 flex aspect-[2.4/1] max-h-64 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-black">
-        {data.c.logo_url ? <img src={data.c.logo_url} alt="" className="h-full w-full object-cover" /> : <div className="flex items-center gap-3 text-primary"><ShieldCheck className="h-12 w-12" /><span className="font-stat text-3xl tracking-widest">REPUNIT</span></div>}
+        {banner.data ? <img src={banner.data} alt={`${data.c.name} banner`} className="h-full w-full object-cover" /> : null}
       </div>
       <div className="mt-5 flex items-start gap-3 overflow-x-auto pb-2" aria-label="Crew members">
         {data.members.map((member: any) => member.profiles ? <Link key={member.user_id} to="/u/$username" params={{ username: member.profiles.username }} className="flex w-16 shrink-0 flex-col items-center gap-1" title={member.profiles.display_name || member.profiles.username}>
@@ -349,7 +465,7 @@ function Crew() {
         <select aria-label="Ranking exercise" value={ex} onChange={e => setEx(e.target.value as Exercise | "total")} className="mb-4 rounded-lg border border-border bg-card px-3 py-2">
           {["total", "bench", "squat", "deadlift"].map(value => <option key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</option>)}
         </select>
-        {ranksLoading ? <p>Loading rankings…</p> : ranksError ? <Button onClick={() => void refetchRanks()}>Retry rankings</Button> : rows.length ? <RankList rows={rows} currentUserId={user.id} /> : <p className="text-muted-foreground">No ranked lifts yet.</p>}
+        {ranksLoading ? <p>Loading rankings…</p> : ranksError ? <Button onClick={() => void refetchRanks()}>Retry rankings</Button> : rows.length ? <RankList rows={rows} currentUserId={user.id} crewView crewGymName={data.gym?.name} /> : <p className="text-muted-foreground">No ranked lifts yet.</p>}
       </section>}
       {tab === "details" && <>
       {data.c.description && <p className="mt-5 text-sm text-muted-foreground">{data.c.description}</p>}

@@ -1,21 +1,24 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Users, UserPlus, ArrowRight, Dumbbell } from "lucide-react";
+import { Users, UserPlus, ArrowRight, Dumbbell, Pencil, UserRound, Search, Check, Globe } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyProfile, useUser } from "@/hooks/use-session";
 import { USERNAME_RE } from "@/lib/lifts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { COUNTRY_OPTIONS } from "@/lib/countries";
+import "flag-icons/css/flag-icons.min.css";
 
 export function FirstRunSetup() {
   const { user } = useUser();
   const { data: profile } = useMyProfile(user?.id);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [step, setStep] = useState<"profile" | "community">("profile");
+  const [step, setStep] = useState<"profile" | "country" | "community">("profile");
+  const [country, setCountry] = useState("");
+  const [countrySearch, setCountrySearch] = useState("");
   const [username, setUsername] = useState("");
   const [nickname, setNickname] = useState("");
   const [avatar, setAvatar] = useState<File | null>(null);
@@ -38,7 +41,8 @@ export function FirstRunSetup() {
   useEffect(() => {
     if (!profile) return;
     setUsername(profile.username ?? "");
-    setNickname(profile.display_name ?? "");
+    setNickname(profile.display_name || profile.username || "");
+    setCountry((profile as typeof profile & { country_code?: string | null }).country_code ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id, profile?.username, profile?.display_name]);
 
@@ -56,7 +60,6 @@ export function FirstRunSetup() {
     setSaving(true);
     try {
       let avatarUrl: string | undefined;
-      let avatarUploadFailed = false;
       if (avatar) {
         if (!avatar.type.startsWith("image/") || avatar.size > 5 * 1024 * 1024) {
           throw new Error("Choose an image under 5 MB.");
@@ -66,8 +69,8 @@ export function FirstRunSetup() {
         const { error: uploadError } = await supabase.storage.from("avatars").upload(path, avatar, {
           cacheControl: "3600", upsert: true, contentType: avatar.type,
         });
-        if (uploadError) avatarUploadFailed = true;
-        else avatarUrl = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+        if (uploadError) throw new Error("Could not upload your profile picture.");
+        avatarUrl = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
       }
       const update: Record<string, unknown> = {
         username: cleanUsername,
@@ -82,8 +85,7 @@ export function FirstRunSetup() {
       }
       queryClient.setQueryData(["profile", user!.id], updated);
       await queryClient.invalidateQueries({ queryKey: ["public-profile"] });
-        if (avatarUploadFailed) toast.error("Profile saved, but your picture could not be uploaded. You can try again in Settings.");
-      setStep("community");
+      setStep("country");
     } catch (error) {
       toast.error(error instanceof Error && error.message.includes("already taken")
         ? error.message
@@ -93,6 +95,20 @@ export function FirstRunSetup() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function saveCountry(skip = false) {
+    if (!user || saving) return;
+    setSaving(true);
+    try {
+      if (!skip && country) {
+        const { error } = await supabase.from("profiles").update({ country_code: country }).eq("id", user.id);
+        if (error) throw error;
+        await queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+      }
+      setStep("community");
+    } catch { toast.error("Could not save your country. Please try again."); }
+    finally { setSaving(false); }
   }
 
   async function finish(destination: "/leaderboards" | "/crews/new" | "/people") {
@@ -114,35 +130,66 @@ export function FirstRunSetup() {
   }
 
   return (
-    <Dialog open>
-      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto border-border bg-card">
+    <div role="dialog" aria-modal="true" aria-label="Set up your profile" className="fixed inset-0 z-[100] overflow-y-auto bg-[#080808] px-5 pb-10 pt-[max(3rem,env(safe-area-inset-top))] text-white">
+      <div className="mx-auto w-full max-w-md">
         {step === "profile" ? (
           <>
-            <DialogHeader>
-              <p className="eyebrow text-primary">WELCOME TO REPUNIT</p>
-              <DialogTitle className="font-stat text-3xl uppercase">Make it yours<span className="text-primary">.</span></DialogTitle>
-              
-            </DialogHeader>
-            <form onSubmit={saveProfile} className="space-y-4 pt-2">
-              <label className="flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-border bg-background p-4 transition hover:border-primary/50">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
-                  {avatarPreview ? <img src={avatarPreview} alt="Selected profile" className="h-full w-full object-cover"/> : profile.avatar_url ? <img src={profile.avatar_url} alt="Current profile" className="h-full w-full object-cover"/> : <Camera className="h-6 w-6"/>}
+            <header className="pt-6 text-center">
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Set up your profile</h2>
+              <p className="mt-3 text-base text-zinc-300">Add a photo and a name to complete your profile.</p>
+            </header>
+            <form onSubmit={saveProfile} className="mt-8 space-y-5">
+              <label className="relative mx-auto flex h-36 w-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-full bg-[#202122] text-sm">
+                <span className="absolute inset-0 overflow-hidden rounded-full">
+                  {avatarPreview || profile.avatar_url ? <img src={avatarPreview || profile.avatar_url || undefined} alt="Profile preview" className="h-full w-full object-cover" /> : <span className="flex h-full flex-col items-center justify-center gap-2"><UserRound className="h-10 w-10" />Add photo</span>}
                 </span>
-                <span className="min-w-0 flex-1"><b className="block text-sm">Add a profile picture</b><span className="text-xs text-muted-foreground">Choose an image · max 5 MB</span></span>
-                <input type="file" accept="image/*" className="sr-only" onChange={(event) => setAvatar(event.target.files?.[0] ?? null)}/>
+                <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-white"><Pencil className="h-4 w-4" /></span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+                    toast.error("Choose a JPG, PNG or WebP image under 5 MB."); return;
+                  }
+                  setAvatar(file ?? null);
+                }} />
               </label>
-              <div className="space-y-1.5"><label htmlFor="repunit-onboarding-nickname" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Nickname</label><Input id="repunit-onboarding-nickname" value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={40} placeholder="How should people call you?"/></div>
-              <div className="space-y-1.5"><label htmlFor="repunit-onboarding-username" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Username</label><Input id="repunit-onboarding-username" value={username} onChange={(event) => setUsername(event.target.value)} maxLength={20} placeholder="your_username"/></div>
-              <Button type="submit" variant="hero" className="w-full" disabled={saving}>{saving ? "Saving…" : "Continue"}<ArrowRight className="ml-2 h-4 w-4"/></Button>
+              <div className="space-y-2">
+                <Input aria-label="Name" value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={40} required placeholder="Your name" className="h-12 rounded-xl border-zinc-700 bg-[#202122] text-white" />
+                <p className="text-sm text-zinc-400">This is how you’ll be recognized across the app.</p>
+              </div>
+              <Button type="submit" variant="hero" className="h-12 w-full rounded-full text-base normal-case tracking-normal" disabled={saving}>{saving ? "Saving…" : "Continue"}</Button>
             </form>
           </>
+        ) : step === "country" ? (
+          <section className="space-y-5 pt-6">
+            <header className="text-center">
+              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary"><Globe className="h-8 w-8" /></span>
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight">Choose your country</h2>
+              <p className="mt-2 text-zinc-300">Show your flag on REPUNIT rankings.</p>
+            </header>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+              <Input value={countrySearch} onChange={event => setCountrySearch(event.target.value)} placeholder="Search countries" aria-label="Search countries" className="h-12 rounded-xl border-zinc-700 bg-[#202122] pl-10 text-white" />
+            </div>
+            <div className="max-h-[45dvh] divide-y divide-zinc-800 overflow-y-auto rounded-2xl border border-zinc-800 bg-[#151515]">
+              {COUNTRY_OPTIONS.filter(option => option.name.toLowerCase().includes(countrySearch.trim().toLowerCase()) || option.code.toLowerCase() === countrySearch.trim().toLowerCase()).map(option =>
+                <button key={option.code} type="button" aria-pressed={country === option.code} onClick={() => setCountry(option.code)} className={`flex w-full items-center gap-3 px-4 py-3 text-left ${country === option.code ? "bg-primary/15 text-primary" : "hover:bg-white/5"}`}>
+                  <span className={`fi fi-${option.code.toLowerCase()} shrink-0 rounded-sm text-2xl`} aria-hidden="true" />
+                  <span className="flex-1 font-medium">{option.name}</span>
+                  {country === option.code && <Check className="h-5 w-5" />}
+                </button>
+              )}
+              {!COUNTRY_OPTIONS.some(option => option.name.toLowerCase().includes(countrySearch.trim().toLowerCase()) || option.code.toLowerCase() === countrySearch.trim().toLowerCase()) && <p className="p-4 text-sm text-zinc-400">No countries found.</p>}
+            </div>
+            <Button type="button" variant="hero" className="h-12 w-full rounded-full normal-case" disabled={!country || saving} onClick={() => void saveCountry()}>{saving ? "Saving…" : "Continue"}</Button>
+            <button type="button" className="w-full py-2 text-sm text-zinc-400 hover:text-white" disabled={saving} onClick={() => void saveCountry(true)}>Skip for now</button>
+          </section>
         ) : (
           <>
-            <DialogHeader>
+            <header>
               <p className="eyebrow text-primary">YOUR PEOPLE. YOUR PROGRESS.</p>
-              <DialogTitle className="font-stat text-3xl uppercase">Build your circle<span className="text-primary">.</span></DialogTitle>
+              <h2 className="font-stat text-3xl uppercase">Build your circle<span className="text-primary">.</span></h2>
               
-            </DialogHeader>
+            </header>
             <div className="grid gap-3 pt-2">
               <button type="button" onClick={() => void finish("/crews/new")} disabled={saving} className="flex min-h-20 items-center gap-4 rounded-xl border border-border bg-background p-4 text-left transition hover:border-primary/60 hover:bg-primary/5">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="h-6 w-6"/></span>
@@ -156,7 +203,7 @@ export function FirstRunSetup() {
             </div>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }

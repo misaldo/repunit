@@ -23,7 +23,7 @@ export function SiteHeader() {
   const { user, ready } = useUser();
   const { t } = useI18n();
   const { data: profile } = useMyProfile(user?.id);
-  if (/^\/(u|battles|crews|workouts)(\/|$)/.test(pathname)) return null;
+  if (/^\/(u|battles|crews|workouts|settings)(\/|$)/.test(pathname)) return null;
   return (
     <header className="sticky top-0 z-40 flex h-[68px] items-center justify-between border-b border-border/60 bg-background/95 px-4 backdrop-blur-xl md:px-6">
       <div className="flex items-center">

@@ -1,7 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ArrowUpRight, Plus, Users, UserPlus, MapPin, Search } from "lucide-react";
 import { GymPicker, type GymOption } from "@/components/gym-picker";
@@ -11,6 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/crews/")({
+  beforeLoad: async ({ context, location }) => {
+    if (location.hash === "discover") return;
+    const { data: membership, error } = await supabase.from("crew_members")
+      .select("crew_id").eq("user_id", context.user.id).limit(1).maybeSingle();
+    if (!error && membership) {
+      throw redirect({ to: "/crews/$id", params: { id: membership.crew_id }, replace: true });
+    }
+  },
   head: () => ({ meta: [{ title: "Crews — REPUNIT" }, { name: "description", content: "Your training squad." }] }),
   component: Crews,
 });
@@ -18,7 +25,6 @@ export const Route = createFileRoute("/_authenticated/crews/")({
 function Crews() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
-  const hash = useRouterState({ select: state => state.location.hash });
   const [search, setSearch] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   useEffect(() => {
@@ -49,12 +55,6 @@ function Crews() {
       })).filter((membership: any) => membership.crew);
     },
   });
-
-  useEffect(() => {
-    if (!isLoading && !isError && data.length === 1 && hash !== "discover") {
-      void navigate({ to: "/crews/$id", params: { id: data[0].crew_id }, replace: true });
-    }
-  }, [data, hash, isLoading, isError, navigate]);
 
   const publicSearch = useQuery({
     queryKey: ["crew-search", searchTerm],

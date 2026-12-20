@@ -1,5 +1,5 @@
-const CACHE = "repunit-shell-v3";
-const CORE = ["/", "/manifest.webmanifest", "/favicon.svg"];
+const CACHE = "repunit-shell-v4";
+const CORE = ["/", "/manifest.webmanifest", "/icons/repunit-32.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
@@ -35,8 +35,8 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "REPUNIT";
   const options = {
     body: payload.body || "New activity from your training crew.",
-    icon: "/icons/repunit-192.svg",
-    badge: "/icons/repunit-192.svg",
+    icon: "/icons/repunit-192.png",
+    badge: "/icons/repunit-192.png",
     tag: payload.tag || "repunit-activity",
     data: { url: payload.url || "/leaderboards" },
   };

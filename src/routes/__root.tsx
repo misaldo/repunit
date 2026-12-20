@@ -88,9 +88,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap",
       },
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/icons/repunit-32.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/icons/repunit-192.svg" },
+      { rel: "apple-touch-icon", href: "/icons/repunit-180.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -117,6 +117,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const [showLaunchSplash, setShowLaunchSplash] = useState(true);
+
+  useEffect(() => {
+    document.documentElement.dataset["theme"] = localStorage.getItem("repunit-theme") || "dark";
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setShowLaunchSplash(false));
