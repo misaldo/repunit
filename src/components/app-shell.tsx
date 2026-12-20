@@ -1,5 +1,7 @@
 // @ts-nocheck -- references backend features not yet set up; typed once their tables exist
 import type { ReactNode } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Dumbbell, Plus, Swords, Trophy, Users } from "lucide-react";
 
 import { Wordmark } from "./brand";
 import { Button } from "./ui/button";
