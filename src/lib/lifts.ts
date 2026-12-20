@@ -32,6 +32,7 @@ export const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
 
 export function validateVideo(file: File): string | null {
+  if (file.size === 0) return "Choose a video that is not empty.";
   if (!VIDEO_TYPES.includes(file.type)) return "Use an MP4, MOV or WebM video.";
   if (file.size > VIDEO_MAX_BYTES) return "Video must be 50 MB or smaller.";
   return null;

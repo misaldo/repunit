@@ -133,11 +133,12 @@ const AuthenticatedCrewsIdRoute = AuthenticatedCrewsIdRouteImport.update({
   path: '/crews/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedCrewsChooseRivalRoute = AuthenticatedCrewsChooseRivalRouteImport.update({
-  id: '/crews/choose-rival',
-  path: '/crews/choose-rival',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const AuthenticatedCrewsChooseRivalRoute =
+  AuthenticatedCrewsChooseRivalRouteImport.update({
+    id: '/crews/choose-rival',
+    path: '/crews/choose-rival',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCrewsNewRoute = AuthenticatedCrewsNewRouteImport.update({
   id: '/crews/new',
   path: '/crews/new',
@@ -168,7 +169,6 @@ export interface FileRoutesByFullPath {
   '/battles/$id': typeof AuthenticatedBattlesIdRoute
   '/crews/$id': typeof AuthenticatedCrewsIdRoute
   '/crews/choose-rival': typeof AuthenticatedCrewsChooseRivalRoute
-  '/crews/choose-rival': typeof AuthenticatedCrewsChooseRivalRoute
   '/crews/new': typeof AuthenticatedCrewsNewRoute
   '/records/new': typeof AuthenticatedRecordsNewRoute
   '/battles/': typeof AuthenticatedBattlesIndexRoute
@@ -192,6 +192,7 @@ export interface FileRoutesByTo {
   '/u/$username': typeof UUsernameRoute
   '/battles/$id': typeof AuthenticatedBattlesIdRoute
   '/crews/$id': typeof AuthenticatedCrewsIdRoute
+  '/crews/choose-rival': typeof AuthenticatedCrewsChooseRivalRoute
   '/crews/new': typeof AuthenticatedCrewsNewRoute
   '/records/new': typeof AuthenticatedRecordsNewRoute
   '/battles': typeof AuthenticatedBattlesIndexRoute
@@ -244,7 +245,6 @@ export interface FileRouteTypes {
     | '/battles/$id'
     | '/crews/$id'
     | '/crews/choose-rival'
-    | '/crews/choose-rival'
     | '/crews/new'
     | '/records/new'
     | '/battles/'
@@ -268,6 +268,7 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/battles/$id'
     | '/crews/$id'
+    | '/crews/choose-rival'
     | '/crews/new'
     | '/records/new'
     | '/battles'
@@ -448,18 +449,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrewsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/crews/choose-rival': {
-      id: '/_authenticated/crews/choose-rival'
-      path: '/crews/choose-rival'
-      fullPath: '/crews/choose-rival'
-      preLoaderRoute: typeof AuthenticatedCrewsChooseRivalRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/crews/$id': {
       id: '/_authenticated/crews/$id'
       path: '/crews/$id'
       fullPath: '/crews/$id'
       preLoaderRoute: typeof AuthenticatedCrewsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/crews/choose-rival': {
+      id: '/_authenticated/crews/choose-rival'
+      path: '/crews/choose-rival'
+      fullPath: '/crews/choose-rival'
+      preLoaderRoute: typeof AuthenticatedCrewsChooseRivalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/crews/new': {

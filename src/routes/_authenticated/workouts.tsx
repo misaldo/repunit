@@ -1,14 +1,15 @@
 // @ts-nocheck -- references backend features not yet set up; typed once their tables exist
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Dumbbell, Plus, Trash2, Globe, Lock, Users, Search, CalendarDays } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Dumbbell, Plus, Trash2, Globe, Lock, Users, Search, CalendarDays, ChevronDown, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
+import { validWorkoutDraft, type WorkoutExerciseDraft } from "@/lib/workout-plan";
 // Workout tables are not in the generated types yet.
 const db = supabase as any;
 
@@ -129,8 +130,11 @@ function WorkoutsPage() {
   const [sets, setSets] = useState("3");
   const [reps, setReps] = useState("8-12");
   const [rest, setRest] = useState("90");
-  const [draftExercises, setDraftExercises] = useState<Array<{ exercise_name: string; sets: number; reps: string; rest_seconds: number }>>([]);
+  const [draftExercises, setDraftExercises] = useState<WorkoutExerciseDraft[]>([]);
   const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const builderRef = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [exerciseSearch, setExerciseSearch] = useState("");
@@ -138,6 +142,7 @@ function WorkoutsPage() {
 
   const exerciseDbQuery = useQuery({
     queryKey: ["repunit-exercise-library"],
+    enabled: pickerOpen,
     staleTime: 1000 * 60 * 60 * 24,
     queryFn: async () => {
       const response = await fetch(EXERCISE_DB_URL);
@@ -149,7 +154,7 @@ function WorkoutsPage() {
   const plansQuery = useQuery({
     queryKey: ["workout-plans", user.id],
     queryFn: async () => {
-      const { data, error } = await db.from("workout_plans").select("*").order("created_at", { ascending: false });
+      const { data, error } = await db.from("workout_plans").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Plan[];
     },
@@ -220,12 +225,25 @@ function WorkoutsPage() {
       toast.error("Free accounts can save up to 3 workout plans. Upgrade to PRO for unlimited plans.");
       return;
     }
-    if (saving || title.trim().length < 2 || draftExercises.length === 0) {
-      toast.error("Add a workout name and at least one exercise.");
+    if (saving || !validWorkoutDraft(title, draftExercises)) {
+      toast.error("Check the day title, exercise names, sets and reps before saving.");
       return;
     }
     setSaving(true);
     try {
+      if (editingId) {
+        const { error } = await db.rpc("update_workout_plan", {
+          _plan_id: editingId, _title: title.trim(), _day: workoutDay,
+          _visibility: visibility, _exercises: draftExercises,
+        });
+        if (error) throw error;
+        await qc.invalidateQueries({ queryKey: ["workout-plan-exercises", editingId] });
+        setEditingId(null); setBuilderOpen(false);
+        setTitle(""); setWorkoutDay("Monday"); setDraftExercises([]); setVisibility("private");
+        await qc.invalidateQueries({ queryKey: ["workout-plans", user.id] });
+        toast.success("SPLIT day updated.");
+        return;
+      }
       let planResult = await db.from("workout_plans").insert({
         user_id: user.id, title: title.trim(), workout_day: workoutDay, visibility,
       }).select("id").single();
@@ -247,12 +265,34 @@ function WorkoutsPage() {
         if (cleanupError) throw new Error("The workout was created but could not be completed. Refresh the page before trying again.");
         throw exerciseError;
       }
-      setTitle(""); setWorkoutDay("Monday"); setDraftExercises([]); setVisibility("private");
+      setTitle(""); setWorkoutDay("Monday"); setDraftExercises([]); setVisibility("private"); setBuilderOpen(false);
       await qc.invalidateQueries({ queryKey: ["workout-plans", user.id] });
       toast.success("SPLIT day saved.");
     } catch {
       toast.error("Could not save your workout. Check your connection and try again.");
     } finally { setSaving(false); }
+  }
+
+  async function editPlan(plan: Plan) {
+    if (saving || (draftExercises.length > 0 && !window.confirm("Replace the current draft with this SPLIT day?"))) return;
+    setSaving(true);
+    try {
+      const { data, error } = await db.from("workout_plan_exercises").select("*").eq("plan_id", plan.id).order("position");
+      if (error) throw error;
+      setTitle(plan.title); setWorkoutDay(plan.workout_day || "Monday"); setVisibility(plan.visibility);
+      setDraftExercises((data ?? []).map((item: PlanExercise) => ({
+        exercise_name: item.exercise_name, sets: item.sets, reps: item.reps,
+        rest_seconds: item.rest_seconds, notes: item.notes,
+      })));
+      setEditingId(plan.id);
+      setBuilderOpen(true);
+      requestAnimationFrame(() => builderRef.current?.scrollIntoView({ block: "start", behavior: "auto" }));
+    } catch { toast.error("Could not load this SPLIT day for editing."); }
+    finally { setSaving(false); }
+  }
+
+  function cancelEdit() {
+    setEditingId(null); setTitle(""); setWorkoutDay("Monday"); setVisibility("private"); setDraftExercises([]); setBuilderOpen(false);
   }
 
   async function deletePlan(plan: Plan) {
@@ -270,14 +310,14 @@ function WorkoutsPage() {
   const plans = plansQuery.data ?? [];
   return (
     <PageShell>
-      <div className="mb-8">
-        <p className="eyebrow">PLAN YOUR TRAINING</p>
-        <h1 className="font-stat mt-2 text-6xl uppercase">SPLIT<span className="text-primary">.</span></h1>
-        
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div><p className="eyebrow">TRAINING PLAN</p><h1 className="font-stat mt-1 text-4xl uppercase leading-none sm:text-5xl">SPLIT<span className="text-primary">.</span></h1></div>
+        {!builderOpen && <Button variant="hero" size="sm" onClick={() => setBuilderOpen(true)}><Plus className="mr-1.5 h-4 w-4" />New day</Button>}
       </div>
 
-      <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Plus className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">Build your weekly SPLIT</h2></div><div className="flex items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{plans.length} SPLIT days saved</span>{!isPro && plans.length >= 3 && <Button asChild size="sm" variant="hero"><Link to="/pricing">Go PRO</Link></Button>}</div></div>
+      {builderOpen && <section ref={builderRef} className="mb-5 scroll-mt-20 rounded-xl border border-border bg-card p-3 sm:p-5">
+        <div className="mb-3 flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-wider text-primary">{editingId ? "Editing day" : "New day"}</span><button type="button" aria-label="Close day editor" onClick={() => editingId ? cancelEdit() : setBuilderOpen(false)} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button></div>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Plus className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">{editingId ? "Edit SPLIT day" : "Build your weekly SPLIT"}</h2></div><div className="flex items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{plans.length} SPLIT days saved</span>{!isPro && plans.length >= 3 && <Button asChild size="sm" variant="hero"><Link to="/pricing">Go PRO</Link></Button>}</div></div>
         {subscriptionQuery.isLoading && <p className="mb-4 text-xs text-muted-foreground">Checking your account plan…</p>}
         {subscriptionQuery.isError && <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3"><p className="text-sm text-muted-foreground">Your account plan could not be checked. Saving is paused until this is resolved.</p><Button className="mt-2" size="sm" variant="line" onClick={() => void subscriptionQuery.refetch()}>Try again</Button></div>}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -288,16 +328,16 @@ function WorkoutsPage() {
 
         <div className="mt-6 rounded-xl border border-border bg-background/60 p-4">
           <div className="mb-3 flex items-center justify-between gap-3"><div><h3 className="font-semibold">Exercises</h3></div><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{draftExercises.length} added</span></div>
-          <div className="mb-3 grid grid-cols-3 gap-2">
+          <div className="mb-3 grid grid-cols-2 gap-2">
             <div><label className="mb-1 block text-xs text-muted-foreground">Sets</label><Input value={sets} onChange={(e) => setSets(e.target.value)} inputMode="numeric" /></div>
             <div><label className="mb-1 block text-xs text-muted-foreground">Reps</label><Input value={reps} onChange={(e) => setReps(e.target.value)} maxLength={20} /></div>
             <div className="hidden" aria-hidden="true"><Input value={rest} onChange={(e) => setRest(e.target.value)} inputMode="numeric" /></div>
           </div>
           <Button type="button" variant="hero" className="w-full" onClick={() => setPickerOpen(true)}><Plus className="mr-2 h-4 w-4" />Add exercise</Button>
-          {draftExercises.length > 0 ? <ol className="mt-4 space-y-2">{draftExercises.map((item, i) => <li key={i} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 text-sm"><span className="min-w-0"><b>{i + 1}. {item.exercise_name}</b><span className="block text-xs text-muted-foreground">{item.sets} sets × {item.reps}</span></span><button onClick={() => setDraftExercises((all) => all.filter((_, index) => index !== i))} aria-label="Remove exercise" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></li>)}</ol> : <p className="mt-4 rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No exercises added yet.</p>}
+          {draftExercises.length > 0 ? <ol className="mt-4 space-y-2">{draftExercises.map((item, i) => <li key={i} className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3 text-sm"><b className="min-w-0 flex-1">{i + 1}. {item.exercise_name}</b><label className="flex items-center gap-1 text-xs">Sets<Input aria-label={`Sets for ${item.exercise_name}`} type="number" min={1} max={30} value={item.sets} onChange={(event) => setDraftExercises((all) => all.map((entry, index) => index === i ? { ...entry, sets: Number(event.target.value) } : entry))} className="w-16" /></label><label className="flex items-center gap-1 text-xs">Reps<Input aria-label={`Reps for ${item.exercise_name}`} maxLength={20} value={item.reps} onChange={(event) => setDraftExercises((all) => all.map((entry, index) => index === i ? { ...entry, reps: event.target.value } : entry))} className="w-20" /></label><button onClick={() => setDraftExercises((all) => all.filter((_, index) => index !== i))} aria-label="Remove exercise" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></li>)}</ol> : <p className="mt-4 rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No exercises added yet.</p>}
         </div>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Button variant="hero" disabled={saving || plansQuery.isLoading || plansQuery.isError || subscriptionQuery.isLoading || subscriptionQuery.isError || (!isPro && plans.length >= 3)} onClick={createPlan}>{saving ? "Saving…" : !isPro && plans.length >= 3 ? "Workout limit reached" : "Save SPLIT day"}</Button></div>
-      </section>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center"><Button variant="hero" disabled={saving || plansQuery.isLoading || plansQuery.isError || subscriptionQuery.isLoading || subscriptionQuery.isError || (!isPro && plans.length >= 3)} onClick={createPlan}>{saving ? "Saving…" : editingId ? "Save changes" : "Save SPLIT day"}</Button>{editingId && <Button variant="line" disabled={saving} onClick={cancelEdit}>Cancel edit</Button>}</div>
+      </section>}
 
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
         <DialogContent className="max-h-[88vh] max-w-2xl overflow-hidden p-0">
@@ -317,13 +357,21 @@ function WorkoutsPage() {
         </DialogContent>
       </Dialog>
 
-      <section className="mt-10">
-        <h2 className="mb-4 text-xl font-bold">Your SPLIT</h2>
+      <section className="mt-4">
+        <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Your days</h2><span className="text-xs text-muted-foreground">{plans.length} saved</span></div>
         {plansQuery.isLoading && !plansQuery.data ? <p className="text-muted-foreground">Loading SPLIT…</p> : plansQuery.isError && !plansQuery.data ? <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4"><p className="font-semibold text-destructive">Your SPLIT could not be loaded.</p><p className="mt-1 text-sm text-muted-foreground">Check your connection and try again. Your saved SPLIT has not been changed.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void plansQuery.refetch()}>Try again</Button></div> : plans.length === 0 ? <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground"><Dumbbell className="mx-auto mb-3 h-8 w-8" />No SPLIT yet.</div> : (
-          <div className="grid gap-3 md:grid-cols-2">{plans.map((plan) => <article key={plan.id} className="rounded-xl border border-border bg-card p-4">
-            <div className="flex items-start justify-between gap-3"><div><h3 className="text-lg font-bold">{plan.title}</h3><p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{plan.workout_day || "Monday"}</p></div><button onClick={() => void deletePlan(plan)} aria-label="Remove day" className="rounded-md p-2 text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div>
-            <div className="mt-3 flex items-center gap-2 text-xs uppercase text-muted-foreground">{plan.visibility === "private" ? <Lock className="h-3.5 w-3.5" /> : plan.visibility === "public" ? <Globe className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}{plan.visibility === "followers" ? "Friends" : plan.visibility}</div>
-            <Button className="mt-4 w-full" variant="line" onClick={() => setExpanded(expanded === plan.id ? null : plan.id)}>{expanded === plan.id ? "Hide exercises" : "View exercises"}</Button>
+          <div className="grid items-start gap-2 sm:grid-cols-2">{plans.map((plan) => <article key={plan.id} className="rounded-xl border border-border bg-card p-3 sm:p-4">
+            <div className="flex items-center gap-3">
+              <button type="button" aria-expanded={expanded === plan.id} onClick={() => setExpanded(expanded === plan.id ? null : plan.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Dumbbell className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1"><span className="block truncate font-bold">{plan.title}</span><span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" />{plan.workout_day || "Monday"}</span><span className="inline-flex items-center gap-1">{plan.visibility === "private" ? <Lock className="h-3 w-3" /> : plan.visibility === "public" ? <Globe className="h-3 w-3" /> : <Users className="h-3 w-3" />}{plan.visibility === "followers" ? "Friends" : plan.visibility}</span></span></span>
+                <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${expanded === plan.id ? "rotate-180" : ""}`} />
+              </button>
+            </div>
+            {expanded === plan.id && <div className="mt-3 flex gap-2 border-t border-border pt-3">
+              <Button size="sm" variant="line" disabled={saving} onClick={() => void editPlan(plan)}><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>
+              <Button size="sm" variant="ghost" onClick={() => void deletePlan(plan)}><Trash2 className="mr-1.5 h-3.5 w-3.5" />Remove</Button>
+            </div>}
             {expanded === plan.id && <div className="mt-3 space-y-2">{exercisesQuery.isLoading && !exercisesQuery.data ? <p className="text-sm text-muted-foreground">Loading exercises…</p> : exercisesQuery.isError && !exercisesQuery.data ? <div className="rounded-lg bg-background p-3"><p className="text-sm text-muted-foreground">Exercises could not be loaded.</p><Button className="mt-2" size="sm" variant="line" onClick={() => void exercisesQuery.refetch()}>Try again</Button></div> : (exercisesQuery.data ?? []).length === 0 ? <p className="rounded-lg bg-background p-3 text-sm text-muted-foreground">No exercises in this SPLIT day yet.</p> : (exercisesQuery.data ?? []).map((ex, i) => <div key={ex.id} className="rounded-lg bg-background p-3 text-sm"><b>{i + 1}. {ex.exercise_name}</b><p className="text-muted-foreground">{ex.sets} sets × {ex.reps}</p></div>)}</div>}
           </article>)}</div>
         )}

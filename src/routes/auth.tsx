@@ -11,7 +11,7 @@ import { USERNAME_RE } from "@/lib/lifts";
 import { safeAuthPath } from "@/lib/auth-redirect";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
 
-const search = z.object({ redirect: z.string().optional() });
+const search = z.object({ redirect: z.string().optional(), mode: z.enum(["in", "up"]).optional() });
 
 export const Route = createFileRoute("/auth")({
   validateSearch: search,
@@ -31,9 +31,9 @@ function safePath(p?: string) {
 }
 
 function AuthPage() {
-  const { redirect } = Route.useSearch();
+  const { redirect, mode: initialMode } = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
+  const [mode, setMode] = useState<"in" | "up" | "reset">(initialMode ?? "in");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [signupCountry, setSignupCountry] = useState("");
@@ -43,6 +43,12 @@ function AuthPage() {
     let active = true;
     supabase.auth.getSession().then(async ({ data, error }) => {
       if (!active || error || !data.session || redirected.current) return;
+      const signedInUser = data.session.user;
+      const createdRecently = Date.now() - new Date(signedInUser.created_at).getTime() < 5 * 60_000;
+      if (signedInUser.app_metadata?.["provider"] === "google" && createdRecently &&
+          signedInUser.user_metadata?.["repunit_onboarding_required"] === undefined) {
+        await supabase.auth.updateUser({ data: { repunit_onboarding_required: true } });
+      }
       const pendingCountry = sessionStorage.getItem("pending_signup_country");
       if (pendingCountry && /^[A-Z]{2}$/.test(pendingCountry)) {
         const { error: countryError } = await supabase.from("profiles").update({ country_code: pendingCountry }).eq("id", data.session.user.id);

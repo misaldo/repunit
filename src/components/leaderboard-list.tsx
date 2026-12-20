@@ -195,10 +195,14 @@ export function RankList({
   rows,
   start = 0,
   currentUserId,
+  crewView = false,
+  crewGymName,
 }: {
   rows: Row[];
   start?: number;
   currentUserId?: string;
+  crewView?: boolean;
+  crewGymName?: string | null;
 }) {
   const navigate = useNavigate();
   return (
@@ -280,7 +284,7 @@ export function RankList({
                       className="inline-flex h-9 w-9 flex-col items-center justify-center gap-0 rounded-lg border border-primary/50 bg-primary px-1 text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <span className="text-[7px] font-black uppercase leading-none tracking-[0.12em]">PR</span>
+                      {!crewView && <span className="text-[7px] font-black uppercase leading-none tracking-[0.12em]">PR</span>}
                       <Play className="mt-0.5 h-3 w-3 fill-current" />
                     </Link>
                   )}
@@ -292,8 +296,10 @@ export function RankList({
                   <span className="text-sm text-muted-foreground">kg</span>
                 </p>
                 <p className="text-[10px] text-muted-foreground">
-                  {r.reps > 1 ? `× ${r.reps} · ` : ""}
-                  {gap !== null ? `−${gap.toFixed(1)} kg` : rank === 1 ? "leader" : `rank #${rank}`}
+                  {crewView ? (crewGymName || "Gym not set") : <>
+                    {r.reps > 1 ? `× ${r.reps} · ` : ""}
+                    {gap !== null ? `−${gap.toFixed(1)} kg` : rank === 1 ? "leader" : `rank #${rank}`}
+                  </>}
                 </p>
               </div>
             </li>

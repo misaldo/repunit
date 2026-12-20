@@ -1,7 +1,6 @@
 // @ts-nocheck -- references backend features not yet set up; typed once their tables exist
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import { Trophy, Swords, Users, Dumbbell, Plus } from "lucide-react";
+
 import { Wordmark } from "./brand";
 import { Button } from "./ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -18,9 +17,11 @@ const nav = [
 ];
 
 export function SiteHeader() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { user, ready } = useUser();
   const { t } = useI18n();
   const { data: profile } = useMyProfile(user?.id);
+  if (/^\/(u|battles|crews|workouts|settings)(\/|$)/.test(pathname)) return null;
   return (
     <header className="sticky top-0 z-40 flex h-[68px] items-center border-b border-border/60 bg-background/95 px-4 backdrop-blur-xl md:px-6">
       <div className="ml-auto flex items-center">
@@ -52,7 +53,7 @@ export function DesktopSidebar() {
 export function MobileNav() {
   const item = "relative flex h-[48px] min-w-0 flex-1 items-center justify-center rounded-full text-foreground/90 transition-all duration-200 active:scale-95 [&_svg]:h-[26px] [&_svg]:w-[26px] [&_svg]:stroke-[2.6]";
   const active = { className: "!bg-[#080808] !text-primary shadow-[inset_0_1px_5px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,255,255,0.05)]" };
-  return <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 translate-y-3 px-4 pb-[calc(env(safe-area-inset-bottom)+4px)] pt-0 lg:hidden">
+  return <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 translate-y-1 px-4 pb-[calc(env(safe-area-inset-bottom)+4px)] pt-0 lg:hidden">
     <div className="mx-auto flex h-[60px] max-w-xl items-center gap-1 rounded-full border border-white/15 bg-[#201d1e] p-[5px] shadow-[0_8px_28px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.16)] ring-1 ring-black/70 backdrop-blur-2xl">
       <Link to="/leaderboards" aria-label="TOP" title="TOP" className={item} activeProps={active}><Trophy fill="currentColor" /></Link>
       <Link to="/battles" aria-label="BATTLES" title="BATTLES" className={item} activeProps={active}><Swords fill="currentColor" /></Link>

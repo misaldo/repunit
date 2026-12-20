@@ -1,8 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Users, UserPlus, UserCheck, Rss, Dumbbell, CalendarDays, Swords, Settings, Video } from "lucide-react";
+import { Users, UserPlus, Rss, Dumbbell, CalendarDays, Swords, Settings, Trophy, List, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -10,15 +10,71 @@ import { AvatarChip } from "@/components/avatar-chip";
 import { StatusBadge } from "@/components/status-badge";
 import { useUser } from "@/hooks/use-session";
 import { EXERCISES, exerciseLabel } from "@/lib/lifts";
-import { LiftVideoDialog } from "@/components/lift-video-dialog";
+import type { Database } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/u/$username")({
   head: ({ params }) => ({ meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: `@${params.username} — REPUNIT` }, { name: "description", content: `Lifting records and training activity of @${params.username}.` }, { property: "og:title", content: `@${params.username} on REPUNIT` }, { property: "og:description", content: "Personal records, community and training activity." }] }),
   component: Profile,
 });
 
+function ShareIcon({ className, strokeWidth = 1.8 }: { className?: string; strokeWidth?: number }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 15V3m-4 4 4-4 4 4M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" />
+  </svg>;
+}
+
+async function loadProfileLifts(userId: string) {
+  const rows: Database["public"]["Tables"]["lifts"]["Row"][] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await supabase.from("lifts").select("*").eq("user_id", userId)
+      .order("lifted_on", { ascending: false }).order("id", { ascending: false }).range(offset, offset + 499);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 500) return rows;
+  }
+}
+
+function ActivityCalendar({ lifts }: { lifts: Array<{ lifted_on: string; id: string }> }) {
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selected, setSelected] = useState<string | null>(null);
+  const year = month.getFullYear();
+  const index = month.getMonth();
+  const count = new Date(year, index + 1, 0).getDate();
+  const offset = (month.getDay() + 6) % 7;
+  const dates = new Map<string, number>();
+  for (const lift of lifts) dates.set(lift.lifted_on, (dates.get(lift.lifted_on) ?? 0) + 1);
+  function move(delta: number) {
+    setMonth(new Date(year, index + delta, 1));
+    setSelected(null);
+  }
+  return <section className="mt-8" aria-label="Lift activity calendar">
+    <div className="mb-4 flex items-center justify-between gap-2">
+      <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => move(-1)}><ChevronLeft className="h-5 w-5" /></Button>
+      <h2 className="text-center text-xl font-bold">{month.toLocaleDateString("en", { month: "long", year: "numeric" })}</h2>
+      <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => move(1)}><ChevronRight className="h-5 w-5" /></Button>
+    </div>
+    <div className="grid grid-cols-7 gap-1 text-center">
+      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => <span key={day} className="py-2 text-xs text-muted-foreground">{day}</span>)}
+      {Array.from({ length: offset }, (_, i) => <span key={`empty-${i}`} />)}
+      {Array.from({ length: count }, (_, i) => {
+        const date = `${year}-${String(index + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
+        const activity = dates.get(date) ?? 0;
+        return <button key={date} type="button" aria-label={`${date}, ${activity} lifts`} aria-pressed={selected === date}
+          onClick={() => setSelected(date)} className={`flex aspect-square min-h-9 flex-col items-center justify-center rounded-lg text-sm ${activity ? "bg-primary/20 font-bold text-primary" : "bg-card text-muted-foreground"} ${selected === date ? "ring-2 ring-primary" : ""}`}>
+          {i + 1}{activity > 0 && <span className="mt-0.5 h-1 w-1 rounded-full bg-primary" />}
+        </button>;
+      })}
+    </div>
+    {selected && <p className="mt-3 text-center text-sm text-muted-foreground" aria-live="polite">{selected} · {dates.get(selected) ?? 0} lifts</p>}
+  </section>;
+}
+
 function Profile() {
   const { username } = Route.useParams();
+  const section = useRouterState({ select: (state) => state.location.hash });
   const { user } = useUser();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -28,7 +84,16 @@ function Profile() {
   const [challengeBusy, setChallengeBusy] = useState(false);
   const [challengeExercise, setChallengeExercise] = useState("bench");
   const [challengeWeight, setChallengeWeight] = useState("100");
-  const [activeVideoLiftId, setActiveVideoLiftId] = useState<string | null>(null);
+
+  async function shareProfile() {
+    const url = `${window.location.origin}/u/${encodeURIComponent(username)}`;
+    try {
+      if (navigator.share) await navigator.share({ title: `@${username} on REPUNIT`, url });
+      else { await navigator.clipboard.writeText(url); toast.success("Profile link copied."); }
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError")) toast.error("Could not share this profile.");
+    }
+  }
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["public-profile", username],
@@ -36,13 +101,13 @@ function Profile() {
       const { data: p, error } = await (supabase as any).from("profiles").select("id, username, display_name, bio, avatar_url, created_at").eq("username", username.toLowerCase()).maybeSingle();
       if (error) throw error;
       if (!p) return null;
-      const [{ data: lifts, error: liftsError }, { data: posts, error: postsError }] = await Promise.all([
-        supabase.from("lifts").select("*").eq("user_id", p.id).order("lifted_on", { ascending: false }),
+      const [lifts, { data: posts, error: postsError }] = await Promise.all([
+        loadProfileLifts(p.id),
         supabase.from("posts").select("id, content, created_at").eq("user_id", p.id).order("created_at", { ascending: false }).limit(20),
       ]);
       // Posts are an optional profile feature. A missing posts table or stricter
       // preview RLS must never prevent the public profile, lifts or SPLIT loading.
-      return { p, lifts: liftsError ? [] : (lifts ?? []), posts: postsError ? [] : (posts ?? []) };
+      return { p, lifts, posts: postsError ? [] : (posts ?? []) };
     },
   });
 
@@ -227,19 +292,24 @@ function Profile() {
   if (!data) return <PageShell><p>Lifter not found.</p></PageShell>;
   const { p, lifts, posts } = data;
   const isOwnProfile = user?.id === p.id;
-  const featuredVideoLift = lifts.find((lift: any) => Boolean(lift.video_path) && lift.status !== "REJECTED");
+  const verifiedLifts = lifts.filter((lift: any) => lift.status === "VERIFIED");
+  const recordCount = new Set(verifiedLifts.map((lift: any) => lift.exercise)).size;
+  const volume = verifiedLifts.reduce((sum: number, lift: any) => sum + Number(lift.weight_kg) * Number(lift.reps), 0);
 
   return (
     <PageShell>
-      {isOwnProfile && <div className="mb-3 flex justify-end"><Button asChild variant="line" size="icon" aria-label="Settings" title="Settings"><Link to="/settings"><Settings className="h-5 w-5" /></Link></Button></div>}
-      <section className="profile-theme profile-theme-default rounded-2xl border border-border bg-card p-5 sm:p-7">
-        <div className="flex flex-wrap items-center gap-4">
-          <AvatarChip name={p.username} url={p.avatar_url} className="h-20 w-20 text-xl" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-3xl font-bold">{p.display_name ?? p.username}</h1>
-            <p className="text-sm text-muted-foreground">@{p.username} · joined {new Date(p.created_at).toLocaleDateString()}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      {["split", "prs", "recent"].includes(section) && <div className="mb-5"><Button asChild variant="ghost"><Link to="/u/$username" params={{ username }} hash=""><ChevronLeft className="mr-2 h-5 w-5" />Back to profile</Link></Button></div>}
+      {!["split", "prs", "recent"].includes(section) && <>
+      <section className="profile-theme profile-theme-default">
+        <div className="-mt-2 grid grid-cols-3 items-center">
+          <Button variant="ghost" size="icon" className="h-12 w-12 justify-self-start rounded-full text-foreground [&_svg]:size-7" aria-label="Share profile" onClick={() => void shareProfile()}><ShareIcon strokeWidth={2.1} /></Button>
+          <h1 className="text-center text-xl font-bold">Profile</h1>
+          {isOwnProfile && <Button asChild variant="ghost" size="icon" className="h-12 w-12 justify-self-end rounded-full text-foreground [&_svg]:size-7" aria-label="Settings"><Link to="/settings"><Settings strokeWidth={2.1} /></Link></Button>}
+        </div>
+        <div className="mt-6 flex flex-col items-center text-center">
+          <AvatarChip name={p.username} url={p.avatar_url} decorated={false} className="h-24 w-24 text-3xl sm:h-28 sm:w-28" />
+          <h2 className="mt-2 text-2xl font-bold">{p.display_name?.trim() || p.username}</h2>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
           {isOwnProfile ? (
             <>
             </>
@@ -256,7 +326,7 @@ function Profile() {
           {!isOwnProfile && user && social?.isFriend && <Button variant="hero" onClick={() => setChallengeOpen(v => !v)}><Swords className="mr-2 h-4 w-4"/>Challenge</Button>}
           </div>
         </div>
-        {p.bio && <p className="mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-6">{p.bio}</p>}
+        {p.bio && <p className="mx-auto mt-4 max-w-2xl whitespace-pre-wrap text-center text-sm leading-6">{p.bio}</p>}
         {socialError && <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>Follow information could not be loaded.</span><button type="button" onClick={() => void refetchSocial()} className="font-semibold text-primary underline underline-offset-4">Try again</button></div>}
         {challengeOpen && <form onSubmit={e => { e.preventDefault(); void sendChallenge(); }} className="mt-5 grid gap-3 rounded-xl border border-primary/25 bg-primary/[0.05] p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div><label className="mb-1.5 block text-[10px] font-black uppercase tracking-widest text-muted-foreground">Lift</label><select value={challengeExercise} onChange={e=>setChallengeExercise(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm">{EXERCISES.filter((x) => x.id !== "pullup").map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></div>
@@ -265,25 +335,25 @@ function Profile() {
           <p className="text-xs text-muted-foreground sm:col-span-3">They have 7 days to hit the target with a verified lift.</p>
         </form>}
 
-        <div className="mt-5 flex flex-wrap gap-6 border-t border-border pt-4 text-sm">
-          <div><strong className="text-foreground">{social?.followers ?? "—"}</strong> <span className="text-muted-foreground">followers</span></div>
-          <div><strong className="text-foreground">{social?.following ?? "—"}</strong> <span className="text-muted-foreground">following</span></div>
-          <div><strong className="text-foreground">{lifts.length}</strong> <span className="text-muted-foreground">lift records</span></div>
+        <div className="mt-1 grid grid-cols-3 gap-2 text-center">
+          {[{ value: recordCount, label: "Verified PRs" }, { value: social?.followers ?? "—", label: "Followers" }, { value: `${Math.round(volume).toLocaleString("en")} kg`, label: "Verified volume" }].map((stat) => <div key={stat.label} className="min-w-0"><strong className="block text-xl font-bold sm:text-2xl">{stat.value}</strong><span className="text-xs text-muted-foreground sm:text-sm">{stat.label}</span></div>)}
         </div>
       </section>
 
-      <div className={`mt-4 grid gap-3 ${featuredVideoLift ? "sm:grid-cols-2" : "grid-cols-1"}`}>
-        {featuredVideoLift && <Button type="button" variant="hero" className="h-14 w-full justify-center gap-3 rounded-xl text-sm font-extrabold tracking-[0.12em] sm:h-16 sm:text-base" onClick={() => setActiveVideoLiftId(featuredVideoLift.id)}><Video className="h-5 w-5" />WATCH VIDEO</Button>}
-        <Button asChild variant="line" className="h-14 w-full justify-center gap-3 rounded-xl text-sm font-extrabold tracking-[0.12em] sm:h-16 sm:text-base"><a href="#training-split"><Dumbbell className="h-5 w-5" />WORKOUTS</a></Button>
+      <div className="mt-5 grid grid-cols-3 gap-2">
+        <Button asChild variant="line" className="rounded-full"><Link to="/u/$username" params={{ username }} hash="split"><Dumbbell className="mr-1 h-4 w-4" />SPLIT</Link></Button>
+        <Button asChild variant="line" className="rounded-full"><Link to="/u/$username" params={{ username }} hash="prs"><Trophy className="mr-1 h-4 w-4" />PRs</Link></Button>
+        <Button asChild variant="line" className="gap-1 rounded-full"><Link to="/u/$username" params={{ username }} hash="recent"><List className="h-4 w-4 shrink-0" /><span className="[word-spacing:-1px]">Recent Lifts</span></Link></Button>
       </div>
-      <LiftVideoDialog liftId={activeVideoLiftId} open={!!activeVideoLiftId} onOpenChange={(open) => { if (!open) setActiveVideoLiftId(null); }} />
+      <ActivityCalendar lifts={lifts} />
+      </>}
 
-      <section id="training-split" className="mt-6 scroll-mt-24 rounded-2xl border border-border bg-card p-5 sm:p-6">
+      {section === "split" && <section id="training-split" className="mt-6 scroll-mt-24 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2"><Dumbbell className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">SPLIT</h2></div>
         {workoutPlansLoading ? <p className="text-sm text-muted-foreground">Loading SPLIT…</p> : workoutPlansError && !workoutPlans.length ? <div className="rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">SPLIT could not be loaded.</p><Button className="mt-2" size="sm" variant="line" onClick={() => void refetchWorkoutPlans()}>Try again</Button></div> : workoutPlans.length === 0 ? <p className="text-sm text-muted-foreground">No public SPLIT shared yet.</p> : <div className="grid gap-3 sm:grid-cols-2">{workoutPlans.map((plan: {id:string;title:string;workout_day:string;visibility:string}) => { const items = (workoutExercises.data ?? []).filter((exercise: {plan_id:string}) => exercise.plan_id === plan.id); return <article key={plan.id} className="rounded-xl border border-border bg-background p-4"><div className="flex items-start justify-between gap-2"><h3 className="font-bold">{plan.title}</h3><span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{plan.workout_day || "—"}</span></div>{workoutExercises.isLoading ? <p className="mt-3 text-xs text-muted-foreground">Loading exercises…</p> : workoutExercises.isError && !workoutExercises.data ? <div className="mt-3"><p className="text-xs text-muted-foreground">Exercises could not be loaded.</p><Button className="mt-2" size="sm" variant="line" onClick={() => void workoutExercises.refetch()}>Try again</Button></div> : items.length === 0 ? <p className="mt-3 text-xs text-muted-foreground">No exercises in this workout.</p> : <ol className="mt-3 space-y-2">{items.map((exercise: {id:string;exercise_name:string;sets:number;reps:string;rest_seconds:number}, index:number) => <li key={exercise.id} className="flex items-center justify-between gap-2 border-t border-border pt-2 text-sm"><span><span className="mr-2 text-xs text-muted-foreground">{index + 1}.</span>{exercise.exercise_name}</span><span className="shrink-0 text-xs text-muted-foreground">{exercise.sets} × {exercise.reps}</span></li>)}</ol>}{user && user.id !== p.id && <Button className="mt-4 w-full" variant="line" disabled={copyBusyId !== null || workoutExercises.isLoading || workoutExercises.isError} onClick={() => void copyPlan(plan)}>{copyBusyId === plan.id ? "Copying…" : "Copy to my SPLIT"}</Button>}</article>; })}</div>}
-      </section>
+      </section>}
 
-      <div className="mt-8">
+      {section === "prs" && <div id="personal-records" className="mt-8 scroll-mt-24">
         <div className="mb-4 flex items-center gap-2"><Users className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">Personal records</h2></div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           {EXERCISES.filter((e) => e.id !== "pullup").map((e) => {
@@ -295,16 +365,16 @@ function Profile() {
             </div>;
           })}
         </div>
-      </div>
+      </div>}
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-2">
-        <section>
+      {section === "recent" && <div className="mt-10 min-w-0">
+        <section id="recent-lifts" className="min-w-0 scroll-mt-24">
           <h2 className="mb-3 text-xl font-bold">Recent lifts</h2>
-          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+          <ul className="overflow-hidden rounded-xl border border-border bg-card divide-y divide-border">
             {lifts.length === 0 && <li className="p-4 text-sm text-muted-foreground">No lifts yet.</li>}
-            {lifts.slice(0, 10).map((l) => <li key={l.id}><Link to="/records/$id" params={{ id: l.id }} className="flex items-center justify-between gap-3 p-4 hover:bg-elevated">
-              <span><span className="font-semibold">{exerciseLabel(l.exercise)}</span><span className="ml-2 text-xs text-muted-foreground">{l.lifted_on}</span></span>
-              <span className="flex items-center gap-2"><StatusBadge status={l.status} /><span className="font-stat text-xl">{Number(l.weight_kg)}×{l.reps}</span></span>
+            {lifts.slice(0, 10).map((l) => <li key={l.id}><Link to="/records/$id" params={{ id: l.id }} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3 hover:bg-elevated sm:p-4">
+              <span className="min-w-0 break-words"><span className="font-semibold">{exerciseLabel(l.exercise)}</span><span className="ml-2 text-xs text-muted-foreground">{l.lifted_on}</span></span>
+              <span className="flex max-w-full flex-wrap items-center gap-2"><StatusBadge status={l.status} /><span className="font-stat text-xl">{Number(l.weight_kg)}×{l.reps}</span></span>
             </Link></li>)}
           </ul>
         </section>
@@ -320,7 +390,8 @@ function Profile() {
           </div>
         </section>}
 
-      </div>
+      </div>}
+      {!["split", "prs", "recent"].includes(section) && <div className="mt-8 flex justify-center"><Button variant="line" className="rounded-full" onClick={() => void shareProfile()}><ShareIcon className="mr-2 h-4 w-4" />Share</Button></div>}
     </PageShell>
   );
 }
