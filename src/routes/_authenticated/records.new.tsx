@@ -1,7 +1,7 @@
 // @ts-nocheck -- references planned backend features not yet set up
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
@@ -19,6 +19,7 @@ export const Route = createFileRoute("/_authenticated/records/new")({
 function NewRecord() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const savedExercise = typeof window !== "undefined" ? window.localStorage.getItem("repunit.lastExercise") : null;
   const savedWeight = typeof window !== "undefined" ? window.localStorage.getItem("repunit.lastWeight") : null;
   const savedReps = typeof window !== "undefined" ? window.localStorage.getItem("repunit.lastReps") : null;
@@ -52,9 +53,18 @@ function NewRecord() {
     const weight = Number(f.get("weight")); const reps = Number(f.get("reps"));
     if (!Number.isFinite(weight) || !Number.isInteger(reps) || weight < 0 || reps < 1) { toast.error("Enter a valid weight and whole number of reps."); return; }
     const file = f.get("video") as File | null;
+    if (file && file.size > 0) {
+      const videoError = validateVideo(file);
+      if (videoError) { toast.error(videoError); return; }
+    }
     let video_path: string | null = null;
     setBusy(true);
     try {
+      const { data: policy, error: policyError } = await (supabase as any).rpc("lift_submission_policy");
+      if (policyError || policy !== "manual_review_v1") {
+        toast.error("Lift review is temporarily unavailable. Please try again later.");
+        return;
+      }
       if (file && file.size > 0) {
         const err = validateVideo(file); if (err) throw new Error(err);
         video_path = `${user.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9.]/g, "")}`;
@@ -94,11 +104,16 @@ function NewRecord() {
         lifted_on: String(f.get("date")), description: null, video_path,
       }).select("id,status,verification_reason").single();
       if (error) throw error;
-      if (typeof window !== "undefined") {
+      try {
         window.localStorage.setItem("repunit.lastExercise", exercise);
         window.localStorage.setItem("repunit.lastWeight", String(weight));
         window.localStorage.setItem("repunit.lastReps", String(reps));
-      }
+      } catch { /* Local prefill is optional. */ }
+      video_path = null;
+      void queryClient.invalidateQueries({ queryKey: ["season-top-lifters"] });
+      void queryClient.invalidateQueries({ queryKey: ["season-top-crews"] });
+      void queryClient.invalidateQueries({ queryKey: ["season-top-gyms"] });
+      void queryClient.invalidateQueries({ queryKey: ["season-my-rank"] });
       const crewFunFact = async () => {
         try {
           const { data: memberships } = await supabase.from("crew_members").select("crew_id").eq("user_id", user.id);
@@ -118,8 +133,8 @@ function NewRecord() {
         return comparison ? `You just moved ${formatLiftVolume(total)} — about ${comparison.label}.` : "Your result is on REPUNIT.";
       };
       const funFact = await crewFunFact();
-      if ((data as { status?: string }).status === "NEEDS_PROOF" || (data as { status?: string }).status === "UNDER_REVIEW") {
-        toast.warning("Lift saved — proof needed", { description: `${data.verification_reason ?? "This lift is not counted in rankings yet."} ${funFact}` });
+      if (data.status !== "VERIFIED") {
+        toast.success("Lift saved", { description: file?.size ? "Awaiting video review." : "Add video proof to request verification." });
       } else {
         toast.success("PR logged", { description: funFact });
       }
@@ -136,7 +151,7 @@ function NewRecord() {
         const message = err instanceof Error ? err.message : "";
         const safeMessages = [
           "Use an MP4, MOV or WebM video.",
-          "Video must be 100 MB or smaller.",
+          "Video must be 50 MB or smaller.",
           "Your session expired. Please sign in again.",
           "Storage is not configured.",
           "Network error while uploading the video.",
@@ -157,7 +172,7 @@ function NewRecord() {
           <div className="space-y-1.5"><Label htmlFor="weight">Weight (kg)</Label><Input id="weight" name="weight" value={weight} onChange={(event) => setWeight(event.target.value)} type="number" step="0.01" min="0" max="9999.99" inputMode="decimal" placeholder="100" className="h-12 text-lg font-bold" required /></div>
           <div className="space-y-1.5"><Label htmlFor="reps">Reps</Label><Input id="reps" name="reps" value={reps} onChange={(event) => setReps(event.target.value)} type="number" min="1" max="1000" inputMode="numeric" className="h-12 text-lg font-bold" required /></div>
         </div>
-        <div className="space-y-1.5"><Label htmlFor="video">Video proof <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="video" name="video" type="file" accept="video/mp4,video/quicktime,video/webm" className="min-h-11 w-full text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-xs file:font-bold file:text-primary" /></div>
+        <div className="space-y-1.5"><Label htmlFor="video">Video proof (optional for logging)</Label><Input id="video" name="video" type="file" accept="video/mp4,video/quicktime,video/webm" aria-describedby="video-help" className="min-h-11 w-full text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-xs file:font-bold file:text-primary" /><p id="video-help" className="text-xs text-muted-foreground">MP4, MOV or WebM, up to 50 MB. Video and review are required for rankings.</p></div>
         {uploadProgress !== null && (
           <div className="space-y-2" aria-live="polite">
             <div className="flex justify-between text-xs text-muted-foreground"><span>Uploading video</span><span>{uploadProgress}%</span></div>

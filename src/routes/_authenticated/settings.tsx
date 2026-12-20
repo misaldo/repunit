@@ -14,6 +14,7 @@ import { useMyProfile } from "@/hooks/use-session";
 import { USERNAME_RE } from "@/lib/lifts";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
 import { useI18n, LANGUAGES, LANGUAGE_LABELS } from "@/i18n/i18n-provider";
+import { LiftReviewPanel } from "@/components/lift-review-panel";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ property: "og:title", content: "Settings — REPUNIT" }, { property: "og:description", content: "Edit your REPUNIT profile and profile settings." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { title: "Settings — REPUNIT" }, { name: "description", content: "Edit your REPUNIT profile and profile settings." }] }),
@@ -203,6 +204,7 @@ function Settings() {
       <section className="mt-5 max-w-xl rounded-2xl border border-border bg-card p-4">
         <Button type="button" variant="line" className="w-full justify-start text-destructive hover:text-destructive" onClick={() => void signOut()}><LogOut className="mr-2 h-4 w-4" />{t("logOut")}</Button>
       </section>
+      <LiftReviewPanel userId={user.id} />
     </PageShell>
   );
 }

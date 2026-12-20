@@ -107,7 +107,9 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
       const ids = [...new Set((battles ?? []).flatMap((b: Battle) => [b.challenger_crew_id,b.opponent_crew_id]))];
       const [{ data: crews, error: crewError }, { data: rivalCrews, error: rivalError }, { data: ownMemberships, error: ownMembershipError }] = await Promise.all([
         (supabase as any).from("crews").select("id,name,logo_url").in("id", ids),
-        (supabase as any).from("crews").select("id,name,logo_url").neq("id",crewId).order("name"),
+        isAdmin && !historyOnly
+          ? (supabase as any).from("crews").select("id,name,logo_url").neq("id",crewId).order("name")
+          : Promise.resolve({ data: [], error: null }),
         (supabase as any).from("crew_members").select("crew_id").eq("user_id",userId),
       ]);
       if (crewError) throw crewError;
@@ -117,16 +119,9 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
       const ownCrewIds = new Set((ownMemberships ?? []).map((membership:any) => membership.crew_id));
       const adminCrews = ((rivalCrews ?? []) as Crew[]).filter((crew) => !ownCrewIds.has(crew.id));
       const battleDetails = await Promise.all((battles ?? []).map(async (battle: Battle) => {
-        const { data: scores, error: scoreError } = await (supabase as any).rpc("crew_battle_score", { _battle: battle.id });
-        let leftScore = scores?.left;
-        let rightScore = scores?.right;
-        if (scoreError && (scoreError.code === "42883" || scoreError.code === "PGRST202")) {
-          const legacy = await scoreBattleLegacy(battle);
-          leftScore = legacy.leftScore;
-          rightScore = legacy.rightScore;
-        } else if (scoreError) {
-          throw scoreError;
-        }
+        // The deployed API may not expose crew_battle_score. Use the existing
+        // read-only fallback for display; final results remain server-controlled.
+        const { leftScore, rightScore } = await scoreBattleLegacy(battle);
         const emptySide = { total: 0, contributors: [] as Contributor[] };
         return {
           battle,

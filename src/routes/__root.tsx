@@ -119,8 +119,8 @@ function RootComponent() {
   const [showLaunchSplash, setShowLaunchSplash] = useState(true);
 
   useEffect(() => {
-    const splashTimer = window.setTimeout(() => setShowLaunchSplash(false), 1250);
-    return () => window.clearTimeout(splashTimer);
+    const frame = window.requestAnimationFrame(() => setShowLaunchSplash(false));
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {

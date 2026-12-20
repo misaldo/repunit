@@ -19,8 +19,16 @@ export function FirstRunSetup() {
   const [username, setUsername] = useState("");
   const [nickname, setNickname] = useState("");
   const [avatar, setAvatar] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [locallyCompleted, setLocallyCompleted] = useState(false);
+
+  useEffect(() => {
+    if (!avatar) { setAvatarPreview(null); return; }
+    const url = URL.createObjectURL(avatar);
+    setAvatarPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [avatar]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -74,7 +82,7 @@ export function FirstRunSetup() {
       }
       queryClient.setQueryData(["profile", user!.id], updated);
       await queryClient.invalidateQueries({ queryKey: ["public-profile"] });
-      if (avatarUploadFailed) toast.error("Profile saved. Your picture needs the avatar storage setup before it can upload.");
+        if (avatarUploadFailed) toast.error("Profile saved, but your picture could not be uploaded. You can try again in Settings.");
       setStep("community");
     } catch (error) {
       toast.error(error instanceof Error && error.message.includes("already taken")
@@ -118,7 +126,7 @@ export function FirstRunSetup() {
             <form onSubmit={saveProfile} className="space-y-4 pt-2">
               <label className="flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-border bg-background p-4 transition hover:border-primary/50">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
-                  {avatar ? <img src={URL.createObjectURL(avatar)} alt="Selected profile" className="h-full w-full object-cover"/> : profile.avatar_url ? <img src={profile.avatar_url} alt="Current profile" className="h-full w-full object-cover"/> : <Camera className="h-6 w-6"/>}
+                  {avatarPreview ? <img src={avatarPreview} alt="Selected profile" className="h-full w-full object-cover"/> : profile.avatar_url ? <img src={profile.avatar_url} alt="Current profile" className="h-full w-full object-cover"/> : <Camera className="h-6 w-6"/>}
                 </span>
                 <span className="min-w-0 flex-1"><b className="block text-sm">Add a profile picture</b><span className="text-xs text-muted-foreground">Choose an image · max 5 MB</span></span>
                 <input type="file" accept="image/*" className="sr-only" onChange={(event) => setAvatar(event.target.files?.[0] ?? null)}/>

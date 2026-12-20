@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Crown, Dumbbell, Medal, Play, Shield, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarChip } from "@/components/avatar-chip";
@@ -383,7 +383,14 @@ function CrewPodium({ rows }: { rows: CrewRow[] }) {
 }
 
 export function SeasonalLeaderboard() {
-  const season = useMemo(() => getSeasonWindow(), []);
+  const [season, setSeason] = useState(() => getSeasonWindow());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const current = getSeasonWindow();
+      setSeason((previous) => previous.start === current.start ? previous : current);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [tab, setTab] = useState<"lifters" | "crews" | "gyms">("lifters");
   const [lift, setLift] = useState<Lift>("total");
   const { user } = useUser();
@@ -559,7 +566,7 @@ export function SeasonalLeaderboard() {
   return (
     <div className="space-y-6 pb-8">
       <header className="flex items-center justify-center border-b border-border pb-5 text-center">
-        <h1 className="font-stat text-[clamp(3rem,11vw,4.75rem)] font-black uppercase leading-[0.9] tracking-[-0.06em] sm:text-7xl">LEADERBOARDS</h1>
+        <h1 className="font-stat text-[clamp(3rem,11vw,4.75rem)] font-black uppercase leading-[0.9] tracking-[-0.06em] sm:text-7xl">TOP</h1>
       </header>
 
       <div className="flex border-b border-border">

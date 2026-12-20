@@ -12,6 +12,9 @@ import type { Exercise } from "@/lib/lifts";
 import { AvatarChip } from "@/components/avatar-chip";
 import { getLevel } from "@/lib/progression";
 import { Zap, Medal, Swords } from "lucide-react";
+import { NotificationsButton } from "@/components/notifications-button";
+import { Switch } from "@/components/ui/switch";
+import { Share2, Plus, QrCode, BookUser, Target, Bell, ArrowLeft, ChevronRight } from "lucide-react";
 import { FunStatsCard } from "@/components/fun-stats";
 
 export const Route = createFileRoute("/_authenticated/crews/$id")({
@@ -26,6 +29,26 @@ function Crew() {
   const qc = useQueryClient();
   const [leaving, setLeaving] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<"menu" | "details" | "members" | "goal" | "notifications">("menu");
+  const [crewNotifications, setCrewNotifications] = useState(true);
+  useEffect(() => {
+    setCrewNotifications(localStorage.getItem(`repunit:crew-notifications:${user.id}:${id}`) !== "off");
+  }, [user.id, id]);
+  function changeCrewNotifications(enabled: boolean) {
+    try {
+      localStorage.setItem(`repunit:crew-notifications:${user.id}:${id}`, enabled ? "on" : "off");
+      setCrewNotifications(enabled);
+    } catch { toast.error("Could not save this preference on this device."); }
+  }
+  const [tab, setTab] = useState<"details" | "rankings" | "members">("rankings");
+  const [showQr, setShowQr] = useState(false);
+  async function shareInvite() {
+    if (!data?.code) return;
+    if (navigator.share) {
+      try { await navigator.share({ title: "Crew invite", url: `${window.location.origin}/invite/${data.code}` }); }
+      catch (error) { if (!(error instanceof Error && error.name === "AbortError")) await copyInvite(); }
+    } else await copyInvite();
+  }
   const [crewLogo, setCrewLogo] = useState<File | null>(null);
   const [crewLogoPreview, setCrewLogoPreview] = useState<string | null>(null);
   useEffect(() => {
@@ -107,6 +130,14 @@ function Crew() {
     },
   });
   const isMember = data?.members?.some((m: any) => m.user_id === user.id) ?? false;
+  const myMembership = useQuery({
+    queryKey: ["my-crew-membership", user.id],
+    queryFn: async () => {
+      const { data: membership, error } = await (supabase as any).from("crew_members").select("crew_id").eq("user_id", user.id).limit(1).maybeSingle();
+      if (error) throw error;
+      return membership;
+    },
+  });
   const isAdmin = data?.members?.some((m: any) => m.user_id === user.id && m.role === "admin") ?? false;
   const count = data?.members?.length ?? 0;
   const cap = Number(data?.c?.max_members ?? 20);
@@ -120,7 +151,6 @@ function Crew() {
     if (saving) return;
     const form = new FormData(event.currentTarget);
     const name = String(form.get("crew_name") ?? "").trim();
-    const description = String(form.get("crew_description") ?? "").trim().slice(0, 240);
     if (name.length < 2 || name.length > 40) { toast.error("Crew name must be between 2 and 40 characters."); return; }
     if (crewLogo && (!["image/jpeg", "image/png", "image/webp"].includes(crewLogo.type) || crewLogo.size > 5 * 1024 * 1024)) { toast.error("Choose a JPG, PNG or WebP image under 5 MB."); return; }
     setSaving(true);
@@ -133,7 +163,7 @@ function Crew() {
         if (uploadError) throw uploadError;
         logoUrl = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
       }
-      const { error } = await (supabase as any).from("crews").update({ name, description: description || null, logo_url: logoUrl }).eq("id", id);
+      const { error } = await (supabase as any).from("crews").update({ name, logo_url: logoUrl }).eq("id", id);
       if (error) throw error;
       setCrewLogo(null);
       toast.success("Crew settings saved");
@@ -211,57 +241,37 @@ function Crew() {
   if (isLoading) return <PageShell><p className="text-muted-foreground">Loading…</p></PageShell>;
   if (isError && !data) return <PageShell><div className="py-10 text-center"><p className="font-semibold">This crew could not be loaded.</p><p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p><Button variant="line" className="mt-4" onClick={() => void refetch()}>Try again</Button></div></PageShell>;
   if (!data?.c) return <PageShell><p>Crew not found.</p></PageShell>;
-  return (
-    <PageShell>
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 md:p-8">
-        <div className="absolute -right-12 -top-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl"/>
-        <div className="relative"><div className="flex items-center justify-end">{isAdmin && <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-black uppercase text-primary"><ShieldCheck className="h-3.5 w-3.5"/>Admin</span>}</div>
-                <div className="mt-3 flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-background text-primary">
-            {crewLogoPreview || data.c.logo_url ? <img src={crewLogoPreview || data.c.logo_url} alt={`${data.c.name} crew`} className="h-full w-full object-cover" /> : <Users className="h-7 w-7" />}
-          </div>
-          <h1 className="font-stat break-words text-5xl uppercase md:text-7xl">{data.c.name}</h1>
-        </div>
-        {data.c.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{data.c.description}</p>}
-        {data.gym && <p className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs font-semibold text-muted-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" /><span className="truncate">{data.gym.name} · {data.gym.city}{data.gym.country ? `, ${data.gym.country}` : ""}</span></p>}
-        <div className="mt-6"><p className="font-stat text-3xl">{count}</p><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Members</p></div></div>
-      </div>
-      <div className="mt-4 grid max-w-xl grid-cols-2 gap-3">
-        <div className="rounded-xl border border-primary/25 bg-primary/[0.06] p-3"><p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Crew total</p><p className="font-stat mt-1 text-2xl">{Math.round(data.crewScore?.total ?? 0).toLocaleString()} kg</p><p className="text-[10px] text-muted-foreground">Logged PR volume</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Weekly wins</p><p className="font-stat mt-1 text-2xl">{data.crewScore?.wins ?? 0}</p><p className="text-[10px] text-muted-foreground">Crew battles won</p></div>
-      </div>
-      {/* eslint-disable-next-line no-constant-binary-expression */}
-      {false && <>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Zap className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Crew level</span></div><p className="font-stat mt-1 text-2xl">{crewLevel.icon} {crewLevel.name}</p><p className="text-[10px] text-muted-foreground">{Number((data.c as any).total_xp ?? 0).toLocaleString()} XP</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Trophy className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Total tonnage</span></div><p className="font-stat mt-1 text-2xl">{Math.round(data.tonnage).toLocaleString()} kg</p><p className="text-[10px] text-muted-foreground">Logged volume</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Swords className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Battle wins</span></div><p className="font-stat mt-1 text-2xl">{data.battleWins}</p><p className="text-[10px] text-muted-foreground">Completed weekly battles</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Medal className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Crew badges</span></div><p className="font-stat mt-1 text-2xl">{data.badges.length}</p><p className="text-[10px] text-muted-foreground">Achievements earned</p></div>
-      </div>
-      <FunStatsCard kg={data.monthTonnage} headline="THIS MONTH · CREW POWER" prefix={`${data.c.name} lifted`} />\n      {data.badges.length > 0 && <section className="mt-5 rounded-2xl border border-border bg-card p-4"><p className="eyebrow">CREW COLLECTION</p><h2 className="font-stat mt-1 text-2xl uppercase">Badges</h2><div className="mt-3 flex flex-wrap gap-2">{data.badges.map((badge:any)=><span key={badge.id} className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-primary">{badge.achievement_key.startsWith("crew_battle_winner:")?"⚔️ Battle winner":badge.achievement_key.replace(/_/g," ")}</span>)}</div></section>}
-      </>}
-      {/* eslint-disable-next-line no-constant-binary-expression */}
-      {false && myAdminCrews.length > 0 && <section className="mt-5 rounded-2xl border border-primary/25 bg-primary/[0.06] p-4"><div className="flex items-center gap-2"><Swords className="h-4 w-4 text-primary"/><h2 className="font-bold">Challenge this crew</h2></div><p className="mt-1 text-xs text-muted-foreground">Send a seven-day battle from one of your crews.</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><select value={challengeCrew} onChange={e=>setChallengeCrew(e.target.value)} className="h-10 min-w-0 rounded-lg border border-border bg-background px-3 text-sm"><option value="">Choose your crew</option>{myAdminCrews.map((c:any)=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={challengeCategory} onChange={e=>setChallengeCategory(e.target.value as any)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm"><option value="bench">Bench</option><option value="squat">Squat</option><option value="deadlift">Deadlift</option><option value="volume">Total volume</option></select><Button variant="hero" disabled={!challengeCrew||challenging} onClick={sendCrewChallenge}>{challenging?"Sending…":"Challenge"}</Button></div></section>}
-      {!isMember && data.c.is_public && <Button className="mt-4" variant="hero" disabled={saving} onClick={joinPublicCrew}><Users className="mr-1 h-4 w-4"/>{saving ? "Joining…" : "Join this crew"}</Button>}
+  if (isMember && settingsOpen) return <PageShell>
 
-      {!isMember && !data.c.is_public && <p className="mt-4 text-xs text-muted-foreground">This crew is private. Ask a crew admin for an invite link.</p>}
-      {isMember && <section className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
-        <Button variant="ghost" className="flex h-14 w-full items-center justify-between rounded-none px-4" onClick={() => setSettingsOpen(v => !v)} aria-expanded={settingsOpen}>
-          <span className="flex items-center gap-2 font-bold"><Settings className="h-4 w-4 text-primary"/>Settings</span>
-          {settingsOpen ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}
-        </Button>
-        {settingsOpen && <div className="space-y-6 border-t border-border p-4">
-          {data.c.owner_id === user.id && <div>
+        <section className="mx-auto w-full max-w-2xl">
+        <button type="button" className="mb-5 flex h-10 w-10 items-center justify-center rounded-full hover:bg-elevated" aria-label="Back" onClick={() => settingsSection === "menu" ? setSettingsOpen(false) : setSettingsSection("menu")}><ArrowLeft className="h-6 w-6" /></button>
+        <h2 className="mb-6 text-3xl font-extrabold tracking-tight sm:text-4xl">{settingsSection === "menu" ? "Crew settings" : settingsSection === "goal" ? "Group goal" : settingsSection.charAt(0).toUpperCase() + settingsSection.slice(1)}</h2>
+        {settingsSection === "menu" && <nav aria-label="Crew settings sections" className="space-y-1">
+          {([
+            ["details", BookUser, "Basic details", "Edit Crew name, photo, description and access."],
+            ["members", Users, "Members", "View members and manage their roles."],
+            ["goal", Target, "Group goal", "Shared goals are not configured yet."],
+            ["notifications", Bell, "Notifications", "Manage your notification preferences."],
+          ] as const).map(([key, Icon, title, description]) => <button key={key} type="button" onClick={() => setSettingsSection(key)} className="flex w-full items-center gap-4 rounded-xl px-2 py-4 text-left transition hover:bg-elevated sm:gap-6 sm:px-3">
+            <span className="flex w-10 shrink-0 justify-center"><Icon className="h-6 w-6" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-base font-bold sm:text-lg">{title}</span><span className="mt-1 block text-sm text-muted-foreground">{description}</span></span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>)}
+        </nav>}
+        <div className="space-y-6">
+          {settingsSection === "details" && <>
+          {isMember && <div>
             <h3 className="text-base font-extrabold uppercase tracking-wide">Crew profile</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Update the Crew name, description and photo.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Update the Crew name and photo.</p>
             <form onSubmit={saveCrewIdentity} className="mt-4 space-y-4">
-              <div className="space-y-1.5"><label htmlFor="crew-name" className="text-xs font-bold uppercase tracking-wider">Crew name</label><input id="crew-name" name="crew_name" defaultValue={data.c.name} minLength={2} maxLength={40} required className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"/></div>
-              <div className="space-y-1.5"><label htmlFor="crew-description" className="text-xs font-bold uppercase tracking-wider">Description</label><textarea id="crew-description" name="crew_description" defaultValue={data.c.description ?? ""} maxLength={240} rows={3} placeholder="What is this Crew about?" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"/></div>
               <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background text-primary">{crewLogoPreview || data.c.logo_url ? <img src={crewLogoPreview || data.c.logo_url} alt="Selected Crew profile" className="h-full w-full object-cover"/> : <Users className="h-6 w-6"/>}</div>
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background text-primary">{crewLogoPreview || data.c.logo_url ? <img src={crewLogoPreview || data.c.logo_url} alt="Selected Crew profile" className="h-full w-full object-cover"/> : <Users className="h-8 w-8"/>}</div>
                 <div className="min-w-0 flex-1"><label htmlFor="crew-logo" className="text-xs font-bold uppercase tracking-wider">Crew photo</label><input id="crew-logo" type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) { toast.error("Choose a JPG, PNG or WebP image under 5 MB."); event.target.value = ""; return; } setCrewLogo(file); }} className="mt-1 block w-full min-w-0 text-xs text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-elevated file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"/><p className="mt-1 text-[10px] text-muted-foreground">{crewLogo ? "Selected — ready to save" : "JPG, PNG or WebP · max 5 MB"}</p></div>
               </div>
-              <div className="flex justify-end"><Button type="submit" variant="hero" size="sm" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button></div>
+              <div className="space-y-1.5"><label htmlFor="crew-name" className="text-xs font-bold uppercase tracking-wider">Crew name</label><input id="crew-name" name="crew_name" defaultValue={data.c.name} minLength={2} maxLength={40} required className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"/></div>
+              <div className="space-y-1.5"><label htmlFor="crew-description" className="text-xs font-bold uppercase tracking-wider">Description</label><textarea id="crew-description" name="crew_description" readOnly defaultValue={data.c.description ?? ""} maxLength={240} rows={3} placeholder="No description" title="Description editing is unavailable under current database permissions." className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"/></div>
+              <p className="text-xs text-muted-foreground">Description editing requires a database permission update.</p>
+              <div className="flex justify-end"><Button type="submit" variant="hero" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button></div>
             </form>
           </div>}
           <div className="border-t border-border pt-5">
@@ -281,22 +291,104 @@ function Crew() {
               <h3 className="text-base font-extrabold uppercase tracking-wide">Invite code</h3>
               <Button size="sm" variant="line" className="mt-3" disabled={saving} onClick={rotateInvite}><RefreshCw className="mr-1 h-4 w-4"/>Refresh invite code</Button>
             </div>
-            <div className="border-t border-border pt-5">
-              <div className="mt-3 space-y-3">{data.members.filter((m:any)=>m.user_id!==data.c.owner_id).map((member:any)=><div key={member.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3"><div><p className="text-sm font-semibold">{member.profiles?.display_name || member.profiles?.username || "Member"}</p><p className="text-[10px] uppercase tracking-wider text-muted-foreground">{member.role==="admin"?"Admin":"Member"}</p></div><div className="flex flex-wrap gap-1">{user.id===data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member",member.role==="admin"?"remove_admin":"make_admin")}>{member.role==="admin"?"Remove admin":"Make admin"}</Button>}{member.role!=="admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={()=>manageMember(member.user_id,member.profiles?.username ?? "member","kick")}><UserMinus className="mr-1 h-3.5 w-3.5"/>Remove</Button>}</div></div>)}</div>
+          </div>}
+          </>}
+          {settingsSection === "members" && <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">{count} Crew members</p>
+            <div className="divide-y divide-border rounded-2xl border border-border bg-card">
+              {data.members.map((member:any) => <div key={member.user_id} className="flex flex-wrap items-center gap-3 p-4">
+                {member.profiles ? <Link to="/u/$username" params={{ username: member.profiles.username }} className="shrink-0">
+                  <AvatarChip decorated={false} name={member.profiles.username} url={member.profiles.avatar_url} className="h-14 w-14" />
+                </Link> : <div className="flex h-14 w-14 items-center justify-center rounded-full bg-elevated"><Users className="h-6 w-6" /></div>}
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-base font-bold">{member.profiles?.display_name || member.profiles?.username || "Member"}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{member.user_id === data.c.owner_id ? "Owner" : member.role === "admin" ? "Admin" : "Member"}</p>
+                </div>
+                {member.user_id !== data.c.owner_id && member.user_id !== user.id && isAdmin && <div className="flex flex-wrap gap-2">
+                  {user.id === data.c.owner_id && <Button size="sm" variant="line" disabled={saving} onClick={() => manageMember(member.user_id, member.profiles?.username ?? "member", member.role === "admin" ? "remove_admin" : "make_admin")}>{member.role === "admin" ? "Remove admin" : "Make admin"}</Button>}
+                  {member.role !== "admin" && <Button size="sm" variant="ghost" disabled={saving} onClick={() => manageMember(member.user_id, member.profiles?.username ?? "member", "kick")}><UserMinus className="h-4 w-4" />Remove</Button>}
+                </div>}
+              </div>)}
             </div>
           </div>}
-          <div className="border-t border-border pt-5">
-            <Button variant="line" className="mt-3" disabled={leaving} onClick={leave}><LogOut className="mr-2 h-4 w-4"/>{leaving ? "Leaving…" : "Leave"}</Button>
+          {settingsSection === "goal" && <div><h3 className="text-xl font-bold">Group goal</h3><p className="mt-2 text-sm text-muted-foreground">A shared goal is not available in the current Crew data model.</p></div>}
+          {settingsSection === "notifications" && <div className="flex items-center justify-between gap-4 py-3"><div><label htmlFor="crew-notifications" className="font-bold">Crew notifications</label><p className="mt-1 text-sm text-muted-foreground">Show notifications in this Crew on this device.</p></div><Switch id="crew-notifications" checked={crewNotifications} onCheckedChange={changeCrewNotifications} /></div>}
+          {settingsSection === "menu" && <button type="button" disabled={leaving} onClick={leave} className="mt-3 flex w-full items-center gap-4 rounded-xl px-2 py-4 text-left hover:bg-elevated sm:gap-6 sm:px-3"><span className="flex w-10 shrink-0 justify-center"><LogOut className="h-6 w-6" /></span><span><span className="block font-bold">{leaving ? "Leaving…" : "Leave Crew"}</span><span className="mt-1 block text-sm text-muted-foreground">Remove yourself from this Crew.</span></span></button>}
+        </div>
+        </section>
+
+  </PageShell>;
+  return (
+    <PageShell>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-elevated text-primary">
+            {data.c.logo_url ? <img src={data.c.logo_url} alt="" className="h-full w-full object-cover" /> : <Users className="h-6 w-6" />}
           </div>
-        </div>}
+          <h1 className="min-w-0 break-words text-3xl font-extrabold tracking-tight sm:text-5xl">{data.c.name}</h1>
+        </div>
+        <div className="relative flex shrink-0 items-center gap-1">
+          {isMember && crewNotifications && <NotificationsButton plain crewMemberIds={data.members.filter((m: any) => m.user_id !== user.id).map((m: any) => m.user_id)} />}
+          {isMember && <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-transparent text-foreground hover:bg-elevated [&_svg]:size-7" aria-label="Crew settings" onClick={() => { setSettingsSection("menu"); setSettingsOpen(true); }}><Settings /></Button>}
+        </div>
+      </div>
+      <div className="mt-5 flex aspect-[2.4/1] max-h-64 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-black">
+        {data.c.logo_url ? <img src={data.c.logo_url} alt="" className="h-full w-full object-cover" /> : <div className="flex items-center gap-3 text-primary"><ShieldCheck className="h-12 w-12" /><span className="font-stat text-3xl tracking-widest">REPUNIT</span></div>}
+      </div>
+      <div className="mt-5 flex items-start gap-3 overflow-x-auto pb-2" aria-label="Crew members">
+        {data.members.map((member: any) => member.profiles ? <Link key={member.user_id} to="/u/$username" params={{ username: member.profiles.username }} className="flex w-16 shrink-0 flex-col items-center gap-1" title={member.profiles.display_name || member.profiles.username}>
+          <AvatarChip decorated={false} name={member.profiles.username} url={member.profiles.avatar_url} className="h-14 w-14" />
+          <span className="w-full truncate text-center text-xs">{member.profiles.display_name || member.profiles.username}</span>
+        </Link> : null)}
+        {isMember && data.code && <div className="flex w-16 shrink-0 justify-center"><button type="button" aria-label="Invite member" onClick={() => void shareInvite()} className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-border text-primary"><Plus className="h-6 w-6" /></button></div>}
+      </div>
+      <div className="mt-3 flex gap-2 border-b border-border" role="tablist" aria-label="Crew sections">
+        {(["rankings", "members", "details"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`border-b-2 px-4 py-3 text-sm font-bold capitalize ${tab === item ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{item}</button>)}
+      </div>
+      {tab === "rankings" && <section className="mt-5"><h2 className="mb-3 text-xl font-bold">Crew rankings</h2>
+        <select aria-label="Ranking exercise" value={ex} onChange={e => setEx(e.target.value as Exercise | "total")} className="mb-4 rounded-lg border border-border bg-card px-3 py-2">
+          {["total", "bench", "squat", "deadlift"].map(value => <option key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</option>)}
+        </select>
+        {ranksLoading ? <p>Loading rankings…</p> : ranksError ? <Button onClick={() => void refetchRanks()}>Retry rankings</Button> : rows.length ? <RankList rows={rows} currentUserId={user.id} /> : <p className="text-muted-foreground">No ranked lifts yet.</p>}
       </section>}
-<div className="mt-10 flex items-end justify-between"><div><p className="eyebrow">THE LINEUP</p><h2 className="font-stat mt-1 text-3xl uppercase">Members ({count})</h2></div><Users className="h-6 w-6 text-primary"/></div>
-      <ul className="mt-3 divide-y divide-border">
-        {data.members.map((member) => <li key={member.user_id} className="flex items-center justify-between py-3">
-          <div className="flex min-w-0 items-center gap-3">{member.profiles && <><Link to="/u/$username" params={{username:member.profiles.username}} className="shrink-0 rounded-full transition hover:scale-105 hover:ring-2 hover:ring-primary"><AvatarChip name={member.profiles.username} url={member.profiles.avatar_url} className="h-10 w-10 shrink-0"/></Link><div className="min-w-0"><Link to="/u/$username" params={{ username: member.profiles.username }} className="font-semibold transition hover:text-primary">{member.profiles.display_name || member.profiles.username}</Link><p className="text-xs text-muted-foreground">@{member.profiles.username}</p></div></>}</div>
-          <div className="flex items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-widest ${member.role === "admin" ? "bg-primary/10 text-primary" : "bg-elevated text-muted-foreground"}`}>{member.role === "admin" ? "Admin" : "Member"}</span>{isAdmin && member.role !== "admin" && <Button size="icon" variant="ghost" disabled={saving} onClick={() => manageMember(member.user_id, member.profiles?.username ?? "member","kick")}><UserMinus className="h-4 w-4"/></Button>}</div>
+      {tab === "details" && <>
+      {data.c.description && <p className="mt-5 text-sm text-muted-foreground">{data.c.description}</p>}
+      {data.gym && <p className="mt-2 text-sm text-muted-foreground">{data.gym.name} · {data.gym.city}</p>}
+      {isMember && data.code && <section className="mt-5">
+        {count <= 1 && <div className="mb-5 text-center"><h2 className="text-2xl font-bold">Build your Crew</h2><p className="mt-1 text-sm text-muted-foreground">Invite friends to get started.</p></div>}
+        <Button variant="hero" className="h-12 w-full rounded-full" onClick={() => void shareInvite()}><Share2 className="h-5 w-5" />Share invite</Button>
+        <div className="mt-4 rounded-2xl bg-card p-4">
+          <p className="text-xs text-muted-foreground">Crew invite code</p><p className="mt-1 break-all font-mono text-xl font-bold tracking-widest">{data.code}</p>
+          <div className="mt-3 flex flex-wrap gap-2"><Button variant="line" onClick={() => void copyInvite()}><Copy className="h-4 w-4" />Copy link</Button>
+            <Button variant="line" aria-expanded={showQr} onClick={() => setShowQr(v => !v)}><QrCode className="h-4 w-4" />{showQr ? "Hide QR code" : "Show QR code"}</Button></div>
+          {showQr && <img className="mt-3 h-40 w-40 rounded-lg" alt="Crew invite QR code" src={`https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&data=${encodeURIComponent(window.location.origin + "/invite/" + data.code)}`} />}
+        </div>
+      </section>}
+      {/* eslint-disable-next-line no-constant-binary-expression */}
+      {false && <>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Zap className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Crew level</span></div><p className="font-stat mt-1 text-2xl">{crewLevel.icon} {crewLevel.name}</p><p className="text-[10px] text-muted-foreground">{Number((data.c as any).total_xp ?? 0).toLocaleString()} XP</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Trophy className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Total tonnage</span></div><p className="font-stat mt-1 text-2xl">{Math.round(data.tonnage).toLocaleString()} kg</p><p className="text-[10px] text-muted-foreground">Logged volume</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Swords className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Battle wins</span></div><p className="font-stat mt-1 text-2xl">{data.battleWins}</p><p className="text-[10px] text-muted-foreground">Completed weekly battles</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-primary"><Medal className="h-4 w-4"/><span className="text-[9px] font-black uppercase tracking-widest">Crew badges</span></div><p className="font-stat mt-1 text-2xl">{data.badges.length}</p><p className="text-[10px] text-muted-foreground">Achievements earned</p></div>
+      </div>
+      <FunStatsCard kg={data.monthTonnage} headline="THIS MONTH · CREW POWER" prefix={`${data.c.name} lifted`} />\n      {data.badges.length > 0 && <section className="mt-5 rounded-2xl border border-border bg-card p-4"><p className="eyebrow">CREW COLLECTION</p><h2 className="font-stat mt-1 text-2xl uppercase">Badges</h2><div className="mt-3 flex flex-wrap gap-2">{data.badges.map((badge:any)=><span key={badge.id} className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-primary">{badge.achievement_key.startsWith("crew_battle_winner:")?"⚔️ Battle winner":badge.achievement_key.replace(/_/g," ")}</span>)}</div></section>}
+      </>}
+      {/* eslint-disable-next-line no-constant-binary-expression */}
+      {false && myAdminCrews.length > 0 && <section className="mt-5 rounded-2xl border border-primary/25 bg-primary/[0.06] p-4"><div className="flex items-center gap-2"><Swords className="h-4 w-4 text-primary"/><h2 className="font-bold">Challenge this crew</h2></div><p className="mt-1 text-xs text-muted-foreground">Send a seven-day battle from one of your crews.</p><div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><select value={challengeCrew} onChange={e=>setChallengeCrew(e.target.value)} className="h-10 min-w-0 rounded-lg border border-border bg-background px-3 text-sm"><option value="">Choose your crew</option>{myAdminCrews.map((c:any)=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={challengeCategory} onChange={e=>setChallengeCategory(e.target.value as any)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm"><option value="bench">Bench</option><option value="squat">Squat</option><option value="deadlift">Deadlift</option><option value="volume">Total volume</option></select><Button variant="hero" disabled={!challengeCrew||challenging} onClick={sendCrewChallenge}>{challenging?"Sending…":"Challenge"}</Button></div></section>}
+      {!isMember && myMembership.data && <p className="mt-4 text-sm text-muted-foreground">Leave your current Crew before joining another.</p>}
+      {!isMember && !myMembership.isLoading && !myMembership.isError && !myMembership.data && data.c.is_public && <Button className="mt-4" variant="hero" disabled={saving} onClick={joinPublicCrew}><Users className="mr-1 h-4 w-4"/>{saving ? "Joining…" : "Join this crew"}</Button>}
+
+      {!isMember && !data.c.is_public && <p className="mt-4 text-xs text-muted-foreground">This crew is private. Ask a crew admin for an invite link.</p>}
+      </>}
+      {tab === "members" && <><div className="mt-10 flex items-end justify-between"><div><p className="eyebrow">THE LINEUP</p><h2 className="font-stat mt-1 text-3xl uppercase">Members ({count})</h2></div><Users className="h-6 w-6 text-primary"/></div>
+      <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+        {data.members.map((member) => <li key={member.user_id} className="flex items-center justify-between gap-3 p-4">
+          <div className="flex min-w-0 items-center gap-3">{member.profiles && <><Link to="/u/$username" params={{username:member.profiles.username}} className="shrink-0 rounded-full transition hover:ring-2 hover:ring-primary"><AvatarChip decorated={false} name={member.profiles.username} url={member.profiles.avatar_url} className="h-14 w-14 shrink-0"/></Link><div className="min-w-0"><Link to="/u/$username" params={{ username: member.profiles.username }} className="break-words text-base font-bold transition hover:text-primary">{member.profiles.display_name || member.profiles.username}</Link><p className="text-sm text-muted-foreground">@{member.profiles.username}</p></div></>}</div>
+          <div className="flex shrink-0 items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${member.role === "admin" ? "bg-primary/10 text-primary" : "bg-elevated text-muted-foreground"}`}>{member.user_id === data.c.owner_id ? "Owner" : member.role === "admin" ? "Admin" : "Member"}</span></div>
         </li>)}
       </ul>
+      </>}
     </PageShell>
   );
 }

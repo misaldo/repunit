@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowUpRight, Plus, Users, UserPlus, MapPin } from "lucide-react";
+import { ArrowUpRight, Plus, Users, UserPlus, MapPin, Search } from "lucide-react";
 import { GymPicker, type GymOption } from "@/components/gym-picker";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/app-shell";
@@ -17,6 +18,13 @@ export const Route = createFileRoute("/_authenticated/crews/")({
 function Crews() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
+  const hash = useRouterState({ select: state => state.location.hash });
+  const [search, setSearch] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchTerm(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
   const [busy, setBusy] = useState(false);
   const [selectedGym, setSelectedGym] = useState<GymOption | null>(null);
   const [gymCrews, setGymCrews] = useState<any[]>([]);
@@ -39,6 +47,24 @@ function Crews() {
         ...membership,
         crew: crewById.get(membership.crew_id) ?? null,
       })).filter((membership: any) => membership.crew);
+    },
+  });
+
+  useEffect(() => {
+    if (!isLoading && !isError && data.length === 1 && hash !== "discover") {
+      void navigate({ to: "/crews/$id", params: { id: data[0].crew_id }, replace: true });
+    }
+  }, [data, hash, isLoading, isError, navigate]);
+
+  const publicSearch = useQuery({
+    queryKey: ["crew-search", searchTerm],
+    enabled: searchTerm.length >= 2 && !selectedGym,
+    queryFn: async () => {
+      const { data: crews, error } = await (supabase as any).from("crews")
+        .select("id,name,description,logo_url,max_members")
+        .eq("is_public", true).ilike("name", `%${searchTerm.replace(/[\\%_]/g, "\\$&")}%`).limit(30);
+      if (error) throw error;
+      return crews ?? [];
     },
   });
 
@@ -97,16 +123,6 @@ function Crews() {
     }
   }
 
-  useEffect(() => {
-    if (!isLoading && !isError && data.length > 0) {
-      navigate({
-        to: "/crews/$id",
-        params: { id: data[0].crew.id },
-        replace: true,
-      });
-    }
-  }, [data, isError, isLoading, navigate]);
-
   async function join(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -124,16 +140,6 @@ function Crews() {
     } finally {
       setBusy(false);
     }
-  }
-
-  if (!isLoading && !isError && data.length > 0) {
-    return (
-      <PageShell>
-        <div className="flex min-h-[45vh] items-center justify-center">
-          <p className="text-sm text-muted-foreground">Opening your Crew…</p>
-        </div>
-      </PageShell>
-    );
   }
 
   return (
@@ -158,6 +164,19 @@ function Crews() {
       </form>
 
       <section className="mt-8">
+        <h2 className="mb-3 text-xl font-bold">Search Crew</h2>
+        <form onSubmit={e => { e.preventDefault(); setSearchTerm(search.trim()); }} className="relative mb-4">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={search} onChange={e => { setSearch(e.target.value); if (selectedGym) void selectGym(null); }} placeholder="Search by Crew name" aria-label="Search by Crew name" className="h-11 pl-9" />
+        </form>
+        <GymPicker value={selectedGym} onChange={gym => { setSearch(""); void selectGym(gym); }} userId={user.id} />
+        {!selectedGym && searchTerm.length >= 2 && <div className="mt-4">
+          {publicSearch.isLoading ? <p>Searching…</p> : publicSearch.isError ? <Button variant="line" onClick={() => void publicSearch.refetch()}>Retry search</Button> : !publicSearch.data?.length ? <p className="text-sm text-muted-foreground">No public Crews found.</p> : <div className="divide-y divide-border">
+            {publicSearch.data.map((crew: any) => <Link key={crew.id} to="/crews/$id" params={{ id: crew.id }} className="flex items-center justify-between gap-3 py-3"><span className="font-semibold">{crew.name}</span><ArrowUpRight className="h-4 w-4" /></Link>)}
+          </div>}
+        </div>}
+      </section>
+      <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">Your crews</h2>
           <span className="font-mono text-xs text-muted-foreground">{data.length}</span>
@@ -170,14 +189,13 @@ function Crews() {
             <Button variant="line" size="sm" className="mt-3" onClick={() => void refetch()}>Retry</Button>
           </div>
         )}
-        {!isLoading && !isError && data.length === 0 && (
+        {!isLoading && !isError && (data.length === 0 || !!selectedGym) && (
           <div className="space-y-5 rounded-2xl border border-border bg-card p-4 md:p-6">
             <div>
               <p className="eyebrow text-primary">FIND YOUR PEOPLE</p>
               <h3 className="font-stat mt-1 text-3xl uppercase">Find a Crew at your gym</h3>
               
             </div>
-            <GymPicker value={selectedGym} onChange={(gym) => void selectGym(gym)} userId={user.id} />
             {selectedGym && (
               <div className="border-t border-border pt-4">
                 <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /><h4 className="font-bold">{selectedGym.name}</h4></div>

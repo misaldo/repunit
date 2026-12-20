@@ -34,7 +34,7 @@ function HeroMotion() {
   );
 }
 
-export function Landing() {
+function Landing() {
   const { data: rows = [] } = useLeaderboard("bench");
   return (
     <div className="min-h-screen">

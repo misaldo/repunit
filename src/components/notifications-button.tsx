@@ -7,6 +7,7 @@ import { useUser } from "@/hooks/use-session";
 
 type Notification = {
   id: string;
+  actor_id?: string | null;
   kind: string;
   title: string;
   body: string;
@@ -38,21 +39,24 @@ function timeAgo(value: string) {
   return new Date(value).toLocaleDateString();
 }
 
-export function NotificationsButton() {
+export function NotificationsButton({ crewMemberIds, plain = false }: { crewMemberIds?: string[]; plain?: boolean } = {}) {
   const { user } = useUser();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
   const notificationsQuery = useQuery({
-    queryKey: ["header-notifications", user?.id],
+    queryKey: ["header-notifications", user?.id, crewMemberIds ?? null],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      if (crewMemberIds && !crewMemberIds.length) return [];
+      let query = (supabase as any)
         .from("notifications")
-        .select("id,kind,title,body,href,read_at,created_at")
+        .select("id,actor_id,kind,title,body,href,read_at,created_at")
         .eq("user_id", user!.id)
         .order("created_at", { ascending: false })
         .limit(30);
+      if (crewMemberIds) query = query.in("actor_id", crewMemberIds).in("kind", ["lift", "pr", "rank"]);
+      const { data, error } = await query;
       if (error) throw error;
       return (data ?? []) as Notification[];
     },
@@ -61,7 +65,7 @@ export function NotificationsButton() {
   useEffect(() => {
     if (!user?.id) return;
     const channel = supabase
-      .channel(`header-notifications:${user.id}`)
+      .channel(`header-notifications:${user.id}:${crypto.randomUUID()}`)
       .on("postgres_changes", {
         event: "*",
         schema: "public",
@@ -74,7 +78,8 @@ export function NotificationsButton() {
     return () => { void supabase.removeChannel(channel); };
   }, [queryClient, user?.id]);
 
-  const notifications = notificationsQuery.data ?? [];
+  const notifications = (notificationsQuery.data ?? []).filter(item => !crewMemberIds ||
+    (Boolean(item.actor_id && crewMemberIds.includes(item.actor_id)) && ["lift", "pr", "rank"].includes(item.kind)));
   const unreadCount = notifications.filter((item) => !item.read_at).length;
 
   async function markRead(id: string) {
@@ -92,11 +97,13 @@ export function NotificationsButton() {
 
   async function markAllRead() {
     if (!user?.id || unreadCount === 0) return;
-    const { error } = await (supabase as any)
+    let update = (supabase as any)
       .from("notifications")
       .update({ read_at: new Date().toISOString() })
       .eq("user_id", user.id)
       .is("read_at", null);
+    if (crewMemberIds) update = update.in("id", notifications.filter(item => !item.read_at).map(item => item.id));
+    const { error } = await update;
     if (!error) {
       await queryClient.invalidateQueries({ queryKey: ["header-notifications", user.id] });
     }
@@ -110,9 +117,9 @@ export function NotificationsButton() {
         aria-expanded={open}
         title="Notifications"
         onClick={() => setOpen((value) => !value)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-primary/50 hover:bg-elevated hover:text-foreground"
+        className={plain ? "relative flex h-12 w-12 items-center justify-center rounded-full text-foreground transition hover:bg-elevated" : "relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:border-primary/50 hover:bg-elevated hover:text-foreground"}
       >
-        <Bell className="h-5 w-5" />
+        <Bell className={plain ? "h-7 w-7" : "h-5 w-5"} />
         {unreadCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-background bg-primary px-1 text-[9px] font-black text-primary-foreground">{unreadCount > 9 ? "9+" : unreadCount}</span>}
       </button>
 
