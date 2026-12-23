@@ -43,7 +43,7 @@ export function CrewMatchmaking({ crewId, isAdmin }: { crewId: string; isAdmin: 
         await queryClient.invalidateQueries({ queryKey: ["crew-battles"] });
         navigate({ to: "/battles/$id", params: { id: data.battle_id } });
       } else {
-        toast.success("Searching for a Crew at your level");
+        toast.success("Searching for the best available Crew");
         await refetch();
       }
     } catch (error) {
@@ -83,7 +83,7 @@ export function CrewMatchmaking({ crewId, isAdmin }: { crewId: string; isAdmin: 
         </div>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        Match with a Crew of similar strength. REPUNIT locks each Crew's 10 strongest eligible lifters (or fewer if needed). Each needs verified Bench, Squat and Deadlift plus bodyweight recorded.
+        Your Crew can enter without any recorded PRs. REPUNIT prefers a similar Crew size and strength, then widens the search if needed. Bodyweight is never used.
       </p>
       {isLoading ? (
         <p className="mt-4 text-xs text-muted-foreground">Checking matchmaking…</p>
@@ -99,7 +99,7 @@ export function CrewMatchmaking({ crewId, isAdmin }: { crewId: string; isAdmin: 
             Searching for opponent
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            {queue.roster_user_ids.length} lifters · Rating {Number(queue.battle_rating).toFixed(2)}
+            {queue.roster_user_ids.length} lifters · Strength rating {Number(queue.battle_rating).toFixed(2)}
           </p>
           <Button size="sm" variant="line" className="mt-3 w-full" disabled={busy} onClick={() => void cancelSearch()}>
             <X className="mr-2 h-4 w-4" /> Cancel search
