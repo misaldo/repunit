@@ -83,7 +83,7 @@ export function CrewMatchmaking({ crewId, isAdmin }: { crewId: string; isAdmin: 
         </div>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        Match with a Crew of similar strength. Up to 10 eligible lifters per side.
+        Match with a Crew of similar strength. Up to 10 lifters per side. Each needs verified Bench, Squat and Deadlift plus bodyweight recorded.
       </p>
       {isLoading ? (
         <p className="mt-4 text-xs text-muted-foreground">Checking matchmaking…</p>
