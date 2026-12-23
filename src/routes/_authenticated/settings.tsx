@@ -58,6 +58,15 @@ function Settings() {
   }, [avatar]);
   const [pushBusy, setPushBusy] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const competitionMetricsQuery = useQuery({
+    queryKey: ["profile-competition-metrics", user.id],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("profile_competition_metrics")
+        .select("bodyweight_kg").eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      return data as { bodyweight_kg: number } | null;
+    },
+  });
   const [theme, setTheme] = useState("dark");
   useEffect(() => { setTheme(localStorage.getItem("repunit-theme") || "dark"); }, []);
   function changeTheme(value: string) {
@@ -180,6 +189,12 @@ function Settings() {
       username, display_name: String(f.get("display_name") ?? p?.display_name ?? "").slice(0, 40) || null, bio: String(f.get("bio") ?? p?.bio ?? "").slice(0, 280) || null,
       country_code: String(f.get("country_code") ?? (p as typeof p & { country_code?: string | null })?.country_code ?? "").toUpperCase() || null,
     };
+    const bodyweightValue = String(f.get("bodyweight_kg") ?? "").trim();
+    const bodyweight = bodyweightValue ? Number(bodyweightValue) : null;
+    if (bodyweight !== null && (!Number.isFinite(bodyweight) || bodyweight < 25 || bodyweight > 350)) {
+      toast.error("Bodyweight must be between 25 and 350 kg.");
+      return;
+    }
     if (avatar && (!["image/jpeg", "image/png", "image/webp"].includes(avatar.type) || avatar.size > 5 * 1024 * 1024)) {
       toast.error("Choose a JPG, PNG or WebP image under 5 MB.");
       return;
@@ -197,6 +212,15 @@ function Settings() {
       }
       const { error } = await (supabase as any).from("profiles").update(profileUpdate).eq("id", user.id);
       if (error) throw error;
+      if (bodyweight !== null) {
+        const { error: metricsError } = await (supabase as any).from("profile_competition_metrics")
+          .upsert({ user_id: user.id, bodyweight_kg: bodyweight }, { onConflict: "user_id" });
+        if (metricsError) throw metricsError;
+      } else {
+        const { error: metricsError } = await (supabase as any).from("profile_competition_metrics")
+          .delete().eq("user_id", user.id);
+        if (metricsError) throw metricsError;
+      }
       setAvatar(null);
       await qc.invalidateQueries({ queryKey: ["profile"] });
       await refetchProfile();
@@ -276,7 +300,8 @@ function Settings() {
         <div className="space-y-1.5"><Label htmlFor="username">Username</Label><Input id="username" name="username" defaultValue={p.username} required /></div>
         <div className="space-y-1.5"><Label htmlFor="display_name">Display name</Label><Input id="display_name" name="display_name" defaultValue={p.display_name ?? ""} maxLength={40} /></div>
         <div className="space-y-1.5"><Label htmlFor="bio">Bio</Label><Textarea id="bio" name="bio" defaultValue={p.bio ?? ""} maxLength={280} /></div>
-        <div className="space-y-1.5"><Label htmlFor="country_code">Country</Label><select id="country_code" name="country_code" defaultValue={(p as typeof p & { country_code?: string | null }).country_code ?? ""} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Prefer not to say</option>{COUNTRY_OPTIONS.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}</select></div>
+        <div className="space-y-1.5"><Label htmlFor="bodyweight_kg">Bodyweight (kg)</Label><Input id="bodyweight_kg" name="bodyweight_kg" type="number" min="25" max="350" step="0.1" defaultValue={competitionMetricsQuery.data?.bodyweight_kg ?? ""} placeholder="e.g. 82.5" /><p className="text-xs text-muted-foreground">Used privately to balance Crew Battles. Not shown on your public profile.</p></div>
+                <div className="space-y-1.5"><Label htmlFor="country_code">Country</Label><select id="country_code" name="country_code" defaultValue={(p as typeof p & { country_code?: string | null }).country_code ?? ""} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Prefer not to say</option>{COUNTRY_OPTIONS.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}</select></div>
 
         </>}
         <Button variant="hero" disabled={savingProfile}>{savingProfile ? "Saving…" : "Save profile"}</Button>
