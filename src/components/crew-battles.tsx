@@ -78,7 +78,6 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
   const navigate = useNavigate();
   const [now, setNow] = useState(0);
   const [opponent, setOpponent] = useState("");
-  const [category, setCategory] = useState<Category>("bench");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -247,7 +246,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
       <div className="mt-4 grid grid-cols-2 gap-4">
         {[leftScore.contributors,rightScore.contributors].map((list,i)=><div key={i}><p className="mb-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground">Top contributors</p>{list.length?list.map((p,n)=><Link key={p.user_id} to="/u/$username" params={{username:p.username}} onClick={e=>e.stopPropagation()} className="flex items-center justify-between gap-2 rounded-md py-1 text-xs transition hover:bg-elevated hover:text-primary"><span className="truncate"><span className="mr-1 text-primary">{n+1}.</span>{p.display_name||p.username}</span><b className="shrink-0 tabular-nums">{p.weight.toLocaleString("en-US")} {battle.category==="volume"?"kg vol":"kg"}</b></Link>):null}</div>)}
       </div>
-      {isPending && battle.opponent_crew_id===crewId && isAdmin && <div className="mt-4 flex gap-2 border-t border-border pt-3"><Button size="sm" variant="hero" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,true)}}><Check className="mr-1 h-3.5 w-3.5"/>Accept battle</Button><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,false)}}><X className="mr-1 h-3.5 w-3.5"/>Decline</Button></div>}
+      {isPending && isAdmin && <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3"><Button size="sm" variant="hero" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,true)}}><Check className="mr-1 h-3.5 w-3.5"/>Confirm battle</Button><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,false)}}><X className="mr-1 h-3.5 w-3.5"/>Decline</Button></div>}
       {isActive && !isEnded && isAdmin && <div className="mt-4 border-t border-border pt-3"><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();void forfeit(battle.id)}}>Leave battle</Button><p className="mt-1 text-[10px] text-muted-foreground">Leaving counts as a forfeit and gives the win to the rival Crew.</p></div>}
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         <span>{isEnded ? (leftWon||rightWon?"Victory secured":"Battle ended in a draw") : isPending?"Waiting for the rival crew":"Time remaining"}</span>
@@ -263,14 +262,14 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
     <div className="flex items-end justify-between gap-3"><div><p className="eyebrow text-primary">{historyOnly ? "YOUR RESULTS" : "THE WEEKLY SHOWDOWN"}</p><h2 className="font-stat mt-1 text-3xl uppercase">{historyOnly ? "Battle history" : "Crew battles"}</h2></div><Swords className="mb-1 h-6 w-6 text-primary"/></div>
     {!historyOnly&&isAdmin&&data?.adminCrews.length>0&&<div className="mt-4 rounded-2xl border border-primary/25 bg-card p-4">
       <p className="text-xs font-black uppercase tracking-widest">Challenge a crew</p>
-      <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+      <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
         <Button type="button" variant="line" className="h-11 justify-between" onClick={chooseRivalCrew}>
           <span className="flex min-w-0 items-center gap-3 text-left"><span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-elevated">{data.adminCrews.find((c:Crew)=>c.id===opponent)?.logo_url ? <img src={data.adminCrews.find((c:Crew)=>c.id===opponent)?.logo_url ?? ""} alt="" className="h-full w-full object-cover" /> : <Swords className="h-4 w-4 text-primary" />}</span><span className="truncate">{data.adminCrews.find((c:Crew)=>c.id===opponent)?.name ?? "Choose crew"}</span></span>
           <span className="ml-2 shrink-0 text-xs font-black uppercase text-primary">{opponent ? "Change" : "Choose"}</span>
         </Button>
-        <select value={category} onChange={e=>setCategory(e.target.value as Category)} className="h-11 rounded-xl border border-border bg-background px-3 text-sm">{(["bench","squat","deadlift","volume"] as Category[]).map(c=><option key={c} value={c}>{categoryName[c]}</option>)}</select>
         <Button variant="hero" disabled={!opponent||busy} onClick={challenge}><Zap className="mr-1 h-4 w-4"/>Challenge</Button>
       </div>
+      <p className="mt-2 text-[10px] text-muted-foreground">7-day total strength battle · relative score based on bodyweight.</p>
     </div>}
     {isLoading&&!data?<p className="mt-5 text-sm text-muted-foreground">Loading battles…</p>:isError&&!data?<div className="mt-5 rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Battle information is temporarily unavailable.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetch()}>Retry</Button></div>:<>
       {!historyOnly&&<div className="mt-5 space-y-4">{current.length?current.map(x=>card(x)): <div className="rounded-2xl border border-dashed border-border p-6 text-center"><Swords className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No active battles yet</p></div>}</div>}
