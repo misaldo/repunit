@@ -1,0 +1,403 @@
+-- REPUNIT 0076: flexible Crew Battles matchmaking without PR/bodyweight eligibility.
+-- Matchmaking always accepts a non-empty Crew roster, prefers similar size and strength,
+-- and progressively relaxes by ranking every available queued Crew instead of hard-rejecting.
+-- Battle scoring uses verified Bench + Squat + Deadlift performed during the Battle window.
+
+begin;
+
+-- Keep the legacy snapshot columns readable for older clients, but bodyweight is no longer
+-- required, populated, or used by any new Battle logic.
+alter table public.crew_battle_roster
+  drop constraint if exists crew_battle_roster_bodyweight_kg_check,
+  alter column bodyweight_kg drop not null;
+
+create or replace function public.crew_battle_roster_snapshot(_crew uuid)
+returns table(user_id uuid, bodyweight_kg numeric, relative_rating numeric)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with member_strength as (
+    select
+      cm.user_id,
+      cm.joined_at,
+      (
+        coalesce(max(l.weight_kg) filter (where l.exercise::text = 'bench'), 0)
+        + coalesce(max(l.weight_kg) filter (where l.exercise::text = 'squat'), 0)
+        + coalesce(max(l.weight_kg) filter (where l.exercise::text = 'deadlift'), 0)
+      )::numeric as strength_rating
+    from public.crew_members cm
+    left join public.lifts l
+      on l.user_id = cm.user_id
+      and l.status = 'VERIFIED'
+      and l.exercise::text in ('bench', 'squat', 'deadlift')
+    where cm.crew_id = _crew
+    group by cm.user_id, cm.joined_at
+  )
+  select
+    ms.user_id,
+    null::numeric as bodyweight_kg,
+    ms.strength_rating as relative_rating
+  from member_strength ms
+  order by ms.strength_rating desc, ms.joined_at asc, ms.user_id
+  limit 10;
+$$;
+
+create or replace function public.crew_battle_team_rating(_crew uuid)
+returns numeric
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(round(avg(s.relative_rating)::numeric, 4), 0)
+  from public.crew_battle_roster_snapshot(_crew) s;
+$$;
+
+create or replace function public.repunit_store_battle_roster(
+  _battle uuid,
+  _crew uuid,
+  _user_ids uuid[]
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if coalesce(cardinality(_user_ids), 0) < 1 or cardinality(_user_ids) > 10 then
+    raise exception 'A Battle roster must contain between 1 and 10 Crew members';
+  end if;
+
+  if (select count(distinct x) from unnest(_user_ids) as x) <> cardinality(_user_ids) then
+    raise exception 'Duplicate roster members are not allowed';
+  end if;
+
+  insert into public.crew_battle_roster (
+    battle_id, crew_id, user_id, bodyweight_kg, pre_battle_rating
+  )
+  select _battle, _crew, s.user_id, null, s.relative_rating
+  from public.crew_battle_roster_snapshot(_crew) s
+  where s.user_id = any(_user_ids);
+
+  if (
+    select count(*)
+    from public.crew_battle_roster
+    where battle_id = _battle and crew_id = _crew
+  ) <> cardinality(_user_ids) then
+    raise exception 'Every Battle member must belong to this Crew';
+  end if;
+end;
+$$;
+
+create or replace function public.challenge_crew_competitive(_challenger uuid, _opponent uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  battle_id uuid;
+  challenger_roster uuid[];
+  opponent_roster uuid[];
+begin
+  if auth.uid() is null then raise exception 'Sign in to challenge a Crew'; end if;
+  if _challenger = _opponent then raise exception 'Choose a different Crew'; end if;
+
+  perform pg_advisory_xact_lock(hashtext('repunit-crew-battle-matchmaking'));
+
+  if not exists (
+    select 1 from public.crew_members
+    where crew_id = _challenger and user_id = auth.uid() and role = 'admin'
+  ) then raise exception 'Only Crew admins can send challenges'; end if;
+
+  if exists (
+    select 1 from public.crew_battles
+    where status in ('pending','active','scheduled')
+      and (_challenger in (challenger_crew_id, opponent_crew_id)
+        or _opponent in (challenger_crew_id, opponent_crew_id))
+  ) then raise exception 'One of these Crews already has a pending or active Battle'; end if;
+
+  select array_agg(user_id order by relative_rating desc, user_id)
+    into challenger_roster
+  from public.crew_battle_roster_snapshot(_challenger);
+
+  select array_agg(user_id order by relative_rating desc, user_id)
+    into opponent_roster
+  from public.crew_battle_roster_snapshot(_opponent);
+
+  if coalesce(cardinality(challenger_roster), 0) = 0
+    or coalesce(cardinality(opponent_roster), 0) = 0 then
+    raise exception 'Both Crews must have at least one member';
+  end if;
+
+  insert into public.crew_battles (
+    challenger_crew_id, opponent_crew_id, category, starts_at, ends_at,
+    status, created_by, is_weekly, challenger_accepted_at, matchmaking
+  ) values (
+    _challenger, _opponent, 'volume', now(), now() + interval '7 days',
+    'pending', auth.uid(), false, now(), false
+  ) returning id into battle_id;
+
+  perform public.repunit_store_battle_roster(battle_id, _challenger, challenger_roster);
+  perform public.repunit_store_battle_roster(battle_id, _opponent, opponent_roster);
+
+  insert into public.notifications (user_id, actor_id, kind, title, body, href)
+  select cm.user_id, auth.uid(), 'battle', 'Crew challenge received',
+    'Your Crew has been challenged. Open BATTLES to accept or decline.',
+    '/battles/' || battle_id::text
+  from public.crew_members cm where cm.crew_id = _opponent;
+
+  return battle_id;
+end;
+$$;
+
+create or replace function public.join_crew_battle_matchmaking(_crew uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  own_roster uuid[];
+  own_rating numeric;
+  own_size integer;
+  rival public.crew_battle_matchmaking_queue%rowtype;
+  rival_roster uuid[];
+  battle_id uuid;
+  left_crew uuid;
+  right_crew uuid;
+  left_roster uuid[];
+  right_roster uuid[];
+begin
+  if auth.uid() is null then raise exception 'Sign in to find a Battle'; end if;
+
+  if not exists (
+    select 1 from public.crew_members
+    where crew_id = _crew and user_id = auth.uid() and role = 'admin'
+  ) then raise exception 'Only Crew admins can start matchmaking'; end if;
+
+  perform pg_advisory_xact_lock(hashtext('repunit-crew-battle-matchmaking'));
+
+  update public.crew_battles
+  set status = 'cancelled'
+  where status = 'pending' and accept_by < now();
+
+  if exists (
+    select 1 from public.crew_battles
+    where status in ('pending','active','scheduled')
+      and (_crew in (challenger_crew_id, opponent_crew_id))
+  ) then
+    raise exception 'Your Crew already has a pending or active Battle';
+  end if;
+
+  select array_agg(user_id order by relative_rating desc, user_id),
+         coalesce(avg(relative_rating), 0)
+    into own_roster, own_rating
+  from public.crew_battle_roster_snapshot(_crew);
+
+  select count(*)::integer into own_size
+  from public.crew_members
+  where crew_id = _crew;
+
+  if coalesce(cardinality(own_roster), 0) = 0 or own_size = 0 then
+    raise exception 'Your Crew must have at least one member';
+  end if;
+
+  -- There is deliberately no maximum size/strength difference threshold:
+  -- candidates are ranked by a combined size + strength distance, so the
+  -- search widens automatically to the best available opponent.
+  select q.*
+    into rival
+  from public.crew_battle_matchmaking_queue q
+  where q.crew_id <> _crew
+    and exists (select 1 from public.crew_members cm where cm.crew_id = q.crew_id)
+    and not exists (
+      select 1 from public.crew_battles b
+      where b.status in ('pending','active','scheduled')
+        and q.crew_id in (b.challenger_crew_id, b.opponent_crew_id)
+    )
+  order by
+    (
+      0.5 * abs(
+        (select count(*)::numeric from public.crew_members cm where cm.crew_id = q.crew_id)
+        - own_size
+      ) / greatest(
+        (select count(*)::numeric from public.crew_members cm where cm.crew_id = q.crew_id),
+        own_size,
+        1
+      )
+      +
+      0.5 * abs(public.crew_battle_team_rating(q.crew_id) - own_rating)
+        / greatest(public.crew_battle_team_rating(q.crew_id), own_rating, 1)
+    ) asc,
+    q.queued_at asc
+  limit 1
+  for update skip locked;
+
+  if not found then
+    insert into public.crew_battle_matchmaking_queue (
+      crew_id, queued_by, battle_rating, roster_user_ids
+    ) values (
+      _crew, auth.uid(), own_rating, own_roster
+    )
+    on conflict (crew_id) do update
+      set queued_by = excluded.queued_by,
+          battle_rating = excluded.battle_rating,
+          roster_user_ids = excluded.roster_user_ids,
+          queued_at = now();
+
+    return jsonb_build_object(
+      'status', 'searching',
+      'rating', own_rating,
+      'roster_size', cardinality(own_roster),
+      'crew_size', own_size
+    );
+  end if;
+
+  left_crew := rival.crew_id;
+  right_crew := _crew;
+
+  select array_agg(user_id order by relative_rating desc, user_id)
+    into rival_roster
+  from public.crew_battle_roster_snapshot(left_crew);
+
+  left_roster := rival_roster;
+  right_roster := own_roster;
+
+  if coalesce(cardinality(left_roster), 0) = 0 then
+    delete from public.crew_battle_matchmaking_queue where crew_id = left_crew;
+    return jsonb_build_object('status', 'searching', 'rating', own_rating, 'roster_size', cardinality(own_roster));
+  end if;
+
+  if exists (
+    select 1 from public.crew_battles
+    where status in ('pending','active','scheduled')
+      and (left_crew in (challenger_crew_id, opponent_crew_id)
+        or right_crew in (challenger_crew_id, opponent_crew_id))
+  ) then
+    delete from public.crew_battle_matchmaking_queue where crew_id = left_crew;
+    return jsonb_build_object('status', 'searching', 'rating', own_rating, 'roster_size', cardinality(own_roster));
+  end if;
+
+  insert into public.crew_battles (
+    challenger_crew_id, opponent_crew_id, category, starts_at, ends_at,
+    status, created_by, is_weekly, opponent_accepted_at, matchmaking
+  ) values (
+    left_crew, right_crew, 'volume', now(), now() + interval '7 days',
+    'pending', auth.uid(), false, now(), true
+  ) returning id into battle_id;
+
+  perform public.repunit_store_battle_roster(battle_id, left_crew, left_roster);
+  perform public.repunit_store_battle_roster(battle_id, right_crew, right_roster);
+
+  delete from public.crew_battle_matchmaking_queue
+  where crew_id in (left_crew, right_crew);
+
+  insert into public.notifications (user_id, actor_id, kind, title, body, href)
+  select cm.user_id, auth.uid(), 'battle', 'Match found',
+    'A Crew is ready to Battle. Open BATTLES to confirm.',
+    '/battles/' || battle_id::text
+  from public.crew_members cm where cm.crew_id = left_crew;
+
+  return jsonb_build_object(
+    'status', 'matched',
+    'battle_id', battle_id,
+    'opponent_crew_id', left_crew
+  );
+end;
+$$;
+
+create or replace function public.crew_battle_competitive_score(_battle uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  b public.crew_battles%rowtype;
+  left_total numeric := 0;
+  right_total numeric := 0;
+  left_contributors jsonb := '[]'::jsonb;
+  right_contributors jsonb := '[]'::jsonb;
+begin
+  if auth.uid() is null then raise exception 'Sign in to view this Battle'; end if;
+
+  select * into b from public.crew_battles where id = _battle;
+  if not found then raise exception 'Battle not found'; end if;
+
+  if not (
+    public.is_crew_member(b.challenger_crew_id, auth.uid())
+    or public.is_crew_member(b.opponent_crew_id, auth.uid())
+  ) then
+    raise exception 'Join one of the Crews to view this Battle';
+  end if;
+
+  -- Keep historical battles that predate locked rosters on their original scorer.
+  if not exists (
+    select 1 from public.crew_battle_roster where battle_id = _battle
+  ) then
+    return public.crew_battle_score(_battle);
+  end if;
+
+  with member_scores as (
+    select
+      r.crew_id,
+      r.user_id,
+      (
+        coalesce(max(l.weight_kg) filter (where l.exercise::text = 'bench'), 0)
+        + coalesce(max(l.weight_kg) filter (where l.exercise::text = 'squat'), 0)
+        + coalesce(max(l.weight_kg) filter (where l.exercise::text = 'deadlift'), 0)
+      )::numeric as score
+    from public.crew_battle_roster r
+    left join public.lifts l
+      on l.user_id = r.user_id
+      and l.status = 'VERIFIED'
+      and l.lifted_on >= b.starts_at::date
+      and l.lifted_on < b.ends_at::date
+      and l.exercise::text in ('bench', 'squat', 'deadlift')
+    where r.battle_id = _battle
+    group by r.crew_id, r.user_id
+  ), named_scores as (
+    select
+      ms.crew_id,
+      ms.user_id,
+      p.username,
+      p.display_name,
+      ms.score
+    from member_scores ms
+    join public.profiles p on p.id = ms.user_id
+  )
+  select
+    coalesce(sum(ns.score) filter (where ns.crew_id = b.challenger_crew_id), 0),
+    coalesce(jsonb_agg(
+      jsonb_build_object(
+        'user_id', ns.user_id,
+        'username', ns.username,
+        'display_name', ns.display_name,
+        'weight', ns.score
+      ) order by ns.score desc, ns.user_id
+    ) filter (where ns.crew_id = b.challenger_crew_id), '[]'::jsonb),
+    coalesce(sum(ns.score) filter (where ns.crew_id = b.opponent_crew_id), 0),
+    coalesce(jsonb_agg(
+      jsonb_build_object(
+        'user_id', ns.user_id,
+        'username', ns.username,
+        'display_name', ns.display_name,
+        'weight', ns.score
+      ) order by ns.score desc, ns.user_id
+    ) filter (where ns.crew_id = b.opponent_crew_id), '[]'::jsonb)
+  into left_total, left_contributors, right_total, right_contributors
+  from named_scores ns;
+
+  return jsonb_build_object(
+    'left', jsonb_build_object('total', left_total, 'contributors', left_contributors),
+    'right', jsonb_build_object('total', right_total, 'contributors', right_contributors)
+  );
+end;
+$$;
+
+notify pgrst, 'reload schema';
+commit;
