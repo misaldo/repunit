@@ -274,7 +274,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
         </Button>
         <Button variant="hero" disabled={!opponent||busy} onClick={challenge}><Zap className="mr-1 h-4 w-4"/>Challenge</Button>
       </div>
-      <p className="mt-2 text-[10px] text-muted-foreground">7-day total strength battle · relative score based on bodyweight.</p>
+      <p className="mt-2 text-[10px] text-muted-foreground">7-day strength battle · verified Bench Press + Squat + Deadlift. No bodyweight required.</p>
     </div>}
     {isLoading&&!data?<p className="mt-5 text-sm text-muted-foreground">Loading battles…</p>:isError&&!data?<div className="mt-5 rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Battle information is temporarily unavailable.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetch()}>Retry</Button></div>:<>
       {!historyOnly&&<div className="mt-5 space-y-4">{current.length?current.map(x=>card(x)): <div className="rounded-2xl border border-dashed border-border p-6 text-center"><Swords className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No active battles yet</p></div>}</div>}
