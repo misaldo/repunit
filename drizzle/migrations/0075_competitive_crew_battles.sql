@@ -9,6 +9,20 @@ alter table public.crew_battles
   add column if not exists matchmaking boolean not null default false,
   add column if not exists accept_by timestamptz not null default (now() + interval '24 hours');
 
+create table if not exists public.profile_competition_metrics (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  bodyweight_kg numeric(5,2) not null check (bodyweight_kg between 25 and 350),
+  updated_at timestamptz not null default now()
+);
+alter table public.profile_competition_metrics enable row level security;
+revoke all on public.profile_competition_metrics from anon, authenticated;
+grant select, insert, update, delete on public.profile_competition_metrics to authenticated;
+drop policy if exists "users manage own competition metrics" on public.profile_competition_metrics;
+create policy "users manage own competition metrics"
+  on public.profile_competition_metrics for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
 create table if not exists public.crew_battle_matchmaking_queue (
   crew_id uuid primary key references public.crews(id) on delete cascade,
   queued_by uuid not null references public.profiles(id) on delete cascade,
@@ -76,11 +90,12 @@ as $$
       and l.exercise::text in ('bench','squat','deadlift')
     group by l.user_id
   )
-  select p.id, p.bodyweight_kg,
-    round(((best.bench + best.squat + best.deadlift) / power(p.bodyweight_kg, 0.67))::numeric, 4)
+  select p.id, m.bodyweight_kg,
+    round(((best.bench + best.squat + best.deadlift) / power(m.bodyweight_kg, 0.67))::numeric, 4)
   from best
   join public.profiles p on p.id = best.user_id
-  where p.bodyweight_kg between 25 and 350
+  join public.profile_competition_metrics m on m.user_id = p.id
+  where m.bodyweight_kg between 25 and 350
     and best.bench is not null and best.squat is not null and best.deadlift is not null
   order by relative_rating desc, p.id
   limit 10;
@@ -175,13 +190,11 @@ begin
   perform public.repunit_store_battle_roster(battle_id, _challenger, challenger_roster);
   perform public.repunit_store_battle_roster(battle_id, _opponent, opponent_roster);
 
-  for member in select user_id from public.crew_members where crew_id = _opponent loop
-    perform public.repunit_create_notification(
-      member.user_id, auth.uid(), 'battle', 'Crew challenge received',
-      'Your Crew has been challenged. Open BATTLES to accept or decline.',
-      '/battles/' || battle_id::text
-    );
-  end loop;
+  insert into public.notifications (user_id, actor_id, kind, title, body, href)
+  select cm.user_id, auth.uid(), 'battle', 'Crew challenge received',
+    'Your Crew has been challenged. Open BATTLES to accept or decline.',
+    '/battles/' || battle_id::text
+  from public.crew_members cm where cm.crew_id = _opponent;
   return battle_id;
 end;
 $$;
@@ -271,13 +284,11 @@ begin
   perform public.repunit_store_battle_roster(battle_id, right_crew, right_roster);
   delete from public.crew_battle_matchmaking_queue where crew_id in (left_crew,right_crew);
 
-  for member in select user_id from public.crew_members where crew_id = left_crew loop
-    perform public.repunit_create_notification(
-      member.user_id, auth.uid(), 'battle', 'Match found',
-      'A Crew with similar strength is ready to Battle. Open BATTLES to confirm.',
-      '/battles/' || battle_id::text
-    );
-  end loop;
+  insert into public.notifications (user_id, actor_id, kind, title, body, href)
+  select cm.user_id, auth.uid(), 'battle', 'Match found',
+    'A Crew with similar strength is ready to Battle. Open BATTLES to confirm.',
+    '/battles/' || battle_id::text
+  from public.crew_members cm where cm.crew_id = left_crew;
   return jsonb_build_object('status','matched','battle_id',battle_id,'opponent_crew_id',left_crew);
 end;
 $$;
