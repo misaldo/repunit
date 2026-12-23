@@ -288,6 +288,7 @@ language plpgsql security definer
 set search_path = public
 as $$
 begin
+  perform pg_advisory_xact_lock(hashtext('repunit-crew-battle-matchmaking'));
   if auth.uid() is null or not exists (
     select 1 from public.crew_members
     where crew_id = _crew and user_id = auth.uid() and role = 'admin'
