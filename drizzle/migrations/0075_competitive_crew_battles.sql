@@ -97,7 +97,7 @@ as $$
   join public.profile_competition_metrics m on m.user_id = p.id
   where m.bodyweight_kg between 25 and 350
     and best.bench is not null and best.squat is not null and best.deadlift is not null
-  order by relative_rating desc, p.id
+  order by 3 desc, p.id
   limit 10;
 $$;
 
