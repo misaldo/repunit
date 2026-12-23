@@ -28,6 +28,14 @@ function timeLeft(target: number, now: number) {
 }
 
 async function scoreBattleLegacy(battle: Battle) {
+  const { data: competitive, error: competitiveError } = await (supabase as any)
+    .rpc("crew_battle_competitive_score", { _battle: battle.id });
+  if (!competitiveError && competitive) {
+    return {
+      leftScore: competitive.left ?? { total: 0, contributors: [] },
+      rightScore: competitive.right ?? { total: 0, contributors: [] },
+    };
+  }
   const [leftMembersResult, rightMembersResult] = await Promise.all([
     (supabase as any).from("crew_members").select("user_id").eq("crew_id", battle.challenger_crew_id),
     (supabase as any).from("crew_members").select("user_id").eq("crew_id", battle.opponent_crew_id),
@@ -147,7 +155,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
     if (!opponent || busy) return;
     setBusy(true);
     try {
-      const { error } = await (supabase as any).rpc("challenge_crew",{_challenger:crewId,_opponent:opponent,_category:category});
+      const { error } = await (supabase as any).rpc("challenge_crew_competitive",{_challenger:crewId,_opponent:opponent});
       if (error) throw error;
       toast.success("Crew challenge sent");
       setOpponent("");
@@ -200,7 +208,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
   async function respond(id:string, accept:boolean) {
     setBusy(true);
     try {
-      const { error } = await (supabase as any).rpc("respond_crew_battle",{_battle:id,_accept:accept});
+      const { error } = await (supabase as any).rpc("respond_competitive_crew_battle",{_battle:id,_accept:accept});
       if (error) throw error;
       toast.success(accept ? "Battle accepted — let's go!" : "Challenge declined");
       await refresh();
