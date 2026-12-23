@@ -68,7 +68,7 @@ set search_path = public
 as $$
   select round(avg(s.relative_rating)::numeric, 4)
   from public.crew_battle_roster_snapshot(_crew) s;
-$;
+$$;
 
 -- Refresh queued ratings against the new partial-lift model. Crews with no
 -- verified strength data remain NULL (unknown), not artificially rated zero.
