@@ -6,7 +6,8 @@ begin;
 alter table public.crew_battles
   add column if not exists challenger_accepted_at timestamptz,
   add column if not exists opponent_accepted_at timestamptz,
-  add column if not exists matchmaking boolean not null default false;
+  add column if not exists matchmaking boolean not null default false,
+  add column if not exists accept_by timestamptz not null default (now() + interval '24 hours');
 
 create table if not exists public.crew_battle_matchmaking_queue (
   crew_id uuid primary key references public.crews(id) on delete cascade,
@@ -307,6 +308,10 @@ begin
   if auth.uid() is null then raise exception 'Sign in to respond'; end if;
   select * into b from public.crew_battles where id = _battle for update;
   if not found or b.status <> 'pending' then raise exception 'This Battle is no longer waiting for confirmation'; end if;
+  if now() > b.accept_by then
+    update public.crew_battles set status = 'cancelled' where id = _battle;
+    raise exception 'The confirmation window expired. Search for a new Battle';
+  end if;
 
   if exists (select 1 from public.crew_members where crew_id = b.challenger_crew_id and user_id = auth.uid() and role = 'admin') then
     my_side := 'challenger';
