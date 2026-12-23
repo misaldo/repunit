@@ -8,7 +8,12 @@ begin;
 -- Preserve historical roster weights and legacy scoring. New roster rows may leave
 -- bodyweight empty, and new Battles opt in to bodyweight-free scoring explicitly.
 alter table public.crew_battle_roster
-  alter column bodyweight_kg drop not null;
+  alter column bodyweight_kg drop not null,
+  alter column pre_battle_rating drop not null;
+
+alter table public.crew_battle_matchmaking_queue
+  alter column battle_rating drop not null,
+  drop constraint if exists crew_battle_matchmaking_queue_battle_rating_check;
 
 alter table public.crew_battles
   add column if not exists competitive_scoring boolean not null default false;
@@ -30,11 +35,13 @@ as $$
     select
       cm.user_id,
       cm.joined_at,
-      (
-        coalesce(max(l.weight_kg) filter (where l.exercise::text = 'bench'), 0)
-        + coalesce(max(l.weight_kg) filter (where l.exercise::text = 'squat'), 0)
-        + coalesce(max(l.weight_kg) filter (where l.exercise::text = 'deadlift'), 0)
-      )::numeric as strength_rating
+      case when count(l.weight_kg) = 0 then null::numeric else
+        (
+          coalesce(max(l.weight_kg) filter (where l.exercise::text = 'bench'), 0)
+          + coalesce(max(l.weight_kg) filter (where l.exercise::text = 'squat'), 0)
+          + coalesce(max(l.weight_kg) filter (where l.exercise::text = 'deadlift'), 0)
+        )::numeric
+      end as strength_rating
     from public.crew_members cm
     left join public.lifts l
       on l.user_id = cm.user_id
@@ -48,7 +55,7 @@ as $$
     null::numeric as bodyweight_kg,
     ms.strength_rating as relative_rating
   from member_strength ms
-  order by ms.strength_rating desc, ms.joined_at asc, ms.user_id
+  order by ms.strength_rating desc nulls last, ms.joined_at asc, ms.user_id
   limit 10;
 $$;
 
@@ -59,9 +66,17 @@ stable
 security definer
 set search_path = public
 as $$
-  select coalesce(round(avg(s.relative_rating)::numeric, 4), 0)
+  select round(avg(s.relative_rating)::numeric, 4)
   from public.crew_battle_roster_snapshot(_crew) s;
-$$;
+$;
+
+-- Refresh queued ratings against the new partial-lift model. Crews with no
+-- verified strength data remain NULL (unknown), not artificially rated zero.
+update public.crew_battle_matchmaking_queue q
+set battle_rating = (
+  select avg(s.relative_rating)
+  from public.crew_battle_roster_snapshot(q.crew_id) s
+);
 
 create or replace function public.repunit_store_battle_roster(
   _battle uuid,
@@ -142,11 +157,11 @@ begin
         or _opponent in (challenger_crew_id, opponent_crew_id))
   ) then raise exception 'One of these Crews already has a pending or active Battle'; end if;
 
-  select array_agg(user_id order by relative_rating desc, user_id)
+  select array_agg(user_id order by relative_rating desc nulls last, user_id)
     into challenger_roster
   from public.crew_battle_roster_snapshot(_challenger);
 
-  select array_agg(user_id order by relative_rating desc, user_id)
+  select array_agg(user_id order by relative_rating desc nulls last, user_id)
     into opponent_roster
   from public.crew_battle_roster_snapshot(_opponent);
 
@@ -222,8 +237,8 @@ begin
     raise exception 'Your Crew already has a pending or active Battle';
   end if;
 
-  select array_agg(user_id order by relative_rating desc, user_id),
-         coalesce(avg(relative_rating), 0)
+  select array_agg(user_id order by relative_rating desc nulls last, user_id),
+         avg(relative_rating)
     into own_roster, own_rating
   from public.crew_battle_roster_snapshot(_crew);
 
@@ -259,8 +274,11 @@ begin
         1
       )
       +
-      0.5 * abs(public.crew_battle_team_rating(q.crew_id) - own_rating)
-        / greatest(public.crew_battle_team_rating(q.crew_id), own_rating, 1)
+      case
+        when q.battle_rating is null or own_rating is null then 0.25
+        else 0.5 * abs(q.battle_rating - own_rating)
+          / greatest(abs(q.battle_rating), abs(own_rating), 1)
+      end
     ) asc,
     q.queued_at asc
   limit 1
@@ -289,7 +307,7 @@ begin
   left_crew := rival.crew_id;
   right_crew := _crew;
 
-  select array_agg(user_id order by relative_rating desc, user_id)
+  select array_agg(user_id order by relative_rating desc nulls last, user_id)
     into rival_roster
   from public.crew_battle_roster_snapshot(left_crew);
 

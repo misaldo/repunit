@@ -1,87 +1,58 @@
 begin;
-select plan(12);
-
-select ok(
-  exists (
+do $$
+begin
+  if not exists (
     select 1 from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'crew_battle_roster'
-      and column_name = 'bodyweight_kg'
-  ),
-  'legacy bodyweight snapshot column is preserved'
-);
+    where table_schema='public' and table_name='crew_battle_roster'
+      and column_name='bodyweight_kg' and is_nullable='YES'
+  ) then raise exception 'bodyweight must remain stored for history but be nullable for new rosters'; end if;
 
-select ok(
-  (
-    select is_nullable = 'YES'
-    from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'crew_battle_roster'
-      and column_name = 'bodyweight_kg'
-  ),
-  'new roster entries do not require bodyweight'
-);
-
-select ok(
-  exists (
+  if not exists (
     select 1 from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'crew_battles'
-      and column_name = 'competitive_scoring'
-  ),
-  'new scoring mode is stored per Battle'
-);
+    where table_schema='public' and table_name='crew_battle_roster'
+      and column_name='pre_battle_rating' and is_nullable='YES'
+  ) then raise exception 'unknown pre-battle strength must be nullable'; end if;
 
-select ok(
-  (
-    select column_default like '%false%'
-    from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'crew_battles'
-      and column_name = 'competitive_scoring'
-  ),
-  'historical Battles default to their legacy scoring mode'
-);
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='crew_battle_matchmaking_queue'
+      and column_name='battle_rating' and is_nullable='YES'
+  ) then raise exception 'unknown queued strength must be nullable'; end if;
 
-select ok(
-  to_regprocedure('public.crew_battle_competitive_score_v1(uuid)') is not null,
-  'legacy competitive scorer is retained'
-);
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='crew_battles'
+      and column_name='competitive_scoring' and column_default like '%false%'
+  ) then raise exception 'historical Battle scoring default is missing'; end if;
 
-select ok(
-  not has_function_privilege('authenticated', 'public.crew_battle_roster_snapshot(uuid)', 'EXECUTE'),
-  'authenticated users cannot directly execute the internal roster helper'
-);
+  if to_regprocedure('public.crew_battle_competitive_score_v1(uuid)') is null
+    then raise exception 'legacy competitive scorer was not retained'; end if;
 
-select ok(
-  not has_function_privilege('authenticated', 'public.crew_battle_team_rating(uuid)', 'EXECUTE'),
-  'authenticated users cannot directly execute the internal rating helper'
-);
+  if has_function_privilege('authenticated','public.crew_battle_roster_snapshot(uuid)','EXECUTE')
+    then raise exception 'authenticated can execute internal roster helper'; end if;
 
-select ok(
-  has_function_privilege('authenticated', 'public.join_crew_battle_matchmaking(uuid)', 'EXECUTE'),
-  'authenticated users can enter matchmaking through the guarded RPC'
-);
+  if has_function_privilege('authenticated','public.crew_battle_team_rating(uuid)','EXECUTE')
+    then raise exception 'authenticated can execute internal rating helper'; end if;
 
-select ok(
-  position('bodyweight_kg' in pg_get_functiondef('public.crew_battle_competitive_score(uuid)'::regprocedure)) = 0,
-  'new competitive scorer does not use bodyweight'
-);
+  if not has_function_privilege('authenticated','public.join_crew_battle_matchmaking(uuid)','EXECUTE')
+    then raise exception 'authenticated cannot execute matchmaking RPC'; end if;
 
-select ok(
-  position('crew_battle_competitive_score_v1' in pg_get_functiondef('public.crew_battle_competitive_score(uuid)'::regprocedure)) > 0,
-  'new scorer delegates historical Battles to the legacy scorer'
-);
+  if position('bodyweight_kg' in pg_get_functiondef('public.crew_battle_competitive_score(uuid)'::regprocedure)) > 0
+    then raise exception 'new competitive scorer still uses bodyweight'; end if;
 
-select ok(
-  position('left join public.lifts' in lower(pg_get_functiondef('public.crew_battle_roster_snapshot(uuid)'::regprocedure))) > 0,
-  'roster snapshot includes Crew members without verified lifts'
-);
+  if position('crew_battle_competitive_score_v1' in pg_get_functiondef('public.crew_battle_competitive_score(uuid)'::regprocedure)) = 0
+    then raise exception 'new scorer does not delegate legacy Battles'; end if;
 
-select ok(
-  position('cardinality(q.roster_user_ids) = own_size' in pg_get_functiondef('public.join_crew_battle_matchmaking(uuid)'::regprocedure)) = 0,
-  'matchmaking does not require equal roster sizes'
-);
+  if position('count(l.weight_kg) = 0 then null' in lower(pg_get_functiondef('public.crew_battle_roster_snapshot(uuid)'::regprocedure))) = 0
+    then raise exception 'members without verified lifts are not marked unknown'; end if;
 
-select * from finish();
+  if position('cardinality(q.roster_user_ids) = own_size' in pg_get_functiondef('public.join_crew_battle_matchmaking(uuid)'::regprocedure)) > 0
+    then raise exception 'matchmaking still requires equal roster sizes'; end if;
+
+  if position('cardinality(challenger_roster) <> cardinality(opponent_roster)' in pg_get_functiondef('public.challenge_crew_competitive(uuid,uuid)'::regprocedure)) > 0
+    then raise exception 'direct challenge still requires equal roster sizes'; end if;
+
+  if position('then 0.25' in lower(pg_get_functiondef('public.join_crew_battle_matchmaking(uuid)'::regprocedure))) = 0
+    then raise exception 'unknown strength is not neutral in matchmaking'; end if;
+end $$;
 rollback;

@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 type QueueRow = {
-  battle_rating: number;
+  battle_rating: number | null;
   roster_user_ids: string[];
   queued_at: string;
 };
@@ -113,7 +113,7 @@ export function CrewMatchmaking({ crewId, isAdmin }: { crewId: string; isAdmin: 
             Searching for opponent
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            {queue.roster_user_ids.length} lifters · Strength rating {Number(queue.battle_rating).toFixed(2)}
+            {queue.roster_user_ids.length} lifters · {queue.battle_rating == null ? "Strength unknown" : `Strength rating ${Number(queue.battle_rating).toFixed(2)}`}
           </p>
           <Button size="sm" variant="line" className="mt-3 w-full" disabled={busy} onClick={() => void cancelSearch()}>
             <X className="mr-2 h-4 w-4" /> Cancel search
