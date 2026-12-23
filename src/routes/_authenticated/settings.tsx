@@ -182,6 +182,10 @@ function Settings() {
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (savingProfile) return;
+    if (section === "name" && (competitionMetricsQuery.isLoading || competitionMetricsQuery.isError)) {
+      toast.error("Competition settings are still loading. Please retry in a moment.");
+      return;
+    }
     const f = new FormData(e.currentTarget);
     const username = String(f.get("username") ?? p?.username ?? "").trim().toLowerCase();
     if (!USERNAME_RE.test(username)) { toast.error("Username: 3–20 lowercase letters, numbers or _."); return; }
@@ -212,14 +216,16 @@ function Settings() {
       }
       const { error } = await (supabase as any).from("profiles").update(profileUpdate).eq("id", user.id);
       if (error) throw error;
-      if (bodyweight !== null) {
-        const { error: metricsError } = await (supabase as any).from("profile_competition_metrics")
-          .upsert({ user_id: user.id, bodyweight_kg: bodyweight }, { onConflict: "user_id" });
-        if (metricsError) throw metricsError;
-      } else {
-        const { error: metricsError } = await (supabase as any).from("profile_competition_metrics")
-          .delete().eq("user_id", user.id);
-        if (metricsError) throw metricsError;
+      if (section === "name") {
+        if (bodyweight !== null) {
+          const { error: metricsError } = await (supabase as any).from("profile_competition_metrics")
+            .upsert({ user_id: user.id, bodyweight_kg: bodyweight }, { onConflict: "user_id" });
+          if (metricsError) throw metricsError;
+        } else {
+          const { error: metricsError } = await (supabase as any).from("profile_competition_metrics")
+            .delete().eq("user_id", user.id);
+          if (metricsError) throw metricsError;
+        }
       }
       setAvatar(null);
       await qc.invalidateQueries({ queryKey: ["profile"] });
@@ -304,7 +310,7 @@ function Settings() {
                 <div className="space-y-1.5"><Label htmlFor="country_code">Country</Label><select id="country_code" name="country_code" defaultValue={(p as typeof p & { country_code?: string | null }).country_code ?? ""} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"><option value="">Prefer not to say</option>{COUNTRY_OPTIONS.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}</select></div>
 
         </>}
-        <Button variant="hero" disabled={savingProfile}>{savingProfile ? "Saving…" : "Save profile"}</Button>
+        <Button variant="hero" disabled={savingProfile || (section === "name" && competitionMetricsQuery.isLoading)}>{savingProfile ? "Saving…" : "Save profile"}</Button>
       </form>}
       {section === "push" && <section className="mt-5 flex max-w-xl items-center gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{pushEnabled ? <BellRing className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}</div>
