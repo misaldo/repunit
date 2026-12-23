@@ -9,7 +9,7 @@ begin;
 -- required, populated, or used by any new Battle logic.
 alter table public.crew_battle_roster
   drop constraint if exists crew_battle_roster_bodyweight_kg_check,
-  alter column bodyweight_kg drop not null;
+  drop column if exists bodyweight_kg;
 
 create or replace function public.crew_battle_roster_snapshot(_crew uuid)
 returns table(user_id uuid, bodyweight_kg numeric, relative_rating numeric)
@@ -75,9 +75,9 @@ begin
   end if;
 
   insert into public.crew_battle_roster (
-    battle_id, crew_id, user_id, bodyweight_kg, pre_battle_rating
+    battle_id, crew_id, user_id, pre_battle_rating
   )
-  select _battle, _crew, s.user_id, null, s.relative_rating
+  select _battle, _crew, s.user_id, s.relative_rating
   from public.crew_battle_roster_snapshot(_crew) s
   where s.user_id = any(_user_ids);
 
