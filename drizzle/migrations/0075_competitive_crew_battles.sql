@@ -137,6 +137,7 @@ declare
 begin
   if auth.uid() is null then raise exception 'Sign in to challenge a Crew'; end if;
   if _challenger = _opponent then raise exception 'Choose a different Crew'; end if;
+  perform pg_advisory_xact_lock(hashtext('repunit-crew-battle-matchmaking'));
   if not exists (
     select 1 from public.crew_members
     where crew_id = _challenger and user_id = auth.uid() and role = 'admin'
@@ -354,6 +355,11 @@ begin
     public.is_crew_member(b.challenger_crew_id, auth.uid())
     or public.is_crew_member(b.opponent_crew_id, auth.uid())
   ) then raise exception 'Join one of the Crews to view this Battle'; end if;
+
+  -- Preserve score display for historical battles created before roster snapshots.
+  if not exists (select 1 from public.crew_battle_roster where battle_id = _battle) then
+    return public.crew_battle_score(_battle);
+  end if;
 
   with member_scores as (
     select r.crew_id, r.user_id, r.bodyweight_kg,
