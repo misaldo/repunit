@@ -310,7 +310,7 @@ begin
   if not found or b.status <> 'pending' then raise exception 'This Battle is no longer waiting for confirmation'; end if;
   if now() > b.accept_by then
     update public.crew_battles set status = 'cancelled' where id = _battle;
-    raise exception 'The confirmation window expired. Search for a new Battle';
+    return;
   end if;
 
   if exists (select 1 from public.crew_members where crew_id = b.challenger_crew_id and user_id = auth.uid() and role = 'admin') then
