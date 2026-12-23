@@ -12,6 +12,7 @@ type Battle = {
   id: string; challenger_crew_id: string; opponent_crew_id: string; category: Category;
   starts_at: string; ends_at: string; status: string; winner_crew_id: string | null;
   is_weekly: boolean; week_start: string | null;
+  matchmaking?: boolean; challenger_accepted_at?: string | null; opponent_accepted_at?: string | null;
 };
 type Crew = { id: string; name: string; logo_url?: string | null; emblem?: string | null; accent_color?: string | null };
 type Contributor = { user_id: string; username: string; display_name: string | null; weight: number };
@@ -94,7 +95,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
     queryFn: async () => {
       const fetchBattles = () => {
         let query = (supabase as any).from("crew_battles")
-          .select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start")
+          .select("id,challenger_crew_id,opponent_crew_id,category,starts_at,ends_at,status,winner_crew_id,is_weekly,week_start,matchmaking,challenger_accepted_at,opponent_accepted_at")
           .or(`challenger_crew_id.eq.${crewId},opponent_crew_id.eq.${crewId}`)
           .order("starts_at", { ascending: false }).limit(20);
         if (focusBattleId) query = query.eq("id", focusBattleId);
@@ -207,7 +208,11 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
   async function respond(id:string, accept:boolean) {
     setBusy(true);
     try {
-      const { error } = await (supabase as any).rpc("respond_competitive_crew_battle",{_battle:id,_accept:accept});
+      const { data: roster, error: rosterError } = await (supabase as any)
+        .from("crew_battle_roster").select("user_id").eq("battle_id", id).limit(1);
+      if (rosterError) throw rosterError;
+      const rpcName = roster?.length ? "respond_competitive_crew_battle" : "respond_crew_battle";
+      const { error } = await (supabase as any).rpc(rpcName,{_battle:id,_accept:accept});
       if (error) throw error;
       toast.success(accept ? "Battle accepted — let's go!" : "Challenge declined");
       await refresh();
@@ -246,7 +251,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
       <div className="mt-4 grid grid-cols-2 gap-4">
         {[leftScore.contributors,rightScore.contributors].map((list,i)=><div key={i}><p className="mb-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground">Top contributors</p>{list.length?list.map((p,n)=><Link key={p.user_id} to="/u/$username" params={{username:p.username}} onClick={e=>e.stopPropagation()} className="flex items-center justify-between gap-2 rounded-md py-1 text-xs transition hover:bg-elevated hover:text-primary"><span className="truncate"><span className="mr-1 text-primary">{n+1}.</span>{p.display_name||p.username}</span><b className="shrink-0 tabular-nums">{p.weight.toLocaleString("en-US")} {battle.category==="volume"?"kg vol":"kg"}</b></Link>):null}</div>)}
       </div>
-      {isPending && isAdmin && <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3"><Button size="sm" variant="hero" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,true)}}><Check className="mr-1 h-3.5 w-3.5"/>Confirm battle</Button><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,false)}}><X className="mr-1 h-3.5 w-3.5"/>Decline</Button></div>}
+      {isPending && isAdmin && ((battle.matchmaking && (battle.challenger_crew_id===crewId ? !battle.challenger_accepted_at : !battle.opponent_accepted_at)) || (!battle.matchmaking && battle.opponent_crew_id===crewId)) && <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3"><Button size="sm" variant="hero" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,true)}}><Check className="mr-1 h-3.5 w-3.5"/>Confirm battle</Button><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();respond(battle.id,false)}}><X className="mr-1 h-3.5 w-3.5"/>Decline</Button></div>}
       {isActive && !isEnded && isAdmin && <div className="mt-4 border-t border-border pt-3"><Button size="sm" variant="line" disabled={busy} onClick={e=>{e.stopPropagation();void forfeit(battle.id)}}>Leave battle</Button><p className="mt-1 text-[10px] text-muted-foreground">Leaving counts as a forfeit and gives the win to the rival Crew.</p></div>}
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         <span>{isEnded ? (leftWon||rightWon?"Victory secured":"Battle ended in a draw") : isPending?"Waiting for the rival crew":"Time remaining"}</span>
