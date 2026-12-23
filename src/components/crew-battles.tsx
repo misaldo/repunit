@@ -17,7 +17,7 @@ type Battle = {
 type Crew = { id: string; name: string; logo_url?: string | null; emblem?: string | null; accent_color?: string | null };
 type Contributor = { user_id: string; username: string; display_name: string | null; weight: number };
 
-const categoryName: Record<Category, string> = { bench: "Bench press", squat: "Squat", deadlift: "Deadlift", volume: "Total volume" };
+const categoryName: Record<Category, string> = { bench: "Bench press", squat: "Squat", deadlift: "Deadlift", volume: "Total strength" };
 
 function timeLeft(target: number, now: number) {
   const seconds = Math.max(0, Math.floor((target - now) / 1000));
@@ -274,7 +274,7 @@ export function CrewBattles({ crewId, userId, isAdmin, focusBattleId, historyOnl
         </Button>
         <Button variant="hero" disabled={!opponent||busy} onClick={challenge}><Zap className="mr-1 h-4 w-4"/>Challenge</Button>
       </div>
-      <p className="mt-2 text-[10px] text-muted-foreground">7-day strength battle · verified Bench Press + Squat + Deadlift. No bodyweight required.</p>
+      <p className="mt-2 text-[10px] text-muted-foreground">7-day strength battle · no PR or bodyweight required to join. Verified Bench Press, Squat and Deadlift lifts logged during the Battle count.</p>
     </div>}
     {isLoading&&!data?<p className="mt-5 text-sm text-muted-foreground">Loading battles…</p>:isError&&!data?<div className="mt-5 rounded-xl border border-border p-4"><p className="text-sm text-muted-foreground">Battle information is temporarily unavailable.</p><Button className="mt-3" size="sm" variant="line" onClick={() => void refetch()}>Retry</Button></div>:<>
       {!historyOnly&&<div className="mt-5 space-y-4">{current.length?current.map(x=>card(x)): <div className="rounded-2xl border border-dashed border-border p-6 text-center"><Swords className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-2 text-sm font-bold">No active battles yet</p></div>}</div>}

@@ -5,11 +5,19 @@
 
 begin;
 
--- Keep the legacy snapshot columns readable for older clients, but bodyweight is no longer
--- required, populated, or used by any new Battle logic.
+-- Preserve historical roster weights and legacy scoring. New roster rows may leave
+-- bodyweight empty, and new Battles opt in to bodyweight-free scoring explicitly.
 alter table public.crew_battle_roster
-  drop constraint if exists crew_battle_roster_bodyweight_kg_check,
-  drop column if exists bodyweight_kg;
+  alter column bodyweight_kg drop not null;
+
+alter table public.crew_battles
+  add column if not exists competitive_scoring boolean not null default false;
+
+-- Keep the original scorer available for every Battle created before this migration.
+alter function public.crew_battle_competitive_score(uuid)
+  rename to crew_battle_competitive_score_v1;
+revoke all on function public.crew_battle_competitive_score_v1(uuid)
+  from public, anon, authenticated;
 
 create or replace function public.crew_battle_roster_snapshot(_crew uuid)
 returns table(user_id uuid, bodyweight_kg numeric, relative_rating numeric)
@@ -107,6 +115,21 @@ begin
 
   perform pg_advisory_xact_lock(hashtext('repunit-crew-battle-matchmaking'));
 
+  update public.crew_battles
+  set status = 'cancelled'
+  where status = 'pending' and accept_by <= now();
+
+  if not exists (select 1 from public.crews where id = _opponent) then
+    raise exception 'Opponent Crew not found';
+  end if;
+
+  if exists (
+    select 1 from public.crew_battle_matchmaking_queue
+    where crew_id in (_challenger, _opponent)
+  ) then
+    raise exception 'A Crew is already searching for a Battle';
+  end if;
+
   if not exists (
     select 1 from public.crew_members
     where crew_id = _challenger and user_id = auth.uid() and role = 'admin'
@@ -134,10 +157,10 @@ begin
 
   insert into public.crew_battles (
     challenger_crew_id, opponent_crew_id, category, starts_at, ends_at,
-    status, created_by, is_weekly, challenger_accepted_at, matchmaking
+    status, created_by, is_weekly, challenger_accepted_at, matchmaking, competitive_scoring
   ) values (
     _challenger, _opponent, 'volume', now(), now() + interval '7 days',
-    'pending', auth.uid(), false, now(), false
+    'pending', auth.uid(), false, now(), false, true
   ) returning id into battle_id;
 
   perform public.repunit_store_battle_roster(battle_id, _challenger, challenger_roster);
@@ -183,6 +206,13 @@ begin
   update public.crew_battles
   set status = 'cancelled'
   where status = 'pending' and accept_by < now();
+
+  if exists (
+    select 1 from public.crew_battle_matchmaking_queue
+    where queued_by = auth.uid() and crew_id <> _crew
+  ) then
+    raise exception 'Your account already has an active Crew search';
+  end if;
 
   if exists (
     select 1 from public.crew_battles
@@ -283,10 +313,10 @@ begin
 
   insert into public.crew_battles (
     challenger_crew_id, opponent_crew_id, category, starts_at, ends_at,
-    status, created_by, is_weekly, opponent_accepted_at, matchmaking
+    status, created_by, is_weekly, opponent_accepted_at, matchmaking, competitive_scoring
   ) values (
     left_crew, right_crew, 'volume', now(), now() + interval '7 days',
-    'pending', auth.uid(), false, now(), true
+    'pending', auth.uid(), false, now(), true, true
   ) returning id into battle_id;
 
   perform public.repunit_store_battle_roster(battle_id, left_crew, left_roster);
@@ -335,11 +365,15 @@ begin
     raise exception 'Join one of the Crews to view this Battle';
   end if;
 
-  -- Keep historical battles that predate locked rosters on their original scorer.
+  -- Historical Battles keep their exact original bodyweight-normalized scorer.
+  if not b.competitive_scoring then
+    return public.crew_battle_competitive_score_v1(_battle);
+  end if;
+
   if not exists (
     select 1 from public.crew_battle_roster where battle_id = _battle
   ) then
-    return public.crew_battle_score(_battle);
+    raise exception 'Competitive Battle roster is missing';
   end if;
 
   with member_scores as (
@@ -379,7 +413,7 @@ begin
         'display_name', ns.display_name,
         'weight', ns.score
       ) order by ns.score desc, ns.user_id
-    ) filter (where ns.crew_id = b.challenger_crew_id), '[]'::jsonb),
+    ) filter (where ns.crew_id = b.challenger_crew_id and ns.score > 0), '[]'::jsonb),
     coalesce(sum(ns.score) filter (where ns.crew_id = b.opponent_crew_id), 0),
     coalesce(jsonb_agg(
       jsonb_build_object(
@@ -388,7 +422,7 @@ begin
         'display_name', ns.display_name,
         'weight', ns.score
       ) order by ns.score desc, ns.user_id
-    ) filter (where ns.crew_id = b.opponent_crew_id), '[]'::jsonb)
+    ) filter (where ns.crew_id = b.opponent_crew_id and ns.score > 0), '[]'::jsonb)
   into left_total, left_contributors, right_total, right_contributors
   from named_scores ns;
 
@@ -398,6 +432,24 @@ begin
   );
 end;
 $$;
+
+-- Internal helpers are callable only through the guarded SECURITY DEFINER RPCs.
+revoke all on function public.crew_battle_roster_snapshot(uuid)
+  from public, anon, authenticated;
+revoke all on function public.crew_battle_team_rating(uuid)
+  from public, anon, authenticated;
+revoke all on function public.repunit_store_battle_roster(uuid, uuid, uuid[])
+  from public, anon, authenticated;
+revoke all on function public.crew_battle_competitive_score_v1(uuid)
+  from public, anon, authenticated;
+revoke all on function public.crew_battle_competitive_score(uuid)
+  from public, anon;
+grant execute on function public.challenge_crew_competitive(uuid, uuid)
+  to authenticated;
+grant execute on function public.join_crew_battle_matchmaking(uuid)
+  to authenticated;
+grant execute on function public.crew_battle_competitive_score(uuid)
+  to authenticated;
 
 notify pgrst, 'reload schema';
 commit;

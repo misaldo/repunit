@@ -12,6 +12,20 @@ type QueueRow = {
   queued_at: string;
 };
 
+function matchmakingErrorMessage(error: unknown) {
+  const message =
+    typeof error === "object" && error !== null && "message" in error
+      ? String(error.message)
+      : String(error ?? "");
+
+  if (message.includes("Only Crew admins")) return "Only a Crew admin can start matchmaking.";
+  if (message.includes("already has a pending or active Battle")) return "Your Crew already has a Battle in progress.";
+  if (message.includes("already has an active Crew search")) return "Your account is already searching with another Crew.";
+  if (message.includes("at least one member")) return "Your Crew needs at least one member to enter a Battle.";
+  if (message.includes("Sign in")) return "Please sign in again to start matchmaking.";
+  return "Could not start matchmaking. Please try again.";
+}
+
 export function CrewMatchmaking({ crewId, isAdmin }: { crewId: string; isAdmin: boolean }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -47,7 +61,7 @@ export function CrewMatchmaking({ crewId, isAdmin }: { crewId: string; isAdmin: 
         await refetch();
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not start matchmaking. Try again.");
+      toast.error(matchmakingErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -83,7 +97,7 @@ export function CrewMatchmaking({ crewId, isAdmin }: { crewId: string; isAdmin: 
         </div>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        Your Crew can enter without any recorded PRs. REPUNIT prefers a similar Crew size and strength, then widens the search if needed. Bodyweight is never used.
+        No PRs or bodyweight are required to enter. REPUNIT prefers similar Crew size and known strength, then matches with the best available opponent. Verified Bench, Squat and Deadlift lifts logged during the Battle count toward the score.
       </p>
       {isLoading ? (
         <p className="mt-4 text-xs text-muted-foreground">Checking matchmaking…</p>
