@@ -1,6 +1,6 @@
 begin;
 
-select plan(14);
+select plan(15);
 
 select ok(
   exists (
@@ -88,6 +88,12 @@ select ok(
 select ok(
   position('then 0.25' in lower(pg_get_functiondef('public.join_crew_battle_matchmaking(uuid)'::regprocedure))) > 0,
   'unknown strength is treated neutrally during matchmaking'
+);
+
+select ok(
+  position('crew_battle_team_rating(q.crew_id)' in pg_get_functiondef('public.join_crew_battle_matchmaking(uuid)'::regprocedure)) > 0
+  and position('rival_metrics.crew_size' in pg_get_functiondef('public.join_crew_battle_matchmaking(uuid)'::regprocedure)) > 0,
+  'matchmaking ranks queued Crews using their current size and current strength'
 );
 
 select * from finish();

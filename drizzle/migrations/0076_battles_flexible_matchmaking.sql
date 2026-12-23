@@ -256,8 +256,13 @@ begin
   select q.*
     into rival
   from public.crew_battle_matchmaking_queue q
+  cross join lateral (
+    select
+      (select count(*)::integer from public.crew_members cm where cm.crew_id = q.crew_id) as crew_size,
+      public.crew_battle_team_rating(q.crew_id) as battle_rating
+  ) rival_metrics
   where q.crew_id <> _crew
-    and exists (select 1 from public.crew_members cm where cm.crew_id = q.crew_id)
+    and rival_metrics.crew_size > 0
     and not exists (
       select 1 from public.crew_battles b
       where b.status in ('pending','active','scheduled')
@@ -265,19 +270,13 @@ begin
     )
   order by
     (
-      0.5 * abs(
-        (select count(*)::numeric from public.crew_members cm where cm.crew_id = q.crew_id)
-        - own_size
-      ) / greatest(
-        (select count(*)::numeric from public.crew_members cm where cm.crew_id = q.crew_id),
-        own_size,
-        1
-      )
+      0.5 * abs(rival_metrics.crew_size - own_size)::numeric
+        / greatest(rival_metrics.crew_size, own_size, 1)
       +
       case
-        when q.battle_rating is null or own_rating is null then 0.25
-        else 0.5 * abs(q.battle_rating - own_rating)
-          / greatest(abs(q.battle_rating), abs(own_rating), 1)
+        when rival_metrics.battle_rating is null or own_rating is null then 0.25
+        else 0.5 * abs(rival_metrics.battle_rating - own_rating)
+          / greatest(abs(rival_metrics.battle_rating), abs(own_rating), 1)
       end
     ) asc,
     q.queued_at asc
